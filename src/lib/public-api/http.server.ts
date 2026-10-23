@@ -10,13 +10,22 @@ export function headers(request: Request) {
   if (origin && allowedOrigins.has(origin)) {
     h.set('Access-Control-Allow-Origin', origin);
     h.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    h.set('Access-Control-Allow-Headers', 'Content-Type');
+    // No credentials are used, so the wildcard is honoured; echoing the requested list also covers older browsers.
+    h.set('Access-Control-Allow-Headers', request.headers.get('access-control-request-headers') || '*');
+    h.set('Access-Control-Max-Age', '86400');
   }
   return h;
 }
 export function preflight(request: Request) {
   const origin = request.headers.get('origin');
   return new Response(null, { status: origin && allowedOrigins.has(origin) ? 204 : 403, headers: headers(request) });
+}
+/** First validation problem as a readable message, naming the field when no custom message exists. */
+export function issueMessage(e: z.ZodError) {
+  const issue = e.issues.find(i => i.code === 'custom' || i.code === 'invalid_literal') ?? e.issues[0];
+  if (!issue) return 'Dados inválidos.';
+  const generic = /^(Required|Invalid|Expected|String must|Number must|Array must)/.test(issue.message);
+  return generic ? `Dados inválidos: campo ${issue.path.join('.') || 'corpo'}.` : issue.message;
 }
 export async function respond(request: Request, action: () => Promise<unknown>, status = 200, errorKey: 'error' | 'erro' = 'error') {
   try {
@@ -25,8 +34,8 @@ export async function respond(request: Request, action: () => Promise<unknown>, 
     return Response.json(await action(), { status, headers: headers(request) });
   } catch (e) {
     const code = e instanceof ApiError ? e.status : e instanceof z.ZodError ? 400 : 503;
-    const detail = e instanceof z.ZodError ? e.issues.find(i => i.code === 'custom' || i.code === 'invalid_literal')?.message : undefined;
-    const message = e instanceof ApiError ? e.message : code === 400 ? (detail ?? 'Dados inválidos.') : 'Serviço temporariamente indisponível.';
+    const message = e instanceof ApiError ? e.message : e instanceof z.ZodError ? issueMessage(e) : 'Serviço temporariamente indisponível.';
+    if (code === 400 && e instanceof z.ZodError) console.warn('Public API rejected payload', request.url, e.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; '));
     if (code === 503) console.error('Public API failure', e instanceof Error ? e.message : e);
     return Response.json({ [errorKey]: message }, { status: code, headers: headers(request) });
   }

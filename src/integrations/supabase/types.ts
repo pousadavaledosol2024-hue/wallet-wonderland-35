@@ -339,6 +339,7 @@ export type Database = {
           export_token: string
           id: string
           import_url: string
+          last_attempted_at: string | null
           last_error: string | null
           last_synced_at: string | null
           provider: string
@@ -351,6 +352,7 @@ export type Database = {
           export_token?: string
           id?: string
           import_url?: string
+          last_attempted_at?: string | null
           last_error?: string | null
           last_synced_at?: string | null
           provider: string
@@ -363,6 +365,7 @@ export type Database = {
           export_token?: string
           id?: string
           import_url?: string
+          last_attempted_at?: string | null
           last_error?: string | null
           last_synced_at?: string | null
           provider?: string
@@ -1143,6 +1146,7 @@ export type Database = {
         Args: { _method: string; _order: string }
         Returns: undefined
       }
+      sync_ical_feed: { Args: { _events: Json; _feed: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "recepcao"

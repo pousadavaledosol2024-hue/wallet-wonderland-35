@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { calculateStay, decimalNumber } from '@/lib/pricing';
-import { dateSchema, type Snapshot } from './contract';
+import { dateBlocked, dateSchema, findRoom, maintenanceToday, type Snapshot } from './contract';
 
+/** Free text: null/undefined become empty, numbers become strings, long values are truncated instead of rejected. */
+const text = (max: number) => z.preprocess(v => v === null || v === undefined ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : v, z.string()).transform(s => s.trim().slice(0, max));
 /** Accepts numbers or numeric strings; null/empty fall back to the default. */
 const num = (min: number, fallback?: number, message?: string) => z.preprocess(v => v === null || v === '' ? undefined : typeof v === 'string' ? Number(v.trim()) : v, fallback === undefined ? z.number({ message }).int(message).min(min, message).max(30, message) : z.number().int().min(min).max(30).default(fallback));
 /** Normalizes YYYY-MM-DD, full ISO timestamps, Date values and DD/MM/YYYY to YYYY-MM-DD. */
@@ -12,11 +14,13 @@ export function normalizeDate(v: unknown) {
   return br ? `${br[3]}-${br[2]}-${br[1]}` : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
 }
 const isoDate = (message: string) => z.preprocess(normalizeDate, z.string({ message }).refine(v => dateSchema.safeParse(v).success, message));
-const stayFields = { acomodacao_id: z.string({ message: 'Acomodação inválida.' }).trim().uuid('Acomodação inválida.'), checkin: isoDate('Data de check-in inválida.'), checkout: isoDate('Data de check-out inválida.'), adultos: num(1, undefined, 'Informe a quantidade de adultos.'), criancas_0_3: num(0, 0), criancas_4_10: num(0, 0) };
-const period = (v: { checkin: string; checkout: string }, ctx: z.RefinementCtx) => { const nights = (Date.parse(v.checkout) - Date.parse(v.checkin)) / 86400000; if (nights < 1 || nights > 366) ctx.addIssue({ code: 'custom', message: 'Período inválido.' }); };
+/** The room may be identified by id, by name, or both; the id wins when it matches. */
+const stayFields = { acomodacao_id: text(100), acomodacao_nome: text(200), checkin: isoDate('Data de check-in inválida.'), checkout: isoDate('Data de check-out inválida.'), adultos: num(1, undefined, 'Informe a quantidade de adultos.'), criancas_0_3: num(0, 0), criancas_4_10: num(0, 0) };
+const period = (v: { checkin: string; checkout: string; acomodacao_id: string; acomodacao_nome: string }, ctx: z.RefinementCtx) => {
+  if (!v.acomodacao_id && !v.acomodacao_nome) ctx.addIssue({ code: 'custom', message: 'Acomodação inválida.' });
+  const nights = (Date.parse(v.checkout) - Date.parse(v.checkin)) / 86400000; if (nights < 1 || nights > 366) ctx.addIssue({ code: 'custom', message: 'Período inválido.' });
+};
 export const quoteSchema = z.object({ ...stayFields, pets_pequenos: num(0, 0), pets_medios: num(0, 0), pets_grandes: num(0, 0) }).superRefine(period);
-/** Free text: null/undefined become empty, numbers become strings, long values are truncated instead of rejected. */
-const text = (max: number) => z.preprocess(v => v === null || v === undefined ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : v, z.string()).transform(s => s.trim().slice(0, max));
 const bool = (fallback: boolean) => z.preprocess(v => v === null || v === undefined || v === '' ? fallback : typeof v === 'string' ? ['true', 'sim', '1', 'yes', 'on', 's'].includes(v.trim().toLowerCase()) : typeof v === 'number' ? v !== 0 : v, z.boolean());
 export function validCpf(value: string) {
   const d = value.replace(/\D/g, ''); if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;

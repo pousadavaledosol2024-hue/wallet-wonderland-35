@@ -110,3 +110,12 @@ export const acknowledgePoint = createServerFn({ method: 'POST' }).middleware([r
   if (saveError) { const { data: existing } = await db.from('hr_entries').select('id').eq('employee_id',employee.id).eq('period',data.month).eq('kind','acknowledgment').maybeSingle(); if (!existing) throw Error('Não foi possível salvar a conferência.'); }
   return { ok:true };
 });
+export const saveCompliance = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => z.object({ item: z.enum(['cct','review']), checked: z.boolean(), month: month.optional(), reference: z.string().trim().max(200).optional() }).parse(input)).handler(async ({ context, data }) => {
+  const { authorizeHR } = await import('./hr.server'); const { db, account } = await authorizeHR(context);
+  const { readCompliance, applyCompliance } = await import('./compliance');
+  const { data: existing, error } = await db.from('hr_entries').select('*').eq('account_id', account).eq('kind', 'settings').maybeSingle(); if (error) throw Error('Não foi possível ler as configurações do RH.');
+  const next = applyCompliance(readCompliance(existing ? [existing] : []), data, context.userId, new Date().toISOString());
+  const values = { payload: next as unknown as import('@/integrations/supabase/types').Json, status: 'confirmed', updated_at: new Date().toISOString() };
+  const saved = existing ? await db.from('hr_entries').update(values).eq('id', existing.id).eq('account_id', account) : await db.from('hr_entries').insert({ ...values, account_id: account, kind: 'settings', period: '', created_by: context.userId });
+  if (saved.error) throw Error('Não foi possível salvar a conferência. Tente novamente.'); return next;
+});

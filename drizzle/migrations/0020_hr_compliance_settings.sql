@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX IF NOT EXISTS hr_settings_account ON public.hr_entries(account_id) WHERE kind = 'settings';
+CREATE POLICY hr_settings_employee_read ON public.hr_entries FOR SELECT TO authenticated USING (kind = 'settings' AND account_id IN (SELECT e.account_id FROM public.hr_employees e WHERE e.auth_user_id = auth.uid()));

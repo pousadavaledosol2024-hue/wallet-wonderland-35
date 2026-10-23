@@ -6,7 +6,7 @@ import { AdminHeader } from "@/components/admin-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReservationDetails } from "@/components/reservation-details";
-import { managementOptions, useManagementRealtime, todayISO, blocksDates, money, origin, type Reservation } from "@/lib/management";
+import { managementOptions, useManagementRealtime, todayISO, blocksDates, isManualBlock, money, origin, type Reservation } from "@/lib/management";
 
 export const Route = createFileRoute("/_authenticated/visao-geral")({
   loader: ({ context }) => context.queryClient.ensureQueryData(managementOptions),
@@ -25,7 +25,7 @@ function Overview() {
   const connection = useManagementRealtime();
   const [selected, setSelected] = useState<Reservation | null>(null);
   const today = todayISO();
-  const active = data.reservations.filter(blocksDates);
+  const active = data.reservations.filter((r) => blocksDates(r) && !isManualBlock(r));
   const occupied = data.rooms.filter((r) => r.status === "ocupado").length;
   const arrivals = active.filter((r) => r.check_in === today);
   const departures = active.filter((r) => r.check_out === today);

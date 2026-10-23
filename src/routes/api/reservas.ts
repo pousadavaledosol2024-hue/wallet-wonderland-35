@@ -9,9 +9,10 @@ export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
     if (body.checkin < today()) throw new ApiError(400, 'Informe datas atuais ou futuras.');
     const data = await snapshot(body.checkin, body.checkout);
     // Prices, discounts and availability are recalculated here; caller-supplied amounts are ignored.
-    const quote = siteQuote({ ...body, ...petCounts(body.pets) }, data);
+    // The room is matched by id or, when the id differs, by name; the panel's own id is what gets saved.
+    const quote = siteQuote({ ...body, ...petCounts(body.pets) }, data, today());
     if (!quote) throw new ApiError(404, 'Acomodação não encontrada.');
-    if (quote.indisponivel_temporariamente) throw new ApiError(409, 'Acomodação temporariamente indisponível.');
+    if (quote.indisponivel_temporariamente) throw new ApiError(409, 'Acomodação em manutenção hoje.');
     if (quote.capacidade_excedida) throw new ApiError(400, 'Capacidade da acomodação excedida.');
     if (!quote.disponivel) throw new ApiError(409, 'As datas selecionadas não estão disponíveis.');
     const discount = body.cafe_da_manha ? 0 : quote.desconto_sem_cafe;

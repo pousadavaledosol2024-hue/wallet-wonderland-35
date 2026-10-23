@@ -10,12 +10,17 @@ const team = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-2
 describe('HR 44h and 5x2 rules', () => {
   it('splits 44 weekly hours into five days of 8h48', () => { expect(DAILY_MINUTES).toBe(528); });
   it('uses an 11 hour interjourney threshold', () => { expect(INTERJOURNEY_MINUTES).toBe(660); });
+  it('rejects weekend coverage that alternating Sunday rest makes impossible', async () => {
+    expect((await generateSchedule(team, '2026-11', 1, 2)).shifts).toEqual([]);
+  });
   it('generates at most five work days in each week and keeps daily coverage', async () => {
-    const result = await generateSchedule(team, '2026-11', 1, 2);
+    const larger = [...team, employee('44444444-4444-4444-8444-444444444444')];
+    const result = await generateSchedule(larger, '2026-11', 1, 2);
     expect(result.shifts.length).toBeGreaterThan(0);
-    for (const e of team) {
+    for (const e of larger) {
       const work = result.shifts.filter(s => s.employeeId === e.id && !s.off);
       expect(work.every(s => s.minutes === 528)).toBe(true);
+      for (const week of [['2026-11-02', '2026-11-08'], ['2026-11-09', '2026-11-15'], ['2026-11-16', '2026-11-22'], ['2026-11-23', '2026-11-29']]) expect(work.filter(s => s.date >= week[0]! && s.date <= week[1]!).length).toBe(5);
     }
     const days = [...new Set(result.shifts.map(s => s.date))];
     for (const day of days) {

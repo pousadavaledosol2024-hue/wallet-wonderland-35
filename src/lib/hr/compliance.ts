@@ -2,7 +2,7 @@ import type { Entry } from './types';
 
 export type ComplianceMark = { at: string; by: string };
 export type ComplianceSettings = { cct: (ComplianceMark & { reference: string }) | null; reviews: Record<string, ComplianceMark> };
-export type ComplianceChange = { item: 'cct' | 'review'; checked: boolean; month?: string; reference?: string };
+export type ComplianceChange = { item: 'cct' | 'review'; checked: boolean; month?: string | undefined; reference?: string | undefined };
 
 export const emptyCompliance = (): ComplianceSettings => ({ cct: null, reviews: {} });
 

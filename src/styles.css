@@ -155,3 +155,122 @@
     letter-spacing: 0;
   }
 }
+
+/* Cupom térmico não fiscal (PDV / Caixa): papel branco e tinta preta por exigência da impressora térmica. */
+:root {
+  --receipt-paper: #ffffff;
+  --receipt-ink: #000000;
+}
+.thermal-print-root {
+  display: none;
+}
+.thermal-receipt {
+  width: 80mm;
+  box-sizing: border-box;
+  padding: 3mm 3mm 6mm;
+  background: var(--receipt-paper);
+  color: var(--receipt-ink);
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 1.3;
+  word-break: break-word;
+}
+.thermal-receipt[data-width="58"] {
+  width: 58mm;
+  padding: 2mm 2mm 6mm;
+  font-size: 10px;
+}
+.thermal-receipt p {
+  margin: 0;
+}
+.thermal-receipt hr {
+  border: 0;
+  border-top: 1px dashed var(--receipt-ink);
+  margin: 2mm 0;
+}
+.thermal-center {
+  text-align: center;
+}
+.thermal-strong {
+  font-weight: 700;
+}
+.thermal-title {
+  font-size: 1.25em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.thermal-logo {
+  display: block;
+  margin: 0 auto 1.5mm;
+  max-height: 18mm;
+  max-width: 60%;
+  object-fit: contain;
+  filter: grayscale(1) contrast(1.4);
+}
+.thermal-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 2mm;
+}
+.thermal-row > span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.thermal-password {
+  margin: 2mm 0 1mm;
+  border: 2px solid var(--receipt-ink);
+  padding: 1.5mm 0;
+  text-align: center;
+  font-size: 2em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.thermal-items {
+  width: 100%;
+  border-collapse: collapse;
+}
+.thermal-items th,
+.thermal-items td {
+  padding: 0.6mm 0.6mm 0.6mm 0;
+  text-align: right;
+  vertical-align: top;
+}
+.thermal-items th:nth-child(3),
+.thermal-items td:nth-child(3),
+.thermal-items th:nth-child(2),
+.thermal-items td:nth-child(2) {
+  text-align: left;
+}
+.thermal-items th {
+  border-bottom: 1px solid var(--receipt-ink);
+  font-size: 0.9em;
+}
+.thermal-items td:nth-child(3) {
+  width: 100%;
+}
+.thermal-items td:nth-child(4),
+.thermal-items td:nth-child(5) {
+  white-space: nowrap;
+}
+.thermal-footer {
+  margin: 1mm 0 2mm;
+  white-space: pre-line;
+  font-weight: 700;
+}
+.thermal-small {
+  font-size: 0.85em;
+}
+@media print {
+  body[data-printing="receipt"] {
+    margin: 0 !important;
+    background: var(--receipt-paper) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body[data-printing="receipt"] > :not(.thermal-print-root) {
+    display: none !important;
+  }
+  body[data-printing="receipt"] > .thermal-print-root {
+    display: block !important;
+  }
+}

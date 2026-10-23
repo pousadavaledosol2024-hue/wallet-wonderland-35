@@ -35,7 +35,7 @@ export function breakfastDiscount(total: number, nights: number, settings: Recor
   return Math.round(Math.min(total, raw) * 100) / 100;
 }
 export function siteQuote(input: QuoteInput, snapshot: Snapshot) {
-  const room = snapshot.rooms.find(r => r.id === input.acomodacao_id && r.bookable);
+  const room = snapshot.rooms.find(r => r.id === input.acomodacao_id);
   if (!room) return null;
   const guests = input.adultos + input.criancas_0_3 + input.criancas_4_10;
   const price = calculateStay(Number(room.daily_rate), input.checkin, input.checkout, { adults: input.adultos, children: input.criancas_4_10, petSmall: input.pets_pequenos, petMedium: input.pets_medios, petLarge: input.pets_grandes }, snapshot.settings);
@@ -47,7 +47,7 @@ export function siteQuote(input: QuoteInput, snapshot: Snapshot) {
   const pets = input.pets_pequenos + input.pets_medios + input.pets_grandes;
   if (pets) itens.push({ descricao: `${pets} pet(s)`, valor: sum('pets') });
   const discount = breakfastDiscount(price.total, price.nights, snapshot.settings);
-  return { room, price, disponivel: !blocked && guests <= room.capacity, capacidade_excedida: guests > room.capacity, noites: price.nights, total: price.total, itens, desconto_sem_cafe: discount, total_sem_cafe: Math.round((price.total - discount) * 100) / 100 };
+  return { room, price, disponivel: room.bookable && !blocked && guests <= room.capacity, indisponivel_temporariamente: !room.bookable, capacidade_excedida: guests > room.capacity, noites: price.nights, total: price.total, itens, desconto_sem_cafe: discount, total_sem_cafe: Math.round((price.total - discount) * 100) / 100 };
 }
 export function bookingNotes(b: BookingInput, total: number, discount: number) {
   const lines = [
@@ -75,7 +75,8 @@ export function sniffUpload(bytes: Uint8Array) {
   return null;
 }
 export const receiptName = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(pdf|jpg|png|webp)$/;
-export const galleryMediaName = /^(galeria|capa|logo)-[0-9a-f-]{36}\.(jpeg|jpg|png|webp)$/;
+export const galleryMediaName = /^(?:(?:galeria|capa|logo)-[0-9a-f-]{36}|gallery-\d{1,3}|logo)\.(jpeg|jpg|png|webp)$/;
+export const isGalleryPhoto = (name: string) => /^(galeria-|gallery-)/.test(name);
 export const roomMediaPath = /^rooms\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpeg|jpg|png|webp)$/;
 /** CallMeBot receives the message in its text parameter; other webhooks receive JSON. */
 export function notificationRequest(webhook: string, message: string, payload: Record<string, unknown>) {

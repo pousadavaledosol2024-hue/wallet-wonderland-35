@@ -36,6 +36,7 @@ import { CrudActions } from "@/components/crud-actions";
 import { deleteCatalogItem } from "@/lib/catalog.functions";
 import { ReservationDetails } from "@/components/reservation-details";
 import { MonthlyOccupancy } from "@/components/monthly-occupancy";
+import { QuoteSimulator } from "@/components/quote-simulator";
 
 export const Route = createFileRoute("/_authenticated/hospedagem")({
   loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(configOptions), context.queryClient.ensureQueryData(managementOptions)]); },
@@ -117,9 +118,12 @@ function HospedagemPage() {
             <h2 className="text-2xl font-semibold">Hospedagem</h2>
             <p className="text-sm text-muted-foreground">Ocupação, quartos e estadias</p>
           </div>
-          <Button variant="outline" disabled={config.role !== "admin"} onClick={() => { setEditingRoom(null); setRoomDialog(true); }}>
-            <Plus className="mr-2 h-4 w-4" /> Novo quarto
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <QuoteSimulator rooms={rooms} />
+            <Button variant="outline" disabled={config.role !== "admin"} onClick={() => { setEditingRoom(null); setRoomDialog(true); }}>
+              <Plus className="mr-2 h-4 w-4" /> Novo quarto
+            </Button>
+          </div>
         </div>
 
         <Badge variant="outline" className="gap-2"><span className={`h-2 w-2 rounded-full ${connection === "Ao vivo" ? "bg-success" : "bg-warning"}`} />{connection}</Badge>

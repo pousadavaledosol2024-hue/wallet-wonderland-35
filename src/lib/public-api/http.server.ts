@@ -3,11 +3,15 @@ import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { allowedOrigins, dateSchema, tokenSchema, type Quote, type Snapshot } from './contract';
 
+/** The site origins plus the panel itself (same-origin calls such as the quote simulator). */
+export function originAllowed(request: Request, origin: string) {
+  try { return allowedOrigins.has(origin) || origin === new URL(request.url).origin || [request.headers.get('x-forwarded-host'), request.headers.get('host')].includes(new URL(origin).host) || origin === 'https://pousada-vale-do-sol-admin.lovable.app'; } catch { return false; }
+}
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 export function headers(request: Request) {
   const h = new Headers({ 'Cache-Control': 'no-store', 'Vary': 'Origin', 'X-Content-Type-Options': 'nosniff' });
   const origin = request.headers.get('origin');
-  if (origin && allowedOrigins.has(origin)) {
+  if (origin && originAllowed(request, origin)) {
     h.set('Access-Control-Allow-Origin', origin);
     h.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     // No credentials are used, so the wildcard is honoured; echoing the requested list also covers older browsers.
@@ -18,7 +22,7 @@ export function headers(request: Request) {
 }
 export function preflight(request: Request) {
   const origin = request.headers.get('origin');
-  return new Response(null, { status: origin && allowedOrigins.has(origin) ? 204 : 403, headers: headers(request) });
+  return new Response(null, { status: origin && originAllowed(request, origin) ? 204 : 403, headers: headers(request) });
 }
 /** First validation problem as a readable message, naming the field when no custom message exists. */
 export function issueMessage(e: z.ZodError) {
@@ -30,7 +34,7 @@ export function issueMessage(e: z.ZodError) {
 export async function respond(request: Request, action: () => Promise<unknown>, status = 200, errorKey: 'error' | 'erro' = 'error') {
   try {
     const origin = request.headers.get('origin');
-    if (origin && !allowedOrigins.has(origin)) throw new ApiError(403, 'Origem não permitida.');
+    if (origin && !originAllowed(request, origin)) throw new ApiError(403, 'Origem não permitida.');
     return Response.json(await action(), { status, headers: headers(request) });
   } catch (e) {
     const code = e instanceof ApiError ? e.status : e instanceof z.ZodError ? 400 : 503;

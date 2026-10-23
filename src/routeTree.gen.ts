@@ -28,7 +28,10 @@ import { Route as AuthenticatedVisaoGeralRouteImport } from './routes/_authentic
 import { Route as AuthenticatedWhatsappRouteImport } from './routes/_authenticated/whatsapp'
 import { Route as ApiAcomodacoesRouteImport } from './routes/api/acomodacoes'
 import { Route as ApiConfiguracoesRouteImport } from './routes/api/configuracoes'
+import { Route as ApiCotacaoRouteImport } from './routes/api/cotacao'
 import { Route as ApiGaleriaRouteImport } from './routes/api/galeria'
+import { Route as ApiReservasRouteImport } from './routes/api/reservas'
+import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as ApiMidiaSplatRouteImport } from './routes/api/midia/$'
 import { Route as ApiPublicAvailabilityRouteImport } from './routes/api/public/availability'
 import { Route as ApiPublicPricingRouteImport } from './routes/api/public/pricing'
@@ -133,9 +136,24 @@ const ApiConfiguracoesRoute = ApiConfiguracoesRouteImport.update({
   path: '/api/configuracoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCotacaoRoute = ApiCotacaoRouteImport.update({
+  id: '/api/cotacao',
+  path: '/api/cotacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGaleriaRoute = ApiGaleriaRouteImport.update({
   id: '/api/galeria',
   path: '/api/galeria',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReservasRoute = ApiReservasRouteImport.update({
+  id: '/api/reservas',
+  path: '/api/reservas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUploadsRoute = ApiUploadsRouteImport.update({
+  id: '/api/uploads',
+  path: '/api/uploads',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMidiaSplatRoute = ApiMidiaSplatRouteImport.update({
@@ -193,7 +211,10 @@ export interface FileRoutesByFullPath {
   '/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
+  '/api/cotacao': typeof ApiCotacaoRoute
   '/api/galeria': typeof ApiGaleriaRoute
+  '/api/reservas': typeof ApiReservasRoute
+  '/api/uploads': typeof ApiUploadsRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
   '/api/public/pricing': typeof ApiPublicPricingRoute
@@ -221,7 +242,10 @@ export interface FileRoutesByTo {
   '/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
+  '/api/cotacao': typeof ApiCotacaoRoute
   '/api/galeria': typeof ApiGaleriaRoute
+  '/api/reservas': typeof ApiReservasRoute
+  '/api/uploads': typeof ApiUploadsRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
   '/api/public/pricing': typeof ApiPublicPricingRoute
@@ -251,7 +275,10 @@ export interface FileRoutesById {
   '/_authenticated/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
+  '/api/cotacao': typeof ApiCotacaoRoute
   '/api/galeria': typeof ApiGaleriaRoute
+  '/api/reservas': typeof ApiReservasRoute
+  '/api/uploads': typeof ApiUploadsRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
   '/api/public/pricing': typeof ApiPublicPricingRoute
@@ -281,7 +308,10 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/api/acomodacoes'
     | '/api/configuracoes'
+    | '/api/cotacao'
     | '/api/galeria'
+    | '/api/reservas'
+    | '/api/uploads'
     | '/api/midia/$'
     | '/api/public/availability'
     | '/api/public/pricing'
@@ -309,7 +339,10 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/api/acomodacoes'
     | '/api/configuracoes'
+    | '/api/cotacao'
     | '/api/galeria'
+    | '/api/reservas'
+    | '/api/uploads'
     | '/api/midia/$'
     | '/api/public/availability'
     | '/api/public/pricing'
@@ -338,7 +371,10 @@ export interface FileRouteTypes {
     | '/_authenticated/whatsapp'
     | '/api/acomodacoes'
     | '/api/configuracoes'
+    | '/api/cotacao'
     | '/api/galeria'
+    | '/api/reservas'
+    | '/api/uploads'
     | '/api/midia/$'
     | '/api/public/availability'
     | '/api/public/pricing'
@@ -354,7 +390,10 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ApiAcomodacoesRoute: typeof ApiAcomodacoesRoute
   ApiConfiguracoesRoute: typeof ApiConfiguracoesRoute
+  ApiCotacaoRoute: typeof ApiCotacaoRoute
   ApiGaleriaRoute: typeof ApiGaleriaRoute
+  ApiReservasRoute: typeof ApiReservasRoute
+  ApiUploadsRoute: typeof ApiUploadsRoute
   ApiMidiaSplatRoute: typeof ApiMidiaSplatRoute
   ApiPublicAvailabilityRoute: typeof ApiPublicAvailabilityRoute
   ApiPublicPricingRoute: typeof ApiPublicPricingRoute
@@ -499,11 +538,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiConfiguracoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cotacao': {
+      id: '/api/cotacao'
+      path: '/api/cotacao'
+      fullPath: '/api/cotacao'
+      preLoaderRoute: typeof ApiCotacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/galeria': {
       id: '/api/galeria'
       path: '/api/galeria'
       fullPath: '/api/galeria'
       preLoaderRoute: typeof ApiGaleriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/reservas': {
+      id: '/api/reservas'
+      path: '/api/reservas'
+      fullPath: '/api/reservas'
+      preLoaderRoute: typeof ApiReservasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/uploads': {
+      id: '/api/uploads'
+      path: '/api/uploads'
+      fullPath: '/api/uploads'
+      preLoaderRoute: typeof ApiUploadsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/midia/$': {
@@ -601,7 +661,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ApiAcomodacoesRoute: ApiAcomodacoesRoute,
   ApiConfiguracoesRoute: ApiConfiguracoesRoute,
+  ApiCotacaoRoute: ApiCotacaoRoute,
   ApiGaleriaRoute: ApiGaleriaRoute,
+  ApiReservasRoute: ApiReservasRoute,
+  ApiUploadsRoute: ApiUploadsRoute,
   ApiMidiaSplatRoute: ApiMidiaSplatRoute,
   ApiPublicAvailabilityRoute: ApiPublicAvailabilityRoute,
   ApiPublicPricingRoute: ApiPublicPricingRoute,

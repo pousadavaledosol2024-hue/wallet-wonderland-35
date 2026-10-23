@@ -671,6 +671,7 @@ export type Database = {
       }
       reservations: {
         Row: {
+          block_reason: string | null
           check_in: string
           check_out: string
           created_at: string
@@ -693,6 +694,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          block_reason?: string | null
           check_in: string
           check_out: string
           created_at?: string
@@ -715,6 +717,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          block_reason?: string | null
           check_in?: string
           check_out?: string
           created_at?: string

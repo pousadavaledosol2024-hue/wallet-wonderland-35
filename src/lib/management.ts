@@ -8,8 +8,9 @@ export const money = new Intl.NumberFormat("pt-BR", { style: "currency", currenc
 export const todayISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 export const dateISO = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 export const formatDate = (date: string) => date.split("-").reverse().join("/");
-export const blocksDates = (r: Reservation) => ["pre_reserva", "confirmada", "hospedado"].includes(r.status);
-export const origin = (r: Reservation) => /ical/i.test(r.source ?? "") ? r.source || "iCal" : r.source || "Direta";
+export const blocksDates = (r: Reservation) => ["pre_reserva", "confirmada", "hospedado", "bloqueio"].includes(r.status);
+export const isManualBlock = (r: Reservation) => r.status === "bloqueio";
+export const origin = (r: Reservation) => r.status === "bloqueio" ? "Bloqueio manual" : /ical/i.test(r.source ?? "") ? r.source || "iCal" : r.source || "Direta";
 export const managementOptions = queryOptions({
   queryKey: ["management"],
   queryFn: async () => {

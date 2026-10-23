@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { ManualBlockForm } from "@/components/manual-block-dialog";
 
 export function ReservationDetails({ reservation, roomName, onClose }: { reservation: Reservation | null; roomName?: string | undefined; onClose: () => void }) {
   const { data: config } = useSuspenseQuery(configOptions);
@@ -21,6 +22,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
   const [editing, setEditing] = useState(false), [busy, setBusy] = useState(false);
   const [fields, setFields] = useState({ name: "", phone: "", email: "", document: "", notes: "" });
   useEffect(() => { setEditing(false); if (reservation) setFields({ name: reservation.guest_name, phone: reservation.guest_phone ?? "", email: reservation.guest_email ?? "", document: reservation.guest_document ?? "", notes: reservation.notes ?? "" }); }, [reservation]);
+  if (reservation?.status === "bloqueio") return <ManualBlockForm rooms={config.rooms} block={reservation} open onOpenChange={(open) => { if (!open) onClose(); }} />;
   const locked = Boolean(reservation?.import_feed_id) || !["pre_reserva", "confirmada", "hospedado"].includes(reservation?.status ?? "");
   return <Dialog open={Boolean(reservation)} onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="max-h-[85vh] overflow-auto">

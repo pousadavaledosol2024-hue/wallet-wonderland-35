@@ -375,15 +375,16 @@ function PayDialog({ order, total, onClose, onPaid }: { order: Order | null; tot
   const [saving, setSaving] = useState(false);
   useEffect(() => { if (order) { setMethod("Pix"); setDiscount(""); setSurcharge(""); setReceived(""); setDoc(""); } }, [order]);
   const calc = saleTotals({ gross: total, discount: parseMoney(discount), surcharge: parseMoney(surcharge), method, received: received.trim() ? parseMoney(received) : null });
-  const document = cleanDocument(doc);
+  const docValue = cleanDocument(doc);
+  const shownTotal = "total" in calc && typeof calc.total === "number" ? calc.total : total;
   async function pay() {
     if (!order) return;
     if ("error" in calc) return void toast.error(calc.error);
-    if (document === null) return void toast.error("CPF/CNPJ inválido. Confira os números ou deixe em branco.");
+    if (docValue === null) return void toast.error("CPF/CNPJ inválido. Confira os números ou deixe em branco.");
     setSaving(true);
     const { error } = await supabase.rpc("settle_pdv_sale", {
       _order: order.id, _method: method, _discount: parseMoney(discount), _surcharge: parseMoney(surcharge),
-      _received: method === "Dinheiro" ? calc.received : undefined, _document: document || undefined,
+      _received: method === "Dinheiro" ? calc.received : undefined, _document: docValue || undefined,
     });
     setSaving(false);
     if (error) {
@@ -400,7 +401,7 @@ function PayDialog({ order, total, onClose, onPaid }: { order: Order | null; tot
         <DialogHeader><DialogTitle>Receber comanda #{order?.number}</DialogTitle></DialogHeader>
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground">Total bruto {brl.format(total)}</p>
-          <p className="text-3xl font-semibold">{brl.format("error" in calc ? calc.total ?? total : calc.total)}</p>
+          <p className="text-3xl font-semibold">{brl.format(shownTotal)}</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {METHODS.map((m) => (
@@ -414,7 +415,7 @@ function PayDialog({ order, total, onClose, onPaid }: { order: Order | null; tot
         {method === "Dinheiro" && (
           <div className="grid gap-1.5">
             <Label htmlFor="pay-received">Valor recebido (R$)</Label>
-            <Input id="pay-received" inputMode="decimal" placeholder={"error" in calc ? "" : brl.format(calc.total)} value={received} onChange={(e) => setReceived(e.target.value)} />
+            <Input id="pay-received" inputMode="decimal" placeholder={brl.format(shownTotal)} value={received} onChange={(e) => setReceived(e.target.value)} />
             <p className="text-sm">{"error" in calc ? <span className="text-destructive">{calc.error}</span> : <>Troco: <span className="font-semibold">{brl.format(calc.change)}</span></>}</p>
           </div>
         )}
@@ -422,9 +423,9 @@ function PayDialog({ order, total, onClose, onPaid }: { order: Order | null; tot
         <div className="grid gap-1.5">
           <Label htmlFor="pay-doc">CPF/CNPJ no cupom (opcional)</Label>
           <Input id="pay-doc" inputMode="numeric" maxLength={18} value={doc} onChange={(e) => setDoc(e.target.value)} />
-          {document === null && <p className="text-xs text-destructive">CPF/CNPJ inválido.</p>}
+          {docValue === null && <p className="text-xs text-destructive">CPF/CNPJ inválido.</p>}
         </div>
-        <DialogFooter><Button onClick={pay} disabled={saving || "error" in calc || document === null}>{saving ? "Salvando..." : "Confirmar pagamento"}</Button></DialogFooter>
+        <DialogFooter><Button onClick={pay} disabled={saving || "error" in calc || docValue === null}>{saving ? "Salvando..." : "Confirmar pagamento"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

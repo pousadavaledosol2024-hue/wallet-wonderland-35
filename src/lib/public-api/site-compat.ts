@@ -28,7 +28,7 @@ const looksLikeCpf = (v: string) => /^[\d.\-\s/]+$/.test(v) && v.replace(/\D/g, 
 const sizes: Record<string, 'pequeno' | 'medio' | 'grande'> = { pequeno: 'pequeno', small: 'pequeno', p: 'pequeno', mini: 'pequeno', medio: 'medio', medium: 'medio', m: 'medio', grande: 'grande', large: 'grande', big: 'grande', g: 'grande' };
 export const petSize = (v: unknown) => sizes[String(v ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] ?? 'medio';
 const pet = z.preprocess(v => v && typeof v === 'object' ? v : {}, z.object({ tipo: text(40), raca: text(80), porte: z.unknown().transform(petSize) }));
-const arrival = text(20).transform(v => { const m = /^(\d{1,2})[:h](\d{2})?/.exec(v); return m && Number(m[1]) < 24 && Number(m[2] ?? 0) < 60 ? `${m[1].padStart(2, '0')}:${m[2] ?? '00'}` : ''; });
+const arrival = text(20).transform(v => { const m = /^(\d{1,2})[:h](\d{2})?/.exec(v); return m && Number(m[1]) < 24 && Number(m[2] ?? 0) < 60 ? `${(m[1] ?? '').padStart(2, '0')}:${m[2] ?? '00'}` : ''; });
 const birth = z.unknown().transform(v => { const d = normalizeDate(v); return typeof d === 'string' && dateSchema.safeParse(d).success ? d : ''; });
 export const bookingSchema = z.object({
   ...stayFields,

@@ -5,7 +5,7 @@ import { allowedOrigins, dateSchema, tokenSchema, type Quote, type Snapshot } fr
 
 /** The site origins plus the panel itself (same-origin calls such as the quote simulator). */
 export function originAllowed(request: Request, origin: string) {
-  try { return allowedOrigins.has(origin) || origin === new URL(request.url).origin || origin === 'https://pousada-vale-do-sol-admin.lovable.app'; } catch { return false; }
+  try { return allowedOrigins.has(origin) || origin === new URL(request.url).origin || [request.headers.get('x-forwarded-host'), request.headers.get('host')].includes(new URL(origin).host) || origin === 'https://pousada-vale-do-sol-admin.lovable.app'; } catch { return false; }
 }
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 export function headers(request: Request) {

@@ -114,8 +114,8 @@ function printReceipt(preview: HTMLElement | null, width: ReceiptWidth) {
   style.id = "thermal-page-style";
   style.textContent = `@page { size: ${width}mm ${receiptPageHeightMm(preview?.scrollHeight ?? 600)}mm; margin: 0; }`;
   document.head.appendChild(style);
-  document.body.dataset.printing = "receipt";
-  const cleanup = () => { style.remove(); delete document.body.dataset.printing; window.removeEventListener("afterprint", cleanup); };
+  document.body.dataset["printing"] = "receipt";
+  const cleanup = () => { style.remove(); delete document.body.dataset["printing"]; window.removeEventListener("afterprint", cleanup); };
   window.addEventListener("afterprint", cleanup);
   window.print();
 }

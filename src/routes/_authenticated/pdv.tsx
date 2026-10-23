@@ -292,7 +292,7 @@ function PdvPage() {
       <NewOrderDialog open={newOrder} onClose={() => setNewOrder(false)} onCreated={(o) => { setOrders((x) => [...x, o]); setSelected(o.id); }} />
       <ProductDialog open={productDlg} onClose={() => setProductDlg(false)} onSaved={load} />
       <PayDialog order={payOrder} total={total} onClose={() => setPayOrder(null)} onPaid={(o) => { setSelected(null); load(); setReceiptOrder({ id: o.id, title: `Venda #${o.number} finalizada` }); }} />
-      <ReceiptDialog orderId={receiptOrder?.id ?? null} title={receiptOrder?.title} onClose={() => setReceiptOrder(null)} />
+      <ReceiptDialog orderId={receiptOrder?.id ?? null} title={receiptOrder?.title ?? "Cupom / Recibo"} onClose={() => setReceiptOrder(null)} />
     </div>
   );
 }
@@ -384,7 +384,7 @@ function PayDialog({ order, total, onClose, onPaid }: { order: Order | null; tot
     setSaving(true);
     const { error } = await supabase.rpc("settle_pdv_sale", {
       _order: order.id, _method: method, _discount: parseMoney(discount), _surcharge: parseMoney(surcharge),
-      _received: method === "Dinheiro" ? calc.received : undefined, _document: docValue || undefined,
+      ...(method === "Dinheiro" ? { _received: calc.received } : {}), ...(docValue ? { _document: docValue } : {}),
     });
     setSaving(false);
     if (error) {

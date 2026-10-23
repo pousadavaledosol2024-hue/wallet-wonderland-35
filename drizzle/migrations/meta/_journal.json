@@ -127,6 +127,13 @@
       "when": 1792719621853,
       "tag": "0017_public_booking_calendar_governs_availability",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792720187448,
+      "tag": "0018_ical_sync_service_and_conflicts",
+      "breakpoints": true
     }
   ]
 }

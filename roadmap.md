@@ -2,7 +2,9 @@
 - [x] Novo espaço de trabalho: GitHub API conectado ao projeto e verificado.
 - [x] API /api (configuracoes, galeria, acomodacoes, cotacao, reservas, uploads) e desconto sem café %/R$: testados localmente (201/409, recálculo, comprovante privado, CORS); dados de teste removidos.
 - [ ] Publicar o painel para as rotas /api valerem no domínio; adaptar e implantar o site externo.
-- [ ] E-mail de pré-reserva: aguarda configuração de domínio de e-mail. Aviso WhatsApp depende do webhook preenchido em Contato.
+- [ ] E-mail de pré-reserva (hóspede e pousada): aguarda domínio de e-mail próprio. Aviso WhatsApp já é enviado quando o webhook estiver preenchido em Contato (hoje vazio).
+- [x] Canais / iCal: importação automática agendada (5 min) via rota do painel, sincronização manual pelo painel, alerta de overbooking por evento, link .ics por acomodação (/api/ical/<id>.ics), mais canais aceitos (TripAdvisor, Vrbo, Expedia, Decolar, Google Agenda). Validado com sessão real; dados de teste removidos.
+- [ ] Remover o serviço antigo de sincronização iCal (sync-ical) depois de publicar e confirmar a rotina nova no domínio.
 - [x] Site reserva pelo calendário: quarto encontrado por id ou nome; situação do quarto (manutenção) só recusa estadias que começam hoje. Validado 201 pendente na Suíte Família; teste removido.
 - [x] RH: colaboradores, escalas 5x2 e validações, ponto interno com localização/comprovantes, férias/avisos, folha preliminar/holerites, atestados privados, portal do colaborador, indicadores e exportação; validado com sessão real (desktop/celular) e testes; dados de teste removidos.
 - [ ] Conformidade integral do RH: depende da identificação/validação da CCT, acordo de compensação/banco de horas, processamento contábil e serviço de ponto com requisitos da Portaria 671.

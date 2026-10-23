@@ -9,7 +9,7 @@ export const Route = createFileRoute('/api/cotacao')({ server: { handlers: {
     const quote = siteQuote(input, await snapshot(input.checkin, input.checkout), today());
     if (!quote) throw new ApiError(404, 'Acomodação não encontrada.');
     const { room, disponivel, noites, total, itens, desconto_sem_cafe, total_sem_cafe, capacidade_excedida, indisponivel_temporariamente, datas_ocupadas } = quote;
-    const motivo = indisponivel_temporariamente ? 'Acomodação em manutenção hoje.' : datas_ocupadas ? 'As datas selecionadas não estão disponíveis.' : capacidade_excedida ? 'Capacidade da acomodação excedida.' : undefined;
+    const motivo = indisponivel_temporariamente ? 'Acomodação em manutenção hoje.' : datas_ocupadas ? 'Datas indisponíveis' : capacidade_excedida ? 'Capacidade da acomodação excedida.' : undefined;
     return { acomodacao_id: room.id, acomodacao_nome: room.name, disponivel, noites, total, itens, desconto_sem_cafe, total_sem_cafe, ...(motivo ? { motivo } : {}) };
   }, 200, 'erro'),
 } } });

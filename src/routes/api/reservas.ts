@@ -14,7 +14,7 @@ export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
     if (!quote) throw new ApiError(404, 'Acomodação não encontrada.');
     if (quote.indisponivel_temporariamente) throw new ApiError(409, 'Acomodação em manutenção hoje.');
     if (quote.capacidade_excedida) throw new ApiError(400, 'Capacidade da acomodação excedida.');
-    if (!quote.disponivel) throw new ApiError(409, 'As datas selecionadas não estão disponíveis.');
+    if (!quote.disponivel) throw new ApiError(409, 'Datas indisponíveis');
     const discount = body.cafe_da_manha ? 0 : quote.desconto_sem_cafe;
     const total = Math.round((quote.total - discount) * 100) / 100;
     let proof: string | null = null;
@@ -30,7 +30,7 @@ export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
     const id = crypto.randomUUID();
     const { error } = await supabaseAdmin.rpc('create_public_pre_reservation', { _id: id, _room: quote.room.id, _from: body.checkin, _to: body.checkout, _guests: body.adultos + body.criancas_0_3 + body.criancas_4_10, _name: body.hospede.nome, _phone: body.hospede.telefone, _email: body.hospede.email, _notes: bookingNotes(body, total, discount), _total: total, _revision: quote.room.revision });
     if (error) {
-      if (error.code === '23P01') throw new ApiError(409, 'As datas selecionadas não estão disponíveis.');
+      if (error.code === '23P01') throw new ApiError(409, 'Datas indisponíveis');
       if (error.code === '40001') throw new ApiError(409, 'As tarifas mudaram. Faça uma nova cotação.');
       if (error.code === '22023') throw new ApiError(400, 'Reserva inválida.');
       throw new ApiError(503, 'Não foi possível salvar a reserva. Tente novamente.');

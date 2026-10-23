@@ -9,7 +9,12 @@ export const siteFields = [
   { title: "Localização e horários", fields: [["address", "Endereço"], ["latitude", "Latitude", "number"], ["longitude", "Longitude", "number"], ["checkin_time", "Horário de check-in", "time"], ["checkout_time", "Horário de check-out", "time"]] },
   { title: "Redes sociais e OTAs", fields: [["instagram", "Instagram", "url"], ["facebook", "Facebook", "url"], ["airbnb", "Airbnb", "url"], ["booking", "Booking.com", "url"], ["triplar", "TripLar", "url"]] },
   { title: "Tarifas e políticas", fields: [["holidays", "Feriados (AAAA-MM-DD, um por linha)", "textarea"], ["weekend_percent", "Acréscimo de fim de semana (%)", "number"], ["holiday_percent", "Acréscimo de feriado (%)", "number"], ["extra_adult_discount", "Desconto por adulto extra (%)", "number"], ["child_rate", "Diária criança (%)", "number"], ["pet_small", "Pet pequeno (%)", "number"], ["pet_medium", "Pet médio (%)", "number"], ["pet_large", "Pet grande (%)", "number"], ["desconto_sem_cafe_tipo", "Desconto sem café: % ou R$", "select"], ["desconto_sem_cafe_valor", "Desconto para Hospedagem Sem Café da Manhã (% ou R$)", "number"], ["cancellation", "Política de cancelamento", "textarea"]] },
+  { title: "Cupom / Recibo (PDV)", fields: [["cnpj", "CNPJ"], ["state_registration", "Inscrição estadual (IE)"], ["receipt_width", "Largura do papel da impressora", "select"], ["receipt_footer", "Mensagem ao cliente no rodapé do cupom", "textarea"]] },
 ] as const;
+export const selectOptions: Record<string, [string, string][]> = {
+  desconto_sem_cafe_tipo: [["percentual", "% — percentual da estadia"], ["valor", "R$ — valor por diária"]],
+  receipt_width: [["80", "80 mm"], ["58", "58 mm"]],
+};
 const allowedKeys = new Set<string>(siteFields.flatMap((s) => s.fields.map((f) => f[0])));
 export const imageUrlSchema = z.string().trim().max(2000).url().refine((value) => { try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password; } catch { return false; } }, "Use uma URL HTTPS de imagem válida.");
 export const galleryUrlsSchema = z.array(imageUrlSchema).max(100);
@@ -29,6 +34,10 @@ export const fieldHelp: Record<string, string> = {
   holidays: "Uma data por linha, no formato AAAA-MM-DD.",
   desconto_sem_cafe_tipo: "Percentual sobre a estadia ou valor fixo em reais por diária.",
   desconto_sem_cafe_valor: "Aplicado quando o hóspede reserva sem café da manhã. Use 0 para não oferecer desconto.",
+  cnpj: "Impresso no cabeçalho do cupom. Aceita com ou sem pontuação.",
+  state_registration: "Impresso no cabeçalho do cupom. Ex.: 123.456.789.000 ou ISENTO.",
+  receipt_width: "Padrão do botão Imprimir Cupom; pode ser trocado na hora da impressão.",
+  receipt_footer: "Ex.: “Favor acompanhar o pedido no painel!” ou “Agradecemos a preferência! Deus é Fiel!”.",
 };
 export const decimalKeys = new Set([...percentageKeys, "desconto_sem_cafe_valor"]);
 export const settingsSchema = z.record(z.string().max(12000)).superRefine((values, ctx) => {
@@ -38,6 +47,10 @@ export const settingsSchema = z.record(z.string().max(12000)).superRefine((value
     if (["logo_url", "cover_url", "instagram", "facebook", "airbnb", "booking", "triplar", "whatsapp_webhook"].includes(key)) { try { const url = new URL(value); if (url.protocol !== "https:" || url.username || url.password) throw Error(); } catch { ctx.addIssue({ code: "custom", message: "Use um endereço HTTPS válido." }); } }
     if (percentageKeys.has(key) || ["latitude", "longitude"].includes(key)) { const n = decimalNumber(value); if (!Number.isFinite(n) || (key === "latitude" ? Math.abs(n) > 90 : key === "longitude" ? Math.abs(n) > 180 : n < 0 || n > 100)) ctx.addIssue({ code: "custom", path: [key], message: "Valor numérico fora do limite." }); }
     if (key === "desconto_sem_cafe_tipo" && !["percentual", "valor"].includes(value)) ctx.addIssue({ code: "custom", message: "Escolha % ou R$ para o desconto sem café." });
+    if (key === "receipt_width" && !["80", "58"].includes(value)) ctx.addIssue({ code: "custom", message: "Escolha papel de 80 mm ou 58 mm." });
+    if (key === "cnpj" && !/^\d{14}$/.test(value.replace(/[.\-/\s]/g, ""))) ctx.addIssue({ code: "custom", message: "CNPJ deve ter 14 números." });
+    if (key === "state_registration" && !/^(ISENTO|[\d.\-/\s]{2,20})$/i.test(value.trim())) ctx.addIssue({ code: "custom", message: "Inscrição estadual inválida. Use números ou ISENTO." });
+    if (key === "receipt_footer" && value.length > 300) ctx.addIssue({ code: "custom", message: "A mensagem do cupom deve ter até 300 caracteres." });
     if (key === "desconto_sem_cafe_valor") { const n = decimalNumber(value); const max = values["desconto_sem_cafe_tipo"] === "valor" ? 100000 : 100; if (!Number.isFinite(n) || n < 0 || n > max) ctx.addIssue({ code: "custom", message: max === 100 ? "Desconto sem café deve ficar entre 0 e 100%." : "Desconto sem café inválido." }); }
     if (key === "email" && !z.string().email().safeParse(value).success) ctx.addIssue({ code: "custom", message: "E-mail inválido." });
     if (key === "whatsapp" && !/^\+?\d{10,15}$/.test(value)) ctx.addIssue({ code: "custom", message: "WhatsApp deve conter DDI e somente números." });

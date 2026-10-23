@@ -19,10 +19,11 @@ export function exportCalendar(blocks: { id: string; check_in: string; check_out
   for (const block of blocks) { const component = new ICAL.Component("vevent"); const event = new ICAL.Event(component); event.uid = `${block.id}@valedosol`; event.summary = "Indisponível"; event.startDate = ICAL.Time.fromDateString(block.check_in); event.endDate = ICAL.Time.fromDateString(block.check_out); component.updatePropertyWithValue("dtstamp", ICAL.Time.now()); cal.addSubcomponent(component); }
   return cal.toString();
 }
+/** Calendar hosts of the channels the pousada works with; other providers can still be imported by uploading the .ics file. */
+export const feedHosts = ["airbnb.com", "airbnb.com.br", "booking.com", "triplar.com", "triplar.com.br", "tripadvisor.com", "tripadvisor.com.br", "vrbo.com", "homeaway.com", "expedia.com", "expedia.com.br", "hotels.com", "decolar.com", "hostelworld.com", "calendar.google.com"];
 export function allowedFeedUrl(value: string) {
   const u = new URL(value);
   const host = u.hostname.toLowerCase();
-  const allowed = ["airbnb.com", "airbnb.com.br", "booking.com", "triplar.com", "triplar.com.br"];
-  if (u.protocol !== "https:" || u.username || u.password || u.port && u.port !== "443" || !allowed.some((d) => host === d || host.endsWith(`.${d}`))) throw Error("Use um link HTTPS de Airbnb, Booking.com ou TripLar. Para outro provedor, importe o arquivo .ics.");
+  if (u.protocol !== "https:" || u.username || u.password || u.port && u.port !== "443" || !feedHosts.some((d) => host === d || host.endsWith(`.${d}`))) throw Error("Use um link HTTPS de Airbnb, Booking.com, TripAdvisor, Vrbo, Expedia, Decolar, TripLar ou Google Agenda. Para outro provedor, importe o arquivo .ics.");
   return u.href;
 }

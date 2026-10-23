@@ -37,6 +37,7 @@ import { deleteCatalogItem } from "@/lib/catalog.functions";
 import { ReservationDetails } from "@/components/reservation-details";
 import { MonthlyOccupancy } from "@/components/monthly-occupancy";
 import { QuoteSimulator } from "@/components/quote-simulator";
+import { ManualBlockButton } from "@/components/manual-block-dialog";
 
 export const Route = createFileRoute("/_authenticated/hospedagem")({
   loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(configOptions), context.queryClient.ensureQueryData(managementOptions)]); },
@@ -120,6 +121,7 @@ function HospedagemPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <QuoteSimulator rooms={rooms} />
+            <ManualBlockButton rooms={rooms} />
             <Button variant="outline" disabled={config.role !== "admin"} onClick={() => { setEditingRoom(null); setRoomDialog(true); }}>
               <Plus className="mr-2 h-4 w-4" /> Novo quarto
             </Button>

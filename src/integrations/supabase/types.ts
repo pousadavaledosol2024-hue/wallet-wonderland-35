@@ -504,9 +504,12 @@ export type Database = {
       }
       orders: {
         Row: {
+          amount_received: number | null
           cash_register_id: string | null
+          change_amount: number
           closed_at: string | null
           created_at: string
+          customer_document: string | null
           customer_name: string | null
           discount: number
           id: string
@@ -516,15 +519,19 @@ export type Database = {
           reservation_id: string | null
           status: string
           subtotal: number
+          surcharge: number
           table_label: string | null
           total: number
           updated_at: string
           user_id: string
         }
         Insert: {
+          amount_received?: number | null
           cash_register_id?: string | null
+          change_amount?: number
           closed_at?: string | null
           created_at?: string
+          customer_document?: string | null
           customer_name?: string | null
           discount?: number
           id?: string
@@ -534,15 +541,19 @@ export type Database = {
           reservation_id?: string | null
           status?: string
           subtotal?: number
+          surcharge?: number
           table_label?: string | null
           total?: number
           updated_at?: string
           user_id: string
         }
         Update: {
+          amount_received?: number | null
           cash_register_id?: string | null
+          change_amount?: number
           closed_at?: string | null
           created_at?: string
+          customer_document?: string | null
           customer_name?: string | null
           discount?: number
           id?: string
@@ -552,6 +563,7 @@ export type Database = {
           reservation_id?: string | null
           status?: string
           subtotal?: number
+          surcharge?: number
           table_label?: string | null
           total?: number
           updated_at?: string
@@ -1148,6 +1160,17 @@ export type Database = {
       settle_order: {
         Args: { _method: string; _order: string }
         Returns: undefined
+      }
+      settle_pdv_sale: {
+        Args: {
+          _discount?: number
+          _document?: string
+          _method: string
+          _order: string
+          _received?: number
+          _surcharge?: number
+        }
+        Returns: Json
       }
       sync_ical_feed: { Args: { _events: Json; _feed: string }; Returns: Json }
     }

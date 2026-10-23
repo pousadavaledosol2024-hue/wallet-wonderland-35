@@ -32,6 +32,7 @@ import { Route as ApiCotacaoRouteImport } from './routes/api/cotacao'
 import { Route as ApiGaleriaRouteImport } from './routes/api/galeria'
 import { Route as ApiReservasRouteImport } from './routes/api/reservas'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
+import { Route as ApiIcalIdRouteImport } from './routes/api/ical/$id'
 import { Route as ApiMidiaSplatRouteImport } from './routes/api/midia/$'
 import { Route as ApiPublicAvailabilityRouteImport } from './routes/api/public/availability'
 import { Route as ApiPublicPricingRouteImport } from './routes/api/public/pricing'
@@ -39,6 +40,7 @@ import { Route as ApiPublicReservationsRouteImport } from './routes/api/public/r
 import { Route as ApiPublicRoomsRouteImport } from './routes/api/public/rooms'
 import { Route as ApiPublicSettingsRouteImport } from './routes/api/public/settings'
 import { Route as ApiPublicIcalTokenRouteImport } from './routes/api/public/ical/$token'
+import { Route as ApiPublicJobsSyncIcalRouteImport } from './routes/api/public/jobs/sync-ical'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -156,6 +158,11 @@ const ApiUploadsRoute = ApiUploadsRouteImport.update({
   path: '/api/uploads',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiIcalIdRoute = ApiIcalIdRouteImport.update({
+  id: '/api/ical/$id',
+  path: '/api/ical/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMidiaSplatRoute = ApiMidiaSplatRouteImport.update({
   id: '/api/midia/$',
   path: '/api/midia/$',
@@ -191,6 +198,11 @@ const ApiPublicIcalTokenRoute = ApiPublicIcalTokenRouteImport.update({
   path: '/api/public/ical/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsSyncIcalRoute = ApiPublicJobsSyncIcalRouteImport.update({
+  id: '/api/public/jobs/sync-ical',
+  path: '/api/public/jobs/sync-ical',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -215,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
   '/api/public/pricing': typeof ApiPublicPricingRoute
@@ -222,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/api/public/rooms': typeof ApiPublicRoomsRoute
   '/api/public/settings': typeof ApiPublicSettingsRoute
   '/api/public/ical/$token': typeof ApiPublicIcalTokenRoute
+  '/api/public/jobs/sync-ical': typeof ApiPublicJobsSyncIcalRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -246,6 +260,7 @@ export interface FileRoutesByTo {
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
   '/api/public/pricing': typeof ApiPublicPricingRoute
@@ -253,6 +268,7 @@ export interface FileRoutesByTo {
   '/api/public/rooms': typeof ApiPublicRoomsRoute
   '/api/public/settings': typeof ApiPublicSettingsRoute
   '/api/public/ical/$token': typeof ApiPublicIcalTokenRoute
+  '/api/public/jobs/sync-ical': typeof ApiPublicJobsSyncIcalRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -279,6 +295,7 @@ export interface FileRoutesById {
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
   '/api/public/pricing': typeof ApiPublicPricingRoute
@@ -286,6 +303,7 @@ export interface FileRoutesById {
   '/api/public/rooms': typeof ApiPublicRoomsRoute
   '/api/public/settings': typeof ApiPublicSettingsRoute
   '/api/public/ical/$token': typeof ApiPublicIcalTokenRoute
+  '/api/public/jobs/sync-ical': typeof ApiPublicJobsSyncIcalRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -312,6 +330,7 @@ export interface FileRouteTypes {
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/api/ical/$id'
     | '/api/midia/$'
     | '/api/public/availability'
     | '/api/public/pricing'
@@ -319,6 +338,7 @@ export interface FileRouteTypes {
     | '/api/public/rooms'
     | '/api/public/settings'
     | '/api/public/ical/$token'
+    | '/api/public/jobs/sync-ical'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -343,6 +363,7 @@ export interface FileRouteTypes {
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/api/ical/$id'
     | '/api/midia/$'
     | '/api/public/availability'
     | '/api/public/pricing'
@@ -350,6 +371,7 @@ export interface FileRouteTypes {
     | '/api/public/rooms'
     | '/api/public/settings'
     | '/api/public/ical/$token'
+    | '/api/public/jobs/sync-ical'
   id:
     | '__root__'
     | '/'
@@ -375,6 +397,7 @@ export interface FileRouteTypes {
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/api/ical/$id'
     | '/api/midia/$'
     | '/api/public/availability'
     | '/api/public/pricing'
@@ -382,6 +405,7 @@ export interface FileRouteTypes {
     | '/api/public/rooms'
     | '/api/public/settings'
     | '/api/public/ical/$token'
+    | '/api/public/jobs/sync-ical'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -394,6 +418,7 @@ export interface RootRouteChildren {
   ApiGaleriaRoute: typeof ApiGaleriaRoute
   ApiReservasRoute: typeof ApiReservasRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
+  ApiIcalIdRoute: typeof ApiIcalIdRoute
   ApiMidiaSplatRoute: typeof ApiMidiaSplatRoute
   ApiPublicAvailabilityRoute: typeof ApiPublicAvailabilityRoute
   ApiPublicPricingRoute: typeof ApiPublicPricingRoute
@@ -401,6 +426,7 @@ export interface RootRouteChildren {
   ApiPublicRoomsRoute: typeof ApiPublicRoomsRoute
   ApiPublicSettingsRoute: typeof ApiPublicSettingsRoute
   ApiPublicIcalTokenRoute: typeof ApiPublicIcalTokenRoute
+  ApiPublicJobsSyncIcalRoute: typeof ApiPublicJobsSyncIcalRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -566,6 +592,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUploadsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ical/$id': {
+      id: '/api/ical/$id'
+      path: '/api/ical/$id'
+      fullPath: '/api/ical/$id'
+      preLoaderRoute: typeof ApiIcalIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/midia/$': {
       id: '/api/midia/$'
       path: '/api/midia/$'
@@ -613,6 +646,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/ical/$token'
       fullPath: '/api/public/ical/$token'
       preLoaderRoute: typeof ApiPublicIcalTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/sync-ical': {
+      id: '/api/public/jobs/sync-ical'
+      path: '/api/public/jobs/sync-ical'
+      fullPath: '/api/public/jobs/sync-ical'
+      preLoaderRoute: typeof ApiPublicJobsSyncIcalRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -665,6 +705,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGaleriaRoute: ApiGaleriaRoute,
   ApiReservasRoute: ApiReservasRoute,
   ApiUploadsRoute: ApiUploadsRoute,
+  ApiIcalIdRoute: ApiIcalIdRoute,
   ApiMidiaSplatRoute: ApiMidiaSplatRoute,
   ApiPublicAvailabilityRoute: ApiPublicAvailabilityRoute,
   ApiPublicPricingRoute: ApiPublicPricingRoute,
@@ -672,6 +713,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRoomsRoute: ApiPublicRoomsRoute,
   ApiPublicSettingsRoute: ApiPublicSettingsRoute,
   ApiPublicIcalTokenRoute: ApiPublicIcalTokenRoute,
+  ApiPublicJobsSyncIcalRoute: ApiPublicJobsSyncIcalRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

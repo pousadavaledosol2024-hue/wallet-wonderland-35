@@ -1,7 +1,24 @@
 # Pousada Vale do Sol — API do site público
 
+## API compatível com o site (`/api`)
+
+Base após publicar: `https://admin.pousadavaledosol2024.com.br/api`. JSON sem login; CORS para o domínio público, `www` e o novo admin (`GET, POST, OPTIONS`). Erros: `{ "erro": "..." }`.
+
+- `GET /configuracoes` — nome, slogan, descricao, whatsapp, telefone, email, endereco, latitude, longitude, imagem_capa, chave_pix, horario_checkin, horario_checkout, desconto_sem_cafe_tipo (`percentual`|`valor`), desconto_sem_cafe_valor. A chave PIX é publicada de propósito; webhook e demais ajustes não.
+- `GET /galeria` — `[{id, url, legenda, ordem}]`: fotos da galeria enviadas em Site & Galeria e, depois, as URLs externas. Ainda não há legendas no painel (`legenda` vazia).
+- `GET /acomodacoes` — `[{id, nome, categoria, descricao, diaria, capacidade_adultos, capacidade_criancas, imagem, comodidades, reservavel}]`. A capacidade é compartilhada: adultos + crianças ≤ `capacidade_adultos`, com pelo menos 1 adulto. `reservavel: false` = quarto em limpeza/manutenção no painel.
+- `POST /cotacao` — `{acomodacao_id, checkin, checkout, adultos, criancas_0_3, criancas_4_10, pets_pequenos, pets_medios, pets_grandes}` → `{disponivel, noites, total, itens, desconto_sem_cafe, total_sem_cafe, motivo?}`. Total com café; crianças 0–3 cortesia, 4–10 pelo percentual de criança; pets sobre a diária de 1 hóspede.
+- `POST /uploads` — multipart, campo `file`, JPG/PNG/WebP/PDF até 8 MB (conteúdo verificado) → 201 `{url}`. A URL é uma **referência privada** para `comprovante_url`; não é link de download público. Só o administrador abre o arquivo pela ficha da reserva.
+- `POST /reservas` — corpo do site (hospede, pets, cafe_da_manha, comprovante_url, aceite_termos=true etc.) → 201 `{id, status: "pendente"}`; 409 `{erro}` se as datas estiverem ocupadas. O painel **recalcula** valores e desconto (os valores enviados são ignorados), grava a pré-reserva (no painel aparece como "Pré-reserva"), bloqueia o calendário e envia o aviso pelo Webhook WhatsApp configurado (CallMeBot via parâmetro `text`; outros recebem JSON). Sem domínio de e-mail configurado, nenhum e-mail é enviado.
+
+Desconto sem café: `percentual` sobre a estadia ou `valor` em R$ por diária, nunca acima do total.
+Limites: sem verificação anti-robô; envios e reservas abusivas podem ocupar armazenamento e datas. Comprovantes não usados permanecem armazenados.
+
+## API anterior (`/api/public`)
+
 Base após publicar: `https://admin.pousadavaledosol2024.com.br/api/public`.
 As rotas não dependem do login administrativo. O site externo **ainda precisa ser adaptado e implantado**; criar estas rotas não altera o código do GitHub nem o MongoDB legado.
+
 
 ## Consultas
 

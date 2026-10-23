@@ -18,8 +18,10 @@ export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
     const total = Math.round((quote.total - discount) * 100) / 100;
     let proof: string | null = null;
     if (body.comprovante_url) {
-      const url = new URL(body.comprovante_url); const name = url.pathname.replace(/^\/api\/uploads\//, '');
-      if (url.origin !== new URL(request.url).origin || !receiptName.test(name)) throw new ApiError(400, 'Comprovante inválido. Envie o arquivo por /api/uploads.');
+      // Accept the reference returned by /api/uploads on any of the panel's hostnames; the file must exist in our private bucket.
+      let name = '';
+      try { name = decodeURIComponent(new URL(body.comprovante_url, request.url).pathname).replace(/^.*\/api\/uploads\//, ''); } catch { name = ''; }
+      if (!receiptName.test(name)) throw new ApiError(400, 'Comprovante inválido. Envie o arquivo por /api/uploads.');
       proof = `${PUBLIC_ACCOUNT}/${name}`;
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');

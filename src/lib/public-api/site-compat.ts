@@ -2,27 +2,49 @@ import { z } from 'zod';
 import { calculateStay, decimalNumber } from '@/lib/pricing';
 import { dateSchema, type Snapshot } from './contract';
 
-const count = z.number().int().min(0).max(30);
-const stayFields = { acomodacao_id: z.string().uuid(), checkin: dateSchema, checkout: dateSchema, adultos: count.min(1), criancas_0_3: count.default(0), criancas_4_10: count.default(0) };
+/** Accepts numbers or numeric strings; null/empty fall back to the default. */
+const num = (min: number, fallback?: number, message?: string) => z.preprocess(v => v === null || v === '' ? undefined : typeof v === 'string' ? Number(v.trim()) : v, fallback === undefined ? z.number({ message }).int(message).min(min, message).max(30, message) : z.number().int().min(min).max(30).default(fallback));
+/** Normalizes YYYY-MM-DD, full ISO timestamps, Date values and DD/MM/YYYY to YYYY-MM-DD. */
+export function normalizeDate(v: unknown) {
+  if (v instanceof Date) return Number.isFinite(v.getTime()) ? v.toISOString().slice(0, 10) : v;
+  if (typeof v !== 'string') return v;
+  const s = v.trim(); const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+  return br ? `${br[3]}-${br[2]}-${br[1]}` : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
+}
+const isoDate = (message: string) => z.preprocess(normalizeDate, z.string({ message }).refine(v => dateSchema.safeParse(v).success, message));
+const stayFields = { acomodacao_id: z.string({ message: 'Acomodação inválida.' }).trim().uuid('Acomodação inválida.'), checkin: isoDate('Data de check-in inválida.'), checkout: isoDate('Data de check-out inválida.'), adultos: num(1, undefined, 'Informe a quantidade de adultos.'), criancas_0_3: num(0, 0), criancas_4_10: num(0, 0) };
 const period = (v: { checkin: string; checkout: string }, ctx: z.RefinementCtx) => { const nights = (Date.parse(v.checkout) - Date.parse(v.checkin)) / 86400000; if (nights < 1 || nights > 366) ctx.addIssue({ code: 'custom', message: 'Período inválido.' }); };
-export const quoteSchema = z.object({ ...stayFields, pets_pequenos: count.default(0), pets_medios: count.default(0), pets_grandes: count.default(0) }).superRefine(period);
-const text = (max: number) => z.string().trim().max(max).default('');
+export const quoteSchema = z.object({ ...stayFields, pets_pequenos: num(0, 0), pets_medios: num(0, 0), pets_grandes: num(0, 0) }).superRefine(period);
+/** Free text: null/undefined become empty, numbers become strings, long values are truncated instead of rejected. */
+const text = (max: number) => z.preprocess(v => v === null || v === undefined ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : v, z.string()).transform(s => s.trim().slice(0, max));
+const bool = (fallback: boolean) => z.preprocess(v => v === null || v === undefined || v === '' ? fallback : typeof v === 'string' ? ['true', 'sim', '1', 'yes', 'on', 's'].includes(v.trim().toLowerCase()) : typeof v === 'number' ? v !== 0 : v, z.boolean());
 export function validCpf(value: string) {
   const d = value.replace(/\D/g, ''); if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
   const check = (len: number) => { const sum = d.slice(0, len).split('').reduce((s, n, i) => s + Number(n) * (len + 1 - i), 0); const r = (sum * 10) % 11; return r === 10 ? 0 : r; };
   return check(9) === Number(d[9]) && check(10) === Number(d[10]);
 }
-const size = z.string().trim().toLowerCase().transform(v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '')).pipe(z.enum(['pequeno', 'medio', 'grande']));
+/** A CPF-shaped value (11 digits, only digits/punctuation) must be a valid CPF; anything else is treated as a passport. */
+const looksLikeCpf = (v: string) => /^[\d.\-\s/]+$/.test(v) && v.replace(/\D/g, '').length === 11;
+const sizes: Record<string, 'pequeno' | 'medio' | 'grande'> = { pequeno: 'pequeno', small: 'pequeno', p: 'pequeno', mini: 'pequeno', medio: 'medio', medium: 'medio', m: 'medio', grande: 'grande', large: 'grande', big: 'grande', g: 'grande' };
+export const petSize = (v: unknown) => sizes[String(v ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] ?? 'medio';
+const pet = z.preprocess(v => v && typeof v === 'object' ? v : {}, z.object({ tipo: text(40), raca: text(80), porte: z.unknown().transform(petSize) }));
+const arrival = text(20).transform(v => { const m = /^(\d{1,2})[:h](\d{2})?/.exec(v); return m && Number(m[1]) < 24 && Number(m[2] ?? 0) < 60 ? `${(m[1] ?? '').padStart(2, '0')}:${m[2] ?? '00'}` : ''; });
+const birth = z.unknown().transform(v => { const d = normalizeDate(v); return typeof d === 'string' && dateSchema.safeParse(d).success ? d : ''; });
 export const bookingSchema = z.object({
   ...stayFields,
   origem: text(80), acomodacao_nome: text(200),
-  hospede: z.object({ nome: z.string().trim().min(2).max(200), cpf: z.string().trim().max(20).refine(v => !v || validCpf(v), 'CPF inválido.').default(''), email: z.union([z.string().trim().email().max(254), z.literal('')]).default(''), telefone: z.string().transform(v => v.replace(/\D/g, '')).pipe(z.string().regex(/^\d{10,15}$/)), data_nascimento: z.union([dateSchema, z.literal('')]).default(''), endereco: text(300), motivo_viagem: text(120), transporte: text(80) }),
-  pets: z.array(z.object({ tipo: text(40), raca: text(80), porte: size })).max(10).default([]),
-  cafe_da_manha: z.boolean().default(true),
-  valor_com_cafe: z.number().optional(), desconto_sem_cafe: z.number().optional(), valor_total: z.number().optional(),
-  horario_chegada: z.union([z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), z.literal('')]).default(''),
-  observacoes: text(800), comprovante_url: z.union([z.string().url().max(500), z.literal('')]).default(''),
-  aceite_termos: z.literal(true, { errorMap: () => ({ message: 'É necessário aceitar os termos.' }) }),
+  hospede: z.preprocess(v => v ?? {}, z.object({
+    nome: text(200).pipe(z.string().min(2, 'Informe o nome do hóspede.')),
+    cpf: text(30).refine(v => !looksLikeCpf(v) || validCpf(v), 'CPF inválido.'),
+    email: text(254).pipe(z.union([z.literal(''), z.string().email('E-mail inválido.')])),
+    telefone: text(40).transform(v => v.replace(/\D/g, '')).pipe(z.string().regex(/^\d{10,15}$/, 'Telefone inválido: informe DDD e número.')),
+    data_nascimento: birth, endereco: text(300), motivo_viagem: text(120), transporte: text(80),
+  }, { message: 'Informe os dados do hóspede.' })),
+  pets: z.preprocess(v => Array.isArray(v) ? v : [], z.array(pet).max(10, 'Máximo de 10 pets.')),
+  cafe_da_manha: bool(true),
+  horario_chegada: arrival,
+  observacoes: text(800), comprovante_url: text(1000),
+  aceite_termos: bool(false).refine(v => v === true, 'É necessário aceitar os termos.'),
 }).superRefine(period);
 export type QuoteInput = z.infer<typeof quoteSchema>;
 export type BookingInput = z.infer<typeof bookingSchema>;

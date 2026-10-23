@@ -11,6 +11,7 @@ export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
     // Prices, discounts and availability are recalculated here; caller-supplied amounts are ignored.
     const quote = siteQuote({ ...body, ...petCounts(body.pets) }, data);
     if (!quote) throw new ApiError(404, 'Acomodação não encontrada.');
+    if (quote.indisponivel_temporariamente) throw new ApiError(409, 'Acomodação temporariamente indisponível.');
     if (quote.capacidade_excedida) throw new ApiError(400, 'Capacidade da acomodação excedida.');
     if (!quote.disponivel) throw new ApiError(409, 'As datas selecionadas não estão disponíveis.');
     const discount = body.cafe_da_manha ? 0 : quote.desconto_sem_cafe;

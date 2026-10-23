@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-export function PayrollDialog({employee,month,entry,onClose,onSaved}:{employee:Employee;month:string;entry?:Entry;onClose:()=>void;onSaved:()=>Promise<void>}){
+export function PayrollDialog({employee,month,entry,onClose,onSaved}:{employee:Employee;month:string;entry?:Entry|undefined;onClose:()=>void;onSaved:()=>Promise<void>}){
  const p=entry?payload<Payroll>(entry):undefined;const [values,setValues]=useState({inss:p?.inss??0,irrf:p?.irrf??0,otherDeductions:p?.otherDeductions??0,additions:p?.additions??0,fgts:p?.fgts??0,extraPercent:50}),[publish,setPublish]=useState(false),[busy,setBusy]=useState(false);const save=useServerFn(closePayroll);
  async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);try{await save({data:{...values,employeeId:employee.id,month,publish}});await onSaved();onClose();toast.success(publish?'Demonstrativo preliminar disponibilizado':'Prévia da folha salva');}catch(e){toast.error(e instanceof Error?e.message:'Não foi possível salvar');}finally{setBusy(false);}}
  const labels={inss:'INSS conferido (R$)',irrf:'IRRF conferido (R$)',otherDeductions:'Outros descontos (R$)',additions:'Outros proventos (R$)',fgts:'FGTS conferido (R$)',extraPercent:'Adicional de horas extras (%)'};

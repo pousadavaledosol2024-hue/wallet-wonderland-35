@@ -1,0 +1,6 @@
+DROP POLICY IF EXISTS hr_files_read ON storage.objects;
+DROP POLICY IF EXISTS hr_files_insert ON storage.objects;
+DROP POLICY IF EXISTS hr_files_delete ON storage.objects;
+CREATE POLICY hr_files_read ON storage.objects FOR SELECT TO authenticated USING(bucket_id = 'hr-documents' AND EXISTS(SELECT 1 FROM public.hr_employees e WHERE e.id::text = (storage.foldername(objects.name))[2] AND e.account_id::text = (storage.foldername(objects.name))[1] AND (public.hr_is_admin(e.account_id) OR e.auth_user_id = auth.uid())));
+CREATE POLICY hr_files_insert ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id = 'hr-documents' AND EXISTS(SELECT 1 FROM public.hr_employees e WHERE e.id::text = (storage.foldername(objects.name))[2] AND e.account_id::text = (storage.foldername(objects.name))[1] AND e.active AND (public.hr_is_admin(e.account_id) OR e.auth_user_id = auth.uid())));
+CREATE POLICY hr_files_delete ON storage.objects FOR DELETE TO authenticated USING(bucket_id = 'hr-documents' AND EXISTS(SELECT 1 FROM public.hr_employees e WHERE e.id::text = (storage.foldername(objects.name))[2] AND e.account_id::text = (storage.foldername(objects.name))[1] AND public.hr_is_admin(e.account_id)));

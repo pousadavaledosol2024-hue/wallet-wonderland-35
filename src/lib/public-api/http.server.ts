@@ -18,15 +18,17 @@ export function preflight(request: Request) {
   const origin = request.headers.get('origin');
   return new Response(null, { status: origin && allowedOrigins.has(origin) ? 204 : 403, headers: headers(request) });
 }
-export async function respond(request: Request, action: () => Promise<unknown>, status = 200) {
+export async function respond(request: Request, action: () => Promise<unknown>, status = 200, errorKey: 'error' | 'erro' = 'error') {
   try {
     const origin = request.headers.get('origin');
     if (origin && !allowedOrigins.has(origin)) throw new ApiError(403, 'Origem não permitida.');
     return Response.json(await action(), { status, headers: headers(request) });
   } catch (e) {
     const code = e instanceof ApiError ? e.status : e instanceof z.ZodError ? 400 : 503;
-    const message = e instanceof ApiError ? e.message : code === 400 ? 'Dados inválidos.' : 'Serviço temporariamente indisponível.';
-    return Response.json({ error: message }, { status: code, headers: headers(request) });
+    const detail = e instanceof z.ZodError ? e.issues.find(i => i.code === 'custom' || i.code === 'invalid_literal')?.message : undefined;
+    const message = e instanceof ApiError ? e.message : code === 400 ? (detail ?? 'Dados inválidos.') : 'Serviço temporariamente indisponível.';
+    if (code === 503) console.error('Public API failure', e instanceof Error ? e.message : e);
+    return Response.json({ [errorKey]: message }, { status: code, headers: headers(request) });
   }
 }
 export async function readBody(request: Request) {

@@ -41,7 +41,8 @@ export async function respond(request: Request, action: () => Promise<unknown>, 
   }
 }
 export async function readBody(request: Request) {
-  if (!request.headers.get('content-type')?.startsWith('application/json')) throw new ApiError(415, 'Envie JSON.');
+  // Any JSON body is accepted (some clients send text/plain to skip preflight); multipart belongs to /api/uploads.
+  if (request.headers.get('content-type')?.toLowerCase().includes('multipart/')) throw new ApiError(415, 'Envie JSON.');
   if (Number(request.headers.get('content-length')) > 16000) throw new ApiError(413, 'Pedido muito grande.');
   const reader = request.body?.getReader();
   if (!reader) throw new ApiError(400, 'Dados inválidos.');

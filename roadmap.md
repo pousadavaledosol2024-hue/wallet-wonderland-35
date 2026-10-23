@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Novo espaço de trabalho: conectar GitHub API ao projeto (conexões anteriores não se aplicam).
+- [x] Novo espaço de trabalho: GitHub API conectado ao projeto e verificado.
 - [ ] Novo pedido: API de compatibilidade /api/configuracoes, galeria, acomodacoes, cotacao, reservas e uploads; desconto sem café em %/R$, recálculo seguro, sobreposição, comprovantes privados e documentação. Verificar publicação das URLs sem autenticação; notificações dependem de serviços configurados.
 - [ ] RH: colaboradores, escalas 5x2 e validações, ponto interno imutável/comprovantes, férias/avisos, folha preliminar/holerites, atestados privados, portal individual, indicadores e exportação; validar com sessão real e testes.
 - [ ] Conformidade integral do RH: depende da identificação/validação da CCT, acordo de compensação/banco de horas, processamento contábil e serviço de ponto com requisitos da Portaria 671.

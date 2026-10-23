@@ -34,3 +34,12 @@ export const updateFeed = createServerFn({ method: "POST" }).middleware([require
   }
   else { const { error } = await context.supabase.from("ical_feeds").update(data.rotate ? { export_token: crypto.randomUUID() } : { active: data.active ?? true }).eq("id", data.id); if (error) throw Error("Não foi possível atualizar."); } return { ok: true };
 });
+export const syncFeedNow = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data) => z.object({ id: z.string().uuid(), content: z.string().max(2_000_000).optional() }).parse(data)).handler(async ({ data, context }) => {
+  const { data: allowed } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!allowed) throw Error("Apenas administradores podem sincronizar calendários.");
+  const { data: feed, error } = await context.supabase.from("ical_feeds").select("id,import_url,active").eq("id", data.id).maybeSingle();
+  if (error || !feed) throw Error("Calendário não encontrado ou sem acesso.");
+  if (!feed.active) throw Error("Calendário inativo.");
+  const { syncFeed } = await import("@/lib/ical-sync.server");
+  return syncFeed(context.supabase, feed, data.content);
+});

@@ -15,30 +15,27 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 const feedsOptions = queryOptions({ queryKey: ["ical-feeds"], queryFn: () => getFeeds(), refetchInterval: 60_000 });
-export const Route = createFileRoute("/_authenticated/ical")({ loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(configOptions), context.queryClient.ensureQueryData(feedsOptions)]); }, head: () => configHead("iCal / OTAs", "Gestão de calendários externos e bloqueios de disponibilidade por quarto."), component: IcalPage });
+export const Route = createFileRoute("/_authenticated/ical")({ loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(configOptions), context.queryClient.ensureQueryData(feedsOptions)]); }, head: () => configHead("Canais / iCal", "Calendários do Airbnb, Booking.com e outros canais: importação automática e links de exportação por acomodação."), component: IcalPage });
+function CopyField({ label, value }: { label: string; value: string }) {
+  return <div className="mt-1 flex gap-2"><Input readOnly aria-label={label} value={value} /><Button type="button" variant="outline" size="icon" title="Copiar link" aria-label={`Copiar ${label}`} onClick={() => void navigator.clipboard.writeText(value).then(() => toast.success("Link copiado"), () => toast.error("Não foi possível copiar"))}><Copy className="h-4 w-4" /></Button></div>;
+}
 function IcalPage() {
   const { data: config } = useSuspenseQuery(configOptions); const { data: feeds } = useSuspenseQuery(feedsOptions); const qc = useQueryClient();
-  const save = useServerFn(saveFeed), update = useServerFn(updateFeed);
+  const save = useServerFn(saveFeed), update = useServerFn(updateFeed), sync = useServerFn(syncFeedNow);
   const [open, setOpen] = useState(false), [busy, setBusy] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | undefined>();
   const [room, setRoom] = useState(""), [provider, setProvider] = useState("Airbnb"), [url, setUrl] = useState("");
-  async function syncCalendar(id: string, content?: string) {
-    const { data, error } = await supabase.functions.invoke("sync-ical", {
-      body: { feedId: id, ...(content === undefined ? {} : { content }) },
-    });
-    if (error) {
-      const response = (error as { context?: Response }).context;
-      if (response) {
-        const result = await response.clone().json().catch(() => null) as { message?: string } | null;
-        if (result?.message) return { ok: false, count: 0, message: result.message };
-      }
-      throw Error("Não foi possível sincronizar o calendário pelo servidor.");
-    }
-    return data as { ok: boolean; count: number; message?: string };
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+  function report(result: { ok: boolean; count: number; conflicts: number; message?: string }) {
+    if (!result.ok) return void toast.error(result.message);
+    toast.success(`${result.count} bloqueio(s) importado(s)`);
+    if (result.conflicts) toast.warning(result.message);
   }
   async function run(id: string, action: () => Promise<unknown>) { setBusy(id); try { await action(); await qc.invalidateQueries({ queryKey: ["ical-feeds"] }); await qc.invalidateQueries({ queryKey: ["management"] }); } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível concluir."); } finally { setBusy(null); } }
-  return <ConfigShell title="iCal / OTAs" action={config.role === "admin" && <Button onClick={() => { setEditingId(undefined); setRoom(""); setProvider("Airbnb"); setUrl(""); setOpen(true); }}><Plus className="h-4 w-4" /> Novo calendário</Button>}>
-    <div className="flex flex-wrap gap-3"><Badge variant="outline">Importação iCal</Badge><Badge variant="outline">Exportação atualizada a cada reserva</Badge></div>
+  return <ConfigShell title="Canais / iCal" action={config.role === "admin" && <Button onClick={() => { setEditingId(undefined); setRoom(""); setProvider("Airbnb"); setUrl(""); setOpen(true); }}><Plus className="h-4 w-4" /> Novo calendário</Button>}>
+    <div className="flex flex-wrap gap-3"><Badge variant="outline">Importação automática periódica</Badge><Badge variant="outline">Exportação atualizada a cada reserva</Badge></div>
+    {config.role === "admin" && <section className="rounded-lg border bg-card p-4"><h3 className="font-semibold">Exportação por acomodação</h3><p className="mt-1 text-sm text-muted-foreground">Cole este link no Airbnb, Booking.com ou outro canal para que eles leiam as reservas e bloqueios da pousada. Contém só as datas ocupadas, sem dados de hóspedes.</p><div className="mt-3 grid gap-3 md:grid-cols-2">{config.rooms.map((r) => <div key={r.id}><Label>{r.name}</Label><CopyField label={`Exportação ${r.name}`} value={origin ? `${origin}/api/ical/${r.id}.ics` : ""} /></div>)}</div><p className="mt-3 text-xs text-muted-foreground">Este link inclui bloqueios de todos os canais. Para enviar a um canal sem repetir as reservas dele mesmo, use o link de exportação do cartão daquele canal.</p></section>}
     {config.role !== "admin" ? <p className="text-muted-foreground">Acesso restrito a administradores.</p> : !feeds.length ? <div className="border-y py-16 text-center"><Link2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p>Nenhum calendário conectado.</p></div> : <div className="space-y-4">{feeds.map((feed) => <article key={feed.id} className="rounded-lg border bg-card p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 w-full sm:w-auto sm:flex-1"><h3 className="font-semibold">{feed.provider} · {config.rooms.find((r) => r.id === feed.room_id)?.name}</h3><p className="mt-1 text-xs text-muted-foreground">{feed.last_synced_at ? `Última importação: ${new Date(feed.last_synced_at).toLocaleString("pt-BR")}` : "Ainda não importado"}</p></div><div className="flex flex-wrap items-center gap-2"><CrudActions name={`${feed.provider} · ${config.rooms.find(r => r.id === feed.room_id)?.name ?? "Quarto"}`} disabled={busy !== null} onEdit={() => { setEditingId(feed.id); setRoom(feed.room_id); setProvider(feed.provider); setUrl(feed.import_url); setOpen(true); }} deleteLabel="Excluir" description="O calendário será excluído e seus bloqueios ativos serão liberados. As reservas importadas permanecem no histórico, desvinculadas deste calendário." onDelete={async () => { setBusy(feed.id); try { await update({ data: { id: feed.id, remove: true } }); qc.setQueryData(feedsOptions.queryKey, (current) => current?.filter((item) => item.id !== feed.id)); await qc.invalidateQueries({ queryKey: ["ical-feeds"] }); await qc.invalidateQueries({ queryKey: ["management"] }); toast.success("Calendário excluído"); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível excluir"); throw e; } finally { setBusy(null); } }} /><Switch aria-label={`Ativar ${feed.provider}`} checked={feed.active} disabled={busy !== null} onCheckedChange={(active) => void run(feed.id, () => update({ data: { id: feed.id, active } }))} /></div></div>
       {feed.last_error && <p role="alert" className="mt-3 text-sm text-destructive">{feed.last_error}</p>}
       <div className="mt-4 grid gap-4 md:grid-cols-2"><div><Label>Link de importação</Label><Input readOnly value={feed.import_url} placeholder="Importação por arquivo .ics" className="mt-1" /></div><div><Label>Link de exportação</Label><div className="mt-1 flex gap-2"><Input readOnly aria-label={`Exportação ${feed.provider}`} value={typeof window === "undefined" ? "" : `${window.location.origin}/api/public/ical/${feed.export_token}`} /><Button variant="outline" size="icon" title="Copiar link" aria-label="Copiar link" onClick={() => void navigator.clipboard.writeText(`${window.location.origin}/api/public/ical/${feed.export_token}`).then(() => toast.success("Link copiado"), () => toast.error("Não foi possível copiar"))}><Copy className="h-4 w-4" /></Button></div></div></div>

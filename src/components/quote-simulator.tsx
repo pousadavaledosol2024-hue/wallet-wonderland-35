@@ -79,8 +79,8 @@ export function QuoteSimulator({ rooms }: { rooms: Room[] }) {
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
           {quote && (
             <div className="space-y-2 rounded-lg border bg-muted/40 p-4" aria-label="Resultado da cotação">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">{quote.noites} diária(s)</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="whitespace-nowrap text-sm text-muted-foreground">{quote.noites} diária(s)</span>
                 <Badge variant={quote.disponivel ? "default" : "destructive"}>{quote.disponivel ? "Disponível" : quote.motivo ?? "Datas indisponíveis"}</Badge>
               </div>
               {quote.itens.map((i) => <div key={i.descricao} className="flex justify-between gap-3 text-sm"><span>{i.descricao}</span><span className="tabular-nums">{brl(i.valor)}</span></div>)}

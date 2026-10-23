@@ -120,6 +120,13 @@
       "when": 1792718294083,
       "tag": "0016_public_booking_allows_cleaning_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792719621853,
+      "tag": "0017_public_booking_calendar_governs_availability",
+      "breakpoints": true
     }
   ]
 }

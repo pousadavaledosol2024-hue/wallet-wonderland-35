@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { respond, preflight } from '@/lib/public-api/http.server';
-import { accountSettings, galleryFiles, mediaUrl } from '@/lib/public-api/site.server';
+import { accountSettings, galleryFiles, mediaUrl, PUBLIC_ACCOUNT } from '@/lib/public-api/site.server';
 import { decimalNumber } from '@/lib/pricing';
 export const Route = createFileRoute('/api/configuracoes')({ server: { handlers: {
   OPTIONS: ({ request }) => preflight(request),
   GET: ({ request }) => respond(request, async () => {
     const s = await accountSettings();
-    const cover = s['cover_url'] || (await galleryFiles()).filter(f => f.name.startsWith('capa-')).map(f => mediaUrl(request, `${'e8aaf4fe-d8fd-4297-b4c0-5ca1952c31d2'}/${f.name}`)).at(-1) || '';
+    const cover = s['cover_url'] || (await galleryFiles()).filter(f => f.name.startsWith('capa-')).map(f => mediaUrl(request, `${PUBLIC_ACCOUNT}/${f.name}`)).at(-1) || '';
     const number = (key: string) => { const n = decimalNumber(s[key] ?? ''); return Number.isFinite(n) ? n : null; };
     const discount = number('desconto_sem_cafe_valor') ?? 0;
     // The PIX key is a payment identifier intentionally published for guests; webhooks and other settings stay private.

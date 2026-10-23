@@ -23,14 +23,32 @@ export const bookingSchema = z.object({
 }).strict();
 export const tokenSchema = z.object({ id: z.string().uuid(), stay: staySchema, total: z.number().finite().min(0).max(10000000), revision: z.string().length(32), expires: z.number().int() }).strict();
 export type Quote = z.infer<typeof tokenSchema>;
-export type PublicRoom = { id: string; name: string; room_type: string; capacity: number; daily_rate: number; public_description: string; amenities: string[]; bed_configuration: unknown; room_position: string; revision: string; bookable: boolean };
+export type PublicRoom = { id: string; name: string; room_type: string; capacity: number; daily_rate: number; public_description: string; amenities: string[]; bed_configuration: unknown; room_position: string; revision: string; bookable: boolean; maintenance?: boolean };
 export type Snapshot = { settings: Record<string, string>; rooms: PublicRoom[]; blocks: { room_id: string; check_in: string; check_out: string }[] };
+/** Calendar blocks decide availability; a room in maintenance only refuses stays that include today. */
+export function dateBlocked(room: PublicRoom, blocks: Snapshot['blocks'], from: string, to: string) {
+  return blocks.some(b => b.room_id === room.id && b.check_in < to && b.check_out > from);
+}
+export function maintenanceToday(room: PublicRoom, from: string, today: string) {
+  return room.maintenance === true && from <= today;
+}
+const normalizeName = (v: string) => v.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+/** Finds a room by id (case-insensitive); when the id does not match, falls back to an exact or unique partial name match. */
+export function findRoom(rooms: PublicRoom[], id?: string, name?: string) {
+  const byId = id ? rooms.find(r => r.id.toLowerCase() === id.trim().toLowerCase()) : undefined;
+  if (byId || !name?.trim()) return byId;
+  const wanted = normalizeName(name);
+  const exact = rooms.filter(r => normalizeName(r.name) === wanted);
+  if (exact.length === 1) return exact[0];
+  const partial = rooms.filter(r => { const n = normalizeName(r.name); return wanted.length >= 4 && (n.includes(wanted) || wanted.includes(n)); });
+  return partial.length === 1 ? partial[0] : undefined;
+}
 export function quoteStay(stay: z.infer<typeof staySchema>, snapshot: Snapshot, today: string) {
   if (stay.check_in < today) throw Error('Informe datas atuais ou futuras.');
-  const room = snapshot.rooms.find(r => r.id === stay.room_id && r.bookable);
-  if (!room) throw Error('Quarto indisponível.');
+  const room = findRoom(snapshot.rooms, stay.room_id);
+  if (!room || maintenanceToday(room, stay.check_in, today)) throw Error('Quarto indisponível.');
   if (stay.guests.adults + stay.guests.children > room.capacity) throw Error('Capacidade do quarto excedida.');
-  if (snapshot.blocks.some(b => b.room_id === room.id && b.check_in < stay.check_out && b.check_out > stay.check_in)) throw Error('Datas indisponíveis.');
+  if (dateBlocked(room, snapshot.blocks, stay.check_in, stay.check_out)) throw Error('Datas indisponíveis.');
   return { room, price: calculateStay(Number(room.daily_rate), stay.check_in, stay.check_out, stay.guests, snapshot.settings) };
 }
 export function publicSettings(settings: Record<string, string>) {

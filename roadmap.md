@@ -3,7 +3,7 @@
 - [x] API /api (configuracoes, galeria, acomodacoes, cotacao, reservas, uploads) e desconto sem café %/R$: testados localmente (201/409, recálculo, comprovante privado, CORS); dados de teste removidos.
 - [ ] Publicar o painel para as rotas /api valerem no domínio; adaptar e implantar o site externo.
 - [ ] E-mail de pré-reserva: aguarda configuração de domínio de e-mail. Aviso WhatsApp depende do webhook preenchido em Contato.
-- [ ] Quartos atuais estão em Manutenção no painel: o site não consegue reservá-los até mudarem para Disponível.
+- [x] Site reserva pelo calendário: quarto encontrado por id ou nome; situação do quarto (manutenção) só recusa estadias que começam hoje. Validado 201 pendente na Suíte Família; teste removido.
 - [x] RH: colaboradores, escalas 5x2 e validações, ponto interno com localização/comprovantes, férias/avisos, folha preliminar/holerites, atestados privados, portal do colaborador, indicadores e exportação; validado com sessão real (desktop/celular) e testes; dados de teste removidos.
 - [ ] Conformidade integral do RH: depende da identificação/validação da CCT, acordo de compensação/banco de horas, processamento contábil e serviço de ponto com requisitos da Portaria 671.
 - [x] APIs públicas neste painel: /api/public/rooms, settings, availability, pricing e reservations; cotação assinada, validação, idempotência e bloqueio transacional de sobreposição; documentação em docs/public-site-api.md. Testado envio simultâneo (201/409), reenvio sem duplicar, leitura autenticada no Calendário (R$165), cancelamento liberando datas e remoção dos cadastros temporários. Publicação destas rotas e adaptação/implantação do site externo ainda necessárias; não afirmar conexão externa ativa.

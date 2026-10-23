@@ -11,7 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertTriangle, BedDouble, Minus, Plus, Receipt, Search, ShoppingBag, Trash2, Utensils, X } from "lucide-react";
+import { AlertTriangle, BedDouble, Minus, Plus, Printer, Receipt, Search, ShoppingBag, Utensils, X } from "lucide-react";
+import { ReceiptDialog } from "@/components/thermal-receipt";
+import { cleanDocument, parseMoney, saleTotals } from "@/lib/receipt";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { configOptions } from "@/lib/admin-config";
@@ -78,6 +80,7 @@ function PdvPage() {
   const [newOrder, setNewOrder] = useState(false);
   const [productDlg, setProductDlg] = useState(false);
   const [payOrder, setPayOrder] = useState<Order | null>(null);
+  const [receiptOrder, setReceiptOrder] = useState<{ id: string; title: string } | null>(null);
 
   const load = useCallback(async () => {
     const [p, o, ing] = await Promise.all([
@@ -265,9 +268,14 @@ function PdvPage() {
                     <span>Total</span><span>{brl.format(total)}</span>
                   </div>
                   {order.reservation_id ? (
-                    <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
-                      Conta do quarto: o valor será cobrado junto no check-out do hóspede.
-                    </p>
+                    <>
+                      <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+                        Conta do quarto: o valor será cobrado junto no check-out do hóspede.
+                      </p>
+                      <Button variant="outline" className="w-full" disabled={items.length === 0} onClick={() => setReceiptOrder({ id: order.id, title: `Cupom da comanda #${order.number} — débito no quarto` })}>
+                        <Printer className="mr-2 h-4 w-4" />Imprimir Cupom / Recibo
+                      </Button>
+                    </>
                   ) : (
                     <Button className="w-full" disabled={items.length === 0} onClick={() => setPayOrder(order)}>Fechar e receber</Button>
                   )}
@@ -283,7 +291,8 @@ function PdvPage() {
       <Dialog open={Boolean(editingOrder)} onOpenChange={open => { if (!open && !savingOrder) setEditingOrder(null); }}><DialogContent><DialogHeader><DialogTitle>Editar comanda</DialogTitle></DialogHeader><form className="space-y-4" onSubmit={async e => { e.preventDefault(); if (!editingOrder) return; setSavingOrder(true); try { const { data, error } = await supabase.from("orders").update({ customer_name: orderName.trim() || null, ...(editingOrder.reservation_id ? {} : { table_label: orderTable.trim() }) }).eq("id", editingOrder.id).eq("status", "aberta").select("id").single(); if (error || !data) throw Error("Não foi possível alterar a comanda."); await load(); setEditingOrder(null); toast.success("Comanda atualizada"); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível alterar"); } finally { setSavingOrder(false); } }}><Label htmlFor="order-customer">Cliente</Label><Input id="order-customer" value={orderName} maxLength={120} onChange={e => setOrderName(e.target.value)} /><Label htmlFor="order-table">Mesa / balcão / quarto</Label><Input id="order-table" required disabled={Boolean(editingOrder?.reservation_id)} value={orderTable} maxLength={120} onChange={e => setOrderTable(e.target.value)} /><Button type="submit" disabled={savingOrder}>Salvar alterações</Button></form></DialogContent></Dialog>
       <NewOrderDialog open={newOrder} onClose={() => setNewOrder(false)} onCreated={(o) => { setOrders((x) => [...x, o]); setSelected(o.id); }} />
       <ProductDialog open={productDlg} onClose={() => setProductDlg(false)} onSaved={load} />
-      <PayDialog order={payOrder} total={total} onClose={() => setPayOrder(null)} onPaid={() => { setSelected(null); load(); }} />
+      <PayDialog order={payOrder} total={total} onClose={() => setPayOrder(null)} onPaid={(o) => { setSelected(null); load(); setReceiptOrder({ id: o.id, title: `Venda #${o.number} finalizada` }); }} />
+      <ReceiptDialog orderId={receiptOrder?.id ?? null} title={receiptOrder?.title} onClose={() => setReceiptOrder(null)} />
     </div>
   );
 }
@@ -357,30 +366,65 @@ function NewOrderDialog({ open, onClose, onCreated }: { open: boolean; onClose: 
   );
 }
 
-function PayDialog({ order, total, onClose, onPaid }: { order: Order | null; total: number; onClose: () => void; onPaid: () => void }) {
+function PayDialog({ order, total, onClose, onPaid }: { order: Order | null; total: number; onClose: () => void; onPaid: (o: Order) => void }) {
   const [method, setMethod] = useState("Pix");
+  const [discount, setDiscount] = useState("");
+  const [surcharge, setSurcharge] = useState("");
+  const [received, setReceived] = useState("");
+  const [doc, setDoc] = useState("");
   const [saving, setSaving] = useState(false);
+  useEffect(() => { if (order) { setMethod("Pix"); setDiscount(""); setSurcharge(""); setReceived(""); setDoc(""); } }, [order]);
+  const calc = saleTotals({ gross: total, discount: parseMoney(discount), surcharge: parseMoney(surcharge), method, received: received.trim() ? parseMoney(received) : null });
+  const document = cleanDocument(doc);
   async function pay() {
     if (!order) return;
+    if ("error" in calc) return void toast.error(calc.error);
+    if (document === null) return void toast.error("CPF/CNPJ inválido. Confira os números ou deixe em branco.");
     setSaving(true);
-    const { error } = await supabase.rpc("settle_order", { _order: order.id, _method: method });
+    const { error } = await supabase.rpc("settle_pdv_sale", {
+      _order: order.id, _method: method, _discount: parseMoney(discount), _surcharge: parseMoney(surcharge),
+      _received: method === "Dinheiro" ? calc.received : undefined, _document: document || undefined,
+    });
     setSaving(false);
-    if (error) return void toast.error(error.message.includes("Abra o caixa") ? "Abra o caixa antes de receber." : "Não foi possível receber a comanda.");
-    toast.success(`Comanda #${order.number} paga: ${brl.format(total)}`);
+    if (error) {
+      const known = ["Abra o caixa", "Valor recebido", "Desconto maior", "CPF/CNPJ"].find((k) => error.message.includes(k));
+      return void toast.error(known === "Abra o caixa" ? "Abra o caixa antes de receber." : known ? error.message : "Não foi possível receber a comanda.");
+    }
+    toast.success(`Comanda #${order.number} paga: ${brl.format(calc.total)}`);
     onClose();
-    onPaid();
+    onPaid(order);
   }
   return (
-    <Dialog open={!!order} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+    <Dialog open={!!order} onOpenChange={(o) => !o && !saving && onClose()}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Receber comanda #{order?.number}</DialogTitle></DialogHeader>
-        <p className="text-3xl font-semibold">{brl.format(total)}</p>
+        <div className="space-y-1">
+          <p className="text-sm text-muted-foreground">Total bruto {brl.format(total)}</p>
+          <p className="text-3xl font-semibold">{brl.format("error" in calc ? calc.total ?? total : calc.total)}</p>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           {METHODS.map((m) => (
             <Button key={m} variant={method === m ? "default" : "outline"} onClick={() => setMethod(m)}>{m}</Button>
           ))}
         </div>
-        <DialogFooter><Button onClick={pay} disabled={saving}>{saving ? "Salvando..." : "Confirmar pagamento"}</Button></DialogFooter>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-1.5"><Label htmlFor="pay-discount">Desconto (R$)</Label><Input id="pay-discount" inputMode="decimal" placeholder="0,00" value={discount} onChange={(e) => setDiscount(e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="pay-surcharge">Acréscimo (R$)</Label><Input id="pay-surcharge" inputMode="decimal" placeholder="0,00" value={surcharge} onChange={(e) => setSurcharge(e.target.value)} /></div>
+        </div>
+        {method === "Dinheiro" && (
+          <div className="grid gap-1.5">
+            <Label htmlFor="pay-received">Valor recebido (R$)</Label>
+            <Input id="pay-received" inputMode="decimal" placeholder={"error" in calc ? "" : brl.format(calc.total)} value={received} onChange={(e) => setReceived(e.target.value)} />
+            <p className="text-sm">{"error" in calc ? <span className="text-destructive">{calc.error}</span> : <>Troco: <span className="font-semibold">{brl.format(calc.change)}</span></>}</p>
+          </div>
+        )}
+        {method !== "Dinheiro" && "error" in calc && <p className="text-sm text-destructive">{calc.error}</p>}
+        <div className="grid gap-1.5">
+          <Label htmlFor="pay-doc">CPF/CNPJ no cupom (opcional)</Label>
+          <Input id="pay-doc" inputMode="numeric" maxLength={18} value={doc} onChange={(e) => setDoc(e.target.value)} />
+          {document === null && <p className="text-xs text-destructive">CPF/CNPJ inválido.</p>}
+        </div>
+        <DialogFooter><Button onClick={pay} disabled={saving || "error" in calc || document === null}>{saving ? "Salvando..." : "Confirmar pagamento"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

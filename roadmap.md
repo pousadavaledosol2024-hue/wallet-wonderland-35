@@ -41,3 +41,5 @@
 - [x] Pedido atual: Site & Galeria com configurações e imagens salvas
 - [x] Pedido atual: WhatsApp com templates, edição, exclusão e prévia dinâmica
 - [x] Pedido atual: Segurança & Acesso com perfis e troca segura de senha
+- [x] Cupom térmico não fiscal (80/58 mm) no PDV e reimpressão no Caixa: cabeçalho com logo/endereço/CNPJ/IE/contatos, senha, itens, desconto/acréscimo/troco, "Débito no Quarto" e rodapé configurável em Site & Galeria. Validado com sessão real (venda em dinheiro, impressão e reimpressão no celular) e 10 testes; dados de teste removidos.
+- [ ] Cupom: preencher CNPJ, IE e mensagem do rodapé em Site & Galeria > Configurações > Cupom / Recibo (dados da pousada).

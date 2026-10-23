@@ -681,6 +681,7 @@ export type Database = {
           import_feed_id: string | null
           notes: string | null
           paid_amount: number
+          payment_proof_path: string | null
           room_id: string
           source: string | null
           status: string
@@ -702,6 +703,7 @@ export type Database = {
           import_feed_id?: string | null
           notes?: string | null
           paid_amount?: number
+          payment_proof_path?: string | null
           room_id: string
           source?: string | null
           status?: string
@@ -723,6 +725,7 @@ export type Database = {
           import_feed_id?: string | null
           notes?: string | null
           paid_amount?: number
+          payment_proof_path?: string | null
           room_id?: string
           source?: string | null
           status?: string

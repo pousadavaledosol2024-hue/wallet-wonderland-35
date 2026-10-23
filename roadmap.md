@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Anúncios no Google (pesquisa): conta criada, palavras e textos aprovados, medição "Pré-reserva no site" criada. Aguarda o programador instalar a medição no site (instruções em Files) e o pagamento na conta; depois conferir no site e criar a campanha com o valor diário.
+- [ ] Anúncios no Facebook/Instagram: resumo salvo; começa depois da campanha do Google.
 - [x] Novo espaço de trabalho: GitHub API conectado ao projeto e verificado.
 - [x] API /api (configuracoes, galeria, acomodacoes, cotacao, reservas, uploads) e desconto sem café %/R$: testados localmente (201/409, recálculo, comprovante privado, CORS); dados de teste removidos.
 - [ ] Publicar o painel para as rotas /api valerem no domínio; adaptar e implantar o site externo.

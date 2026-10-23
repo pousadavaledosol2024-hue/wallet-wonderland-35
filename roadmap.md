@@ -4,6 +4,7 @@
 - [ ] Publicar o painel para as rotas /api valerem no domínio; adaptar e implantar o site externo.
 - [ ] E-mail de pré-reserva (hóspede e pousada): aguarda domínio de e-mail próprio. Aviso WhatsApp já é enviado quando o webhook estiver preenchido em Contato (hoje vazio).
 - [x] Canais / iCal: importação automática agendada (5 min) via rota do painel, sincronização manual pelo painel, alerta de overbooking por evento, link .ics por acomodação (/api/ical/<id>.ics), mais canais aceitos (TripAdvisor, Vrbo, Expedia, Decolar, Google Agenda). Validado com sessão real; dados de teste removidos.
+- [x] Bloqueio manual / indisponibilidade (Uso próprio, Proprietário, Manutenção, Outros) no Calendário e na Hospedagem; bloqueia site (/api/cotacao, /api/reservas) e iCal. Validado com sessão real; teste removido.
 - [ ] Remover o serviço antigo de sincronização iCal (sync-ical) depois de publicar e confirmar a rotina nova no domínio.
 - [x] Site reserva pelo calendário: quarto encontrado por id ou nome; situação do quarto (manutenção) só recusa estadias que começam hoje. Validado 201 pendente na Suíte Família; teste removido.
 - [x] RH: colaboradores, escalas 5x2 e validações, ponto interno com localização/comprovantes, férias/avisos, folha preliminar/holerites, atestados privados, portal do colaborador, indicadores e exportação; validado com sessão real (desktop/celular) e testes; dados de teste removidos.

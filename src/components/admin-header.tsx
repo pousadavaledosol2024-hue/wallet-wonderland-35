@@ -18,7 +18,7 @@ export function AdminHeader() {
     { to: "/estoque", label: "Estoque", icon: Package },
     { to: "/financeiro", label: "Financeiro", icon: Wallet },
     { to: "/rh", label: "Recursos Humanos", icon: Users },
-    { to: "/ical", label: "iCal/OTAs", icon: Link2 },
+    { to: "/ical", label: "Canais / iCal", icon: Link2 },
     { to: "/site-galeria", label: "Site & Galeria", icon: ImageIcon },
     { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
     { to: "/seguranca", label: "Segurança & Acesso", icon: ShieldCheck },

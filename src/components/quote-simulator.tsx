@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Calculator } from "lucide-react";
+import { Calculator, Copy, Mail, MessageCircle, Send } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,11 +8,66 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { mailtoLink, quoteMessage, validEmail, whatsappLink, whatsappNumber, type ShareQuote } from "@/lib/quote-share";
 
 type Room = { id: string; name: string };
 type Quote = { disponivel: boolean; noites: number; total: number; itens: { descricao: string; valor: number }[]; desconto_sem_cafe: number; total_sem_cafe: number; motivo?: string };
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Share buttons for a calculated quote: WhatsApp, e-mail (opens the device mail app) and clipboard. */
+function QuoteShare({ share }: { share: ShareQuote }) {
+  const [mode, setMode] = useState<"whatsapp" | "email" | null>(null);
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const message = quoteMessage(share);
+
+  function sendWhatsapp() {
+    const number = whatsappNumber(phone);
+    if (!number) return void toast.error("Informe o WhatsApp com DDD, ex.: (13) 99123-4567.");
+    window.open(whatsappLink(number, message), "_blank", "noopener,noreferrer");
+  }
+  function sendEmail() {
+    if (!validEmail(email)) return void toast.error("Informe um e-mail válido.");
+    window.location.href = mailtoLink(email, share);
+  }
+  async function copy() {
+    try { await navigator.clipboard.writeText(message); toast.success("Resumo copiado"); }
+    catch { toast.error("Não foi possível copiar"); }
+  }
+
+  return (
+    <div className="space-y-3 rounded-lg border p-4" aria-label="Compartilhar cotação">
+      <p className="text-sm font-medium">Enviar ao cliente</p>
+      <div className="grid gap-2">
+        <Button variant={mode === "whatsapp" ? "default" : "outline"} onClick={() => setMode(mode === "whatsapp" ? null : "whatsapp")}><MessageCircle className="mr-2 h-4 w-4" /> Enviar Cotação por WhatsApp</Button>
+        <Button variant={mode === "email" ? "default" : "outline"} onClick={() => setMode(mode === "email" ? null : "email")}><Mail className="mr-2 h-4 w-4" /> Enviar Cotação por E-mail</Button>
+        <Button variant="outline" onClick={() => void copy()}><Copy className="mr-2 h-4 w-4" /> Copiar Resumo</Button>
+      </div>
+      {mode === "whatsapp" && (
+        <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); sendWhatsapp(); }}>
+          <Label htmlFor="q-phone">WhatsApp do cliente (com DDD)</Label>
+          <div className="flex gap-2">
+            <Input id="q-phone" type="tel" inputMode="tel" autoFocus maxLength={20} placeholder="(13) 99123-4567" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Button type="submit" aria-label="Abrir WhatsApp"><Send className="h-4 w-4" /></Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Abre o WhatsApp com a mensagem pronta. Números sem DDI recebem +55.</p>
+        </form>
+      )}
+      {mode === "email" && (
+        <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); sendEmail(); }}>
+          <Label htmlFor="q-email">E-mail do cliente</Label>
+          <div className="flex gap-2">
+            <Input id="q-email" type="email" inputMode="email" autoFocus maxLength={254} placeholder="cliente@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Button type="submit" aria-label="Abrir e-mail"><Send className="h-4 w-4" /></Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Abre o seu aplicativo de e-mail com o assunto e a cotação preenchidos.</p>
+        </form>
+      )}
+      <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3 font-sans text-xs text-muted-foreground">{message}</pre>
+    </div>
+  );
+}
 
 function NumberField({ id, label, value, min = 0, onChange }: { id: string; label: string; value: number; min?: number; onChange: (v: number) => void }) {
   return (
@@ -88,6 +144,14 @@ export function QuoteSimulator({ rooms }: { rooms: Room[] }) {
               {semCafe && <div className="flex justify-between text-sm text-muted-foreground"><span>Desconto sem café</span><span className="tabular-nums">− {brl(quote.desconto_sem_cafe)}</span></div>}
               <div className="flex justify-between font-display text-lg font-semibold"><span>Total</span><span className="tabular-nums text-primary">{brl(semCafe ? quote.total_sem_cafe : quote.total)}</span></div>
             </div>
+          )}
+          {quote?.disponivel && (
+            <QuoteShare share={{
+              roomName: rooms.find((r) => r.id === form.room)?.name ?? "Acomodação",
+              checkIn: form.checkin, checkOut: form.checkout, nights: quote.noites,
+              adults: form.adultos, children: form.c03 + form.c410, pets: form.pp + form.pm + form.pg,
+              breakfast: !semCafe, total: semCafe ? quote.total_sem_cafe : quote.total,
+            }} />
           )}
         </div>
       </DialogContent>

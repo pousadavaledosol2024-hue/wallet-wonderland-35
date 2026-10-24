@@ -4,7 +4,8 @@
 - [x] Novo espaço de trabalho: GitHub API conectado ao projeto e verificado.
 - [x] API /api (configuracoes, galeria, acomodacoes, cotacao, reservas, uploads) e desconto sem café %/R$: testados localmente (201/409, recálculo, comprovante privado, CORS); dados de teste removidos.
 - [ ] Publicar o painel para as rotas /api valerem no domínio; adaptar e implantar o site externo.
-- [ ] E-mail de pré-reserva (hóspede e pousada): aguarda domínio de e-mail próprio. Aviso WhatsApp já é enviado quando o webhook estiver preenchido em Contato (hoje vazio).
+- [x] Simulador de diárias: botões Enviar Cotação por WhatsApp, por E-mail (abre o app de e-mail) e Copiar Resumo; validado no celular com sessão real e 4 testes.
+- [ ] Envio automático da cotação e e-mail de pré-reserva (hóspede e pousada) pelo sistema: aguarda domínio de e-mail próprio. Aviso WhatsApp já é enviado quando o webhook estiver preenchido em Contato (hoje vazio).
 - [x] Canais / iCal: importação automática agendada (5 min) via rota do painel, sincronização manual pelo painel, alerta de overbooking por evento, link .ics por acomodação (/api/ical/<id>.ics), mais canais aceitos (TripAdvisor, Vrbo, Expedia, Decolar, Google Agenda). Validado com sessão real; dados de teste removidos.
 - [x] Bloqueio manual / indisponibilidade (Uso próprio, Proprietário, Manutenção, Outros) no Calendário e na Hospedagem; bloqueia site (/api/cotacao, /api/reservas) e iCal. Validado com sessão real; teste removido.
 - [ ] Remover o serviço antigo de sincronização iCal (sync-ical) depois de publicar e confirmar a rotina nova no domínio.

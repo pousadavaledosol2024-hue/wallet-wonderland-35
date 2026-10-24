@@ -39,7 +39,7 @@ function QuoteShare({ share }: { share: ShareQuote }) {
   return (
     <div className="space-y-3 rounded-lg border p-4" aria-label="Compartilhar cotação">
       <p className="text-sm font-medium">Enviar ao cliente</p>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2">
         <Button variant={mode === "whatsapp" ? "default" : "outline"} onClick={() => setMode(mode === "whatsapp" ? null : "whatsapp")}><MessageCircle className="mr-2 h-4 w-4" /> Enviar Cotação por WhatsApp</Button>
         <Button variant={mode === "email" ? "default" : "outline"} onClick={() => setMode(mode === "email" ? null : "email")}><Mail className="mr-2 h-4 w-4" /> Enviar Cotação por E-mail</Button>
         <Button variant="outline" onClick={() => void copy()}><Copy className="mr-2 h-4 w-4" /> Copiar Resumo</Button>

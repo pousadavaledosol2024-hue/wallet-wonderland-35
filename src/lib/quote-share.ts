@@ -48,5 +48,5 @@ export const validEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.
 
 export function mailtoLink(email: string, q: ShareQuote) {
   const subject = `Cotação da sua reserva - Pousada Vale do Sol (${brDate(q.checkIn)} a ${brDate(q.checkOut)})`;
-  return `mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(quoteMessage(q))}`;
+  return `mailto:${encodeURIComponent(email.trim()).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(quoteMessage(q))}`;
 }

@@ -30,7 +30,7 @@ describe("Compartilhar cotação do simulador", () => {
   });
   it("encodes the message in the WhatsApp and e-mail links", () => {
     expect(whatsappLink("5513991234567", "Olá & tchau")).toBe("https://wa.me/5513991234567?text=Ol%C3%A1%20%26%20tchau");
-    expect(mailtoLink("ana@exemplo.com", q)).toMatch(/^mailto:ana%40exemplo\.com\?subject=.+&body=Ol%C3%A1/);
+    expect(mailtoLink("ana@exemplo.com", q)).toMatch(/^mailto:ana@exemplo\.com\?subject=.+&body=Ol%C3%A1/);
     expect(validEmail("ana@exemplo.com")).toBe(true);
     expect(validEmail("ana@exemplo")).toBe(false);
   });

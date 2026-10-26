@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { normalizeDocument } from "@/lib/guests";
 import type { Tables } from "@/integrations/supabase/types";
 import { AdminHeader } from "@/components/admin-header";
 import { Button } from "@/components/ui/button";
@@ -448,7 +449,11 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor="gdoc">CPF / Documento *</Label>
-              <Input id="gdoc" value={f.guest_document} onChange={set("guest_document")} />
+              <Input id="gdoc" value={f.guest_document} onChange={set("guest_document")} onBlur={async () => {
+                const doc = normalizeDocument(f.guest_document); if (!doc) return;
+                const { data: g } = await supabase.from("guests").select("full_name, phone, email").eq("document", doc).maybeSingle();
+                if (g) { setF((p) => ({ ...p, guest_name: p.guest_name || g.full_name, guest_phone: p.guest_phone || (g.phone ?? ""), guest_email: p.guest_email || (g.email ?? "") })); toast.success(`Cliente encontrado: ${g.full_name}`); }
+              }} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="gphone">Telefone</Label>

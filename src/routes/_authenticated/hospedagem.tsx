@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { normalizeDocument } from "@/lib/guests";
 import type { Tables } from "@/integrations/supabase/types";
 import { AdminHeader } from "@/components/admin-header";
 import { Button } from "@/components/ui/button";

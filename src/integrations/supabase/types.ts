@@ -175,6 +175,63 @@ export type Database = {
         }
         Relationships: []
       }
+      guests: {
+        Row: {
+          address: string | null
+          birth_date: string | null
+          created_at: string
+          document: string | null
+          document_type: string
+          email: string | null
+          full_name: string
+          id: string
+          marketing_opt_in: boolean
+          nationality: string
+          notes: string | null
+          phone: string | null
+          rg: string | null
+          rg_issuer: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          birth_date?: string | null
+          created_at?: string
+          document?: string | null
+          document_type?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          marketing_opt_in?: boolean
+          nationality?: string
+          notes?: string | null
+          phone?: string | null
+          rg?: string | null
+          rg_issuer?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          birth_date?: string | null
+          created_at?: string
+          document?: string | null
+          document_type?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          marketing_opt_in?: boolean
+          nationality?: string
+          notes?: string | null
+          phone?: string | null
+          rg?: string | null
+          rg_issuer?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       hr_employees: {
         Row: {
           account_id: string
@@ -690,6 +747,7 @@ export type Database = {
           external_uid: string | null
           guest_document: string | null
           guest_email: string | null
+          guest_id: string | null
           guest_name: string
           guest_phone: string | null
           guests_count: number
@@ -713,6 +771,7 @@ export type Database = {
           external_uid?: string | null
           guest_document?: string | null
           guest_email?: string | null
+          guest_id?: string | null
           guest_name: string
           guest_phone?: string | null
           guests_count?: number
@@ -736,6 +795,7 @@ export type Database = {
           external_uid?: string | null
           guest_document?: string | null
           guest_email?: string | null
+          guest_id?: string | null
           guest_name?: string
           guest_phone?: string | null
           guests_count?: number
@@ -752,6 +812,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "reservations_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reservations_import_feed_id_fkey"
             columns: ["import_feed_id"]
@@ -1138,6 +1205,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      normalize_guest_document: { Args: { _doc: string }; Returns: string }
       open_cash: {
         Args: { _amount: number; _operator: string }
         Returns: string

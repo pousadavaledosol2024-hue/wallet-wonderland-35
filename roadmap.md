@@ -1,7 +1,9 @@
 # Roadmap
 - [ ] Anúncios no Google (pesquisa): conta criada, palavras e textos aprovados, medição "Pré-reserva no site" criada. Aguarda o programador instalar a medição no site (instruções em Files) e o pagamento na conta; depois conferir no site e criar a campanha com o valor diário.
 - [ ] Anúncios no Facebook/Instagram: resumo salvo; começa depois da campanha do Google.
-- [x] Novo espaço de trabalho: GitHub API conectado ao projeto e verificado.
+- [x] Novo espaço de trabalho: GitHub API conectado ao projeto.
+- [ ] Novo espaço de trabalho: conectar Google Ads (cartão cancelado; reabrir quando o usuário pedir).
+- [ ] Clientes / FNRH (/clientes): cadastro FNRH, histórico, preenchimento por CPF, vínculo automático com /api/reservas, seleção e envio de promoções por WhatsApp/e-mail.
 - [x] API /api (configuracoes, galeria, acomodacoes, cotacao, reservas, uploads) e desconto sem café %/R$: testados localmente (201/409, recálculo, comprovante privado, CORS); dados de teste removidos.
 - [ ] Publicar o painel para as rotas /api valerem no domínio; adaptar e implantar o site externo.
 - [x] Simulador de diárias: botões Enviar Cotação por WhatsApp, por E-mail (abre o app de e-mail) e Copiar Resumo; validado no celular com sessão real e 4 testes.

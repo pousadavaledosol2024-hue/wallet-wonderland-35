@@ -1,0 +1,113 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { Copy, Mail, MessageCircle, Plus, Search } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { ConfigShell, configHead } from "@/components/config-shell";
+import { CrudActions } from "@/components/crud-actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { fillPromo, normalizeDocument, selectAudience, whatsappLink, type Audience, type Guest } from "@/lib/guests";
+
+type Stay = { id: string; guest_id: string | null; check_in: string; check_out: string; status: string; total_amount: number; rooms: { name: string } | null };
+const clientsOptions = queryOptions({ queryKey: ["clientes"], queryFn: async () => {
+  const [g, r] = await Promise.all([
+    supabase.from("guests").select("*").order("full_name"),
+    supabase.from("reservations").select("id, guest_id, check_in, check_out, status, total_amount, rooms(name)").not("guest_id", "is", null).order("check_in", { ascending: false }),
+  ]);
+  if (g.error) throw g.error; if (r.error) throw r.error;
+  return { guests: g.data as Guest[], stays: r.data as unknown as Stay[] };
+} });
+
+export const Route = createFileRoute("/_authenticated/clientes")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(clientsOptions),
+  head: () => configHead("Clientes / FNRH", "Cadastro de hóspedes com dados da FNRH, histórico de estadias e envio de promoções."),
+  component: ClientesPage,
+});
+
+const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
+const br = (d: string) => d.split("-").reverse().join("/");
+const statusLabel: Record<string, string> = { pre_reserva: "Pré-reserva", confirmada: "Confirmada", hospedado: "Check-in feito", finalizada: "Check-out feito", cancelada: "Cancelada" };
+const empty = { full_name: "", document: "", document_type: "cpf", birth_date: "", nationality: "Brasileira", address: "", phone: "", email: "", rg: "", rg_issuer: "", marketing_opt_in: false, notes: "" };
+
+function ClientesPage() {
+  const { data } = useSuspenseQuery(clientsOptions); const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: ["clientes"] });
+  useEffect(() => { const ch = supabase.channel("clientes").on("postgres_changes", { event: "*", schema: "public", table: "guests" }, () => void refresh()).subscribe(); return () => { void supabase.removeChannel(ch); }; }, []);
+  const [q, setQ] = useState(""); const [edit, setEdit] = useState<(typeof empty & { id?: string }) | null>(null); const [open, setOpen] = useState<string | null>(null);
+  const [audience, setAudience] = useState<Audience>("todos"); const [manual, setManual] = useState<Set<string>>(new Set());
+  const [promo, setPromo] = useState("Olá, [Nome do Cliente]! A Pousada Vale do Sol preparou uma oferta especial para você. Responda esta mensagem para saber mais.");
+  const [sendList, setSendList] = useState(false);
+  const list = data.guests.filter((g) => !q || `${g.full_name} ${g.document ?? ""} ${g.email ?? ""} ${g.phone ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  const selected = useMemo(() => selectAudience(data.guests, data.stays, audience, new Date(), manual), [data, audience, manual]);
+  const emails = selected.filter((g) => g.email).map((g) => g.email!);
+
+  async function save() {
+    if (!edit || !edit.full_name.trim()) return void toast.error("Informe o nome completo.");
+    const { data: account } = await supabase.rpc("account_owner");
+    const row = { ...edit, document: normalizeDocument(edit.document) || null, birth_date: edit.birth_date || null, address: edit.address || null, phone: edit.phone || null, email: edit.email.trim().toLowerCase() || null, rg: edit.rg || null, rg_issuer: edit.rg_issuer || null, notes: edit.notes || null };
+    const { id, ...fields } = row;
+    const res = id ? await supabase.from("guests").update(fields).eq("id", id) : await supabase.from("guests").insert({ ...fields, user_id: account as string });
+    if (res.error) return void toast.error(res.error.code === "23505" ? "Já existe um cliente com este documento." : "Não foi possível salvar.");
+    toast.success("Cliente salvo"); setEdit(null); void refresh();
+  }
+
+  return <ConfigShell title="Clientes / FNRH" action={<Button onClick={() => setEdit({ ...empty })}><Plus className="h-4 w-4" /> Novo cliente</Button>}>
+    <section className="space-y-3 rounded-lg border bg-card p-4">
+      <div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="pl-9" placeholder="Buscar por nome, CPF, e-mail ou telefone" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      {!list.length && <p className="text-sm text-muted-foreground">Nenhum cliente encontrado. Os hóspedes entram aqui sozinhos a cada reserva do site ou check-in.</p>}
+      {list.map((g) => { const stays = data.stays.filter((s) => s.guest_id === g.id); const spent = stays.filter((s) => s.status !== "cancelada").reduce((a, s) => a + Number(s.total_amount), 0); return <div key={g.id} className="border-b pb-3 last:border-0">
+        <div className="flex flex-wrap items-center gap-2">
+          {audience === "manual" && <Checkbox aria-label={`Selecionar ${g.full_name}`} disabled={!g.marketing_opt_in} checked={manual.has(g.id)} onCheckedChange={(v) => setManual((p) => { const n = new Set(p); v ? n.add(g.id) : n.delete(g.id); return n; })} />}
+          <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpen(open === g.id ? null : g.id)}>
+            <p className="font-medium">{g.full_name}</p>
+            <p className="text-sm text-muted-foreground">{g.document ?? "Sem documento"} · {g.phone ?? "sem telefone"} · {stays.length} estadia(s) · {brl(spent)}</p>
+          </button>
+          {g.marketing_opt_in ? <Badge variant="secondary">Aceita promoções</Badge> : <Badge variant="outline">Sem autorização</Badge>}
+          <CrudActions name={g.full_name} onEdit={() => setEdit({ ...empty, ...Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v ?? ""])), marketing_opt_in: g.marketing_opt_in, id: g.id } as typeof empty & { id: string })} description="O cadastro será removido; as reservas continuam no histórico." onDelete={async () => { const { error } = await supabase.from("guests").delete().eq("id", g.id); if (error) { toast.error("Somente administradores podem excluir."); throw error; } toast.success("Cliente excluído"); void refresh(); }} />
+        </div>
+        {open === g.id && <div className="mt-2 space-y-1 rounded-md bg-muted/50 p-3 text-sm">
+          <p className="text-muted-foreground">Nascimento: {g.birth_date ? br(g.birth_date) : "—"} · Nacionalidade: {g.nationality} · RG: {g.rg ? `${g.rg} ${g.rg_issuer ?? ""}` : "—"} · E-mail: {g.email ?? "—"}</p>
+          <p className="text-muted-foreground">Endereço: {g.address ?? "—"}</p>
+          <p className="pt-2 font-medium">Histórico de reservas</p>
+          {!stays.length && <p className="text-muted-foreground">Nenhuma reserva vinculada.</p>}
+          {stays.map((s) => <p key={s.id}>{br(s.check_in)} a {br(s.check_out)} · {s.rooms?.name ?? "Quarto"} · {brl(Number(s.total_amount))} · <Badge variant="outline">{statusLabel[s.status] ?? s.status}</Badge></p>)}
+        </div>}
+      </div>; })}
+    </section>
+
+    <section className="space-y-3 rounded-lg border bg-card p-4">
+      <h3 className="text-lg font-semibold">Enviar promoção</h3>
+      <p className="text-sm text-muted-foreground">Só entram clientes marcados como "Aceita promoções", conforme a LGPD.</p>
+      <div className="flex flex-wrap gap-2">{([["todos", "Selecionar todos"], ["recentes", "Visitaram nos últimos 6 meses"], ["aniversariantes", "Aniversariantes do mês"], ["manual", "Seleção manual"]] as const).map(([k, l]) => <Button key={k} size="sm" variant={audience === k ? "default" : "outline"} onClick={() => setAudience(k)}>{l}</Button>)}</div>
+      <p className="text-sm">{selected.length} cliente(s) selecionado(s).</p>
+      <div className="space-y-1"><Label htmlFor="promo">Mensagem (use [Nome do Cliente])</Label><Textarea id="promo" rows={4} value={promo} onChange={(e) => setPromo(e.target.value)} /></div>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={!selected.length} onClick={() => setSendList(true)}><MessageCircle className="h-4 w-4" /> Enviar Promoção via WhatsApp</Button>
+        <Button variant="outline" disabled={!emails.length} onClick={() => { window.location.href = `mailto:?bcc=${encodeURIComponent(emails.join(","))}&subject=${encodeURIComponent("Oferta especial — Pousada Vale do Sol")}&body=${encodeURIComponent(promo.replaceAll("[Nome do Cliente]", "cliente"))}`; }}><Mail className="h-4 w-4" /> Disparar E-mail Promocional</Button>
+        <Button variant="ghost" disabled={!emails.length} onClick={() => { void navigator.clipboard.writeText(emails.join(", ")); toast.success("E-mails copiados"); }}><Copy className="h-4 w-4" /> Copiar e-mails</Button>
+      </div>
+    </section>
+
+    <Dialog open={sendList} onOpenChange={setSendList}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Enviar pelo WhatsApp</DialogTitle></DialogHeader>
+      <p className="text-sm text-muted-foreground">Clique em cada cliente para abrir a conversa com a mensagem pronta.</p>
+      {selected.map((g) => g.phone ? <Button key={g.id} asChild variant="outline" className="justify-start"><a href={whatsappLink(g.phone, fillPromo(promo, g))} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> {g.full_name}</a></Button> : <p key={g.id} className="text-sm text-muted-foreground">{g.full_name}: sem telefone</p>)}
+    </DialogContent></Dialog>
+
+    <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}><DialogContent className="max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{edit?.id ? "Editar cliente" : "Novo cliente"}</DialogTitle></DialogHeader>
+      {edit && <div className="grid gap-3 sm:grid-cols-2">
+        {([["full_name", "Nome completo *"], ["document", "CPF ou Passaporte"], ["birth_date", "Data de nascimento"], ["nationality", "Nacionalidade"], ["rg", "RG / Identidade"], ["rg_issuer", "Órgão emissor"], ["phone", "Telefone / WhatsApp"], ["email", "E-mail"]] as const).map(([k, l]) => <div key={k} className="space-y-1"><Label htmlFor={`c-${k}`}>{l}</Label><Input id={`c-${k}`} type={k === "birth_date" ? "date" : k === "email" ? "email" : "text"} value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} /></div>)}
+        <div className="space-y-1 sm:col-span-2"><Label htmlFor="c-address">Endereço completo</Label><Input id="c-address" value={edit.address} onChange={(e) => setEdit({ ...edit, address: e.target.value })} /></div>
+        <div className="space-y-1"><Label htmlFor="c-type">Tipo de documento</Label><select id="c-type" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={edit.document_type} onChange={(e) => setEdit({ ...edit, document_type: e.target.value })}><option value="cpf">CPF</option><option value="passaporte">Passaporte</option><option value="outro">Outro</option></select></div>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2"><Checkbox checked={edit.marketing_opt_in} onCheckedChange={(v) => setEdit({ ...edit, marketing_opt_in: v === true })} /> O cliente autorizou receber promoções</label>
+        <Button className="sm:col-span-2" onClick={() => void save()}>Salvar</Button>
+      </div>}
+    </DialogContent></Dialog>
+  </ConfigShell>;
+}

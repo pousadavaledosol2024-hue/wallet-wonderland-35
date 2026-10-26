@@ -4,7 +4,7 @@
 - [x] Novo espaço de trabalho: GitHub API conectado ao projeto.
 - [ ] Novo espaço de trabalho: conectar Google Ads (cartão cancelado; reabrir quando o usuário pedir).
 - [x] Clientes / FNRH (/clientes): cadastro, histórico, preenchimento por CPF no check-in, vínculo automático das reservas, promoções por WhatsApp (link por cliente) e e-mail (app de e-mail, até ter domínio).
-- [ ] GitHub API: reconectar no novo espaço de trabalho.
+- [x] GitHub API reconectado no novo espaço de trabalho.
 - [x] API /api (configuracoes, galeria, acomodacoes, cotacao, reservas, uploads) e desconto sem café %/R$: testados localmente (201/409, recálculo, comprovante privado, CORS); dados de teste removidos.
 - [ ] Publicar o painel para as rotas /api valerem no domínio; adaptar e implantar o site externo.
 - [x] Simulador de diárias: botões Enviar Cotação por WhatsApp, por E-mail (abre o app de e-mail) e Copiar Resumo; validado no celular com sessão real e 4 testes.

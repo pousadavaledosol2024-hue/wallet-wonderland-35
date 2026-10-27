@@ -28,6 +28,7 @@ import { Route as AuthenticatedSiteGaleriaRouteImport } from './routes/_authenti
 import { Route as AuthenticatedVisaoGeralRouteImport } from './routes/_authenticated/visao-geral'
 import { Route as AuthenticatedWhatsappRouteImport } from './routes/_authenticated/whatsapp'
 import { Route as ApiAcomodacoesRouteImport } from './routes/api/acomodacoes'
+import { Route as ApiCardapioRouteImport } from './routes/api/cardapio'
 import { Route as ApiConfiguracoesRouteImport } from './routes/api/configuracoes'
 import { Route as ApiCotacaoRouteImport } from './routes/api/cotacao'
 import { Route as ApiGaleriaRouteImport } from './routes/api/galeria'
@@ -139,6 +140,11 @@ const ApiAcomodacoesRoute = ApiAcomodacoesRouteImport.update({
   path: '/api/acomodacoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCardapioRoute = ApiCardapioRouteImport.update({
+  id: '/api/cardapio',
+  path: '/api/cardapio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiConfiguracoesRoute = ApiConfiguracoesRouteImport.update({
   id: '/api/configuracoes',
   path: '/api/configuracoes',
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
+  '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
   '/api/galeria': typeof ApiGaleriaRoute
@@ -263,6 +270,7 @@ export interface FileRoutesByTo {
   '/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
+  '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
   '/api/galeria': typeof ApiGaleriaRoute
@@ -299,6 +307,7 @@ export interface FileRoutesById {
   '/_authenticated/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/_authenticated/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
+  '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
   '/api/galeria': typeof ApiGaleriaRoute
@@ -335,6 +344,7 @@ export interface FileRouteTypes {
     | '/visao-geral'
     | '/whatsapp'
     | '/api/acomodacoes'
+    | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
     | '/api/galeria'
@@ -369,6 +379,7 @@ export interface FileRouteTypes {
     | '/visao-geral'
     | '/whatsapp'
     | '/api/acomodacoes'
+    | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
     | '/api/galeria'
@@ -404,6 +415,7 @@ export interface FileRouteTypes {
     | '/_authenticated/visao-geral'
     | '/_authenticated/whatsapp'
     | '/api/acomodacoes'
+    | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
     | '/api/galeria'
@@ -425,6 +437,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ApiAcomodacoesRoute: typeof ApiAcomodacoesRoute
+  ApiCardapioRoute: typeof ApiCardapioRoute
   ApiConfiguracoesRoute: typeof ApiConfiguracoesRoute
   ApiCotacaoRoute: typeof ApiCotacaoRoute
   ApiGaleriaRoute: typeof ApiGaleriaRoute
@@ -576,6 +589,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAcomodacoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cardapio': {
+      id: '/api/cardapio'
+      path: '/api/cardapio'
+      fullPath: '/api/cardapio'
+      preLoaderRoute: typeof ApiCardapioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/configuracoes': {
       id: '/api/configuracoes'
       path: '/api/configuracoes'
@@ -721,6 +741,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ApiAcomodacoesRoute: ApiAcomodacoesRoute,
+  ApiCardapioRoute: ApiCardapioRoute,
   ApiConfiguracoesRoute: ApiConfiguracoesRoute,
   ApiCotacaoRoute: ApiCotacaoRoute,
   ApiGaleriaRoute: ApiGaleriaRoute,

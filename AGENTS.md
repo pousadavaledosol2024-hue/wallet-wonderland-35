@@ -12,6 +12,7 @@
 - Dashboard and calendar share React Query options and effect-scoped Realtime subscriptions; one data model keeps occupancy consistent across views.
 - Monthly occupancy is embedded in Hospedagem using shared management data and Realtime; the legacy occupancy URL redirects there to avoid duplicate workflows.
 - External gallery URLs are account-scoped settings, separate from private uploaded files; saving gallery URLs preserves other site settings, and preview signed URLs are never persisted.
+- Site & Galeria fetches current account settings before showing the form, rebases untouched fields on refreshed data, and submits only explicit changes to the existing settings row to prevent stale blank drafts overwriting public-site data.
 - Public availability exposes only room identifiers and blocked dates, never guest or payment data; booking conflict prevention runs in the database for every writer. Calendar blocks govern public bookability; room housekeeping status applies only to today, because it describes the room's current state, not future dates.
 - External website integration must be verified against its actual deployed code before being reported as connected.
 - Configuration and templates are account-scoped; user_roles stores protected roles and account ownership, and privileged account operations verify roles using the authenticated client before importing the admin client.

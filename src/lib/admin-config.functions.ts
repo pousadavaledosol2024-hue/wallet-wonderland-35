@@ -8,6 +8,7 @@ export const getAdminConfig = createServerFn({ method: "GET" }).middleware([requ
   const account = roles?.account_id ?? context.userId;
   const [settings, templates, rooms] = await Promise.all([context.supabase.from("site_settings").select("settings").eq("user_id", account).maybeSingle(), context.supabase.from("message_templates").select("*").order("created_at"), context.supabase.from("rooms").select("id,name").eq("user_id", account).order("name")]);
   if (settings.error || templates.error || rooms.error) throw Error("Não foi possível carregar as configurações.");
+  if (!settings.data) throw Error("Não há configurações do site vinculadas à sua conta. Entre com a conta responsável pela pousada para carregar os dados existentes.");
   const { withPricingDefaults } = await import("@/lib/pricing");
   return { userId: context.userId, accountId: account, role: roles?.role ?? "recepcao", settings: withPricingDefaults((settings.data?.settings ?? {}) as Record<string, string>), templates: templates.data ?? [], rooms: rooms.data ?? [] };
 });
@@ -19,9 +20,9 @@ export const saveSettings = createServerFn({ method: "POST" }).middleware([requi
   const { data: account } = await context.supabase.rpc("account_owner");
   if (!account) throw Error("Sem permissão.");
   const { data: existing, error: readError } = await context.supabase.from("site_settings").select("settings").eq("user_id", account).maybeSingle();
-  if (readError) throw Error("Não foi possível ler as configurações.");
-  const current = (existing?.settings ?? {}) as Record<string, string>;
-  const { error } = await context.supabase.from("site_settings").upsert({ user_id: account, settings: withPricingDefaults({ ...current, ...parsed.data }) });
+  if (readError || !existing) throw Error("Não foi possível ler as configurações existentes. Reabra a página antes de salvar.");
+  const current = existing.settings as Record<string, string>;
+  const { error } = await context.supabase.from("site_settings").update({ settings: withPricingDefaults({ ...current, ...parsed.data }) }).eq("user_id", account).select("user_id").single();
   if (error) throw Error("Não foi possível salvar. Apenas administradores podem alterar o site.");
   return { ok: true };
 });

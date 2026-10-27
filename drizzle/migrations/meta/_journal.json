@@ -183,6 +183,13 @@
       "when": 1793127326693,
       "tag": "0025_night_menu_partner_companies",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793127704665,
+      "tag": "0026_public_snapshot_pix_promo",
+      "breakpoints": true
     }
   ]
 }

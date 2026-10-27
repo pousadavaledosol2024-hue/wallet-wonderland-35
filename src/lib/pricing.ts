@@ -62,3 +62,9 @@ export function finalPrice(total: number, rawSettings: Record<string, string>) {
   const pix = money(withPromo * pct("desconto_pix"));
   return { promo, total: withPromo, pix, totalPix: money(withPromo - pix) };
 }
+
+/** Partner company discount (%) applied to a manual reservation's total. */
+export function companyDiscount(total: number, percent: number) {
+  const pct = Number.isFinite(percent) ? Math.min(Math.max(percent, 0), 100) : 0;
+  return money(total * (1 - pct / 100));
+}

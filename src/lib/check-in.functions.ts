@@ -11,7 +11,7 @@ export const registerCheckIn = createServerFn({ method: "POST" })
     guestName: z.string().trim().min(1).max(200), guestDocument: z.string().trim().min(1).max(100),
     guestPhone: z.string().max(100), guestEmail: z.string().max(254),
     guests: z.object({ adults: count.min(1), children: count, petSmall: count, petMedium: count, petLarge: count }),
-    paid: z.number().finite().min(0), source: z.string().max(100), notes: z.string().max(10000),
+    companyId: z.string().uuid().nullable().optional(), paid: z.number().finite().min(0), source: z.string().max(100), notes: z.string().max(10000),
   }).parse(data))
   .handler(async ({ data, context }) => {
     const { data: account, error: accountError } = await context.supabase.rpc("account_owner");
@@ -30,7 +30,7 @@ export const registerCheckIn = createServerFn({ method: "POST" })
       user_id: account, room_id: room.id, guest_name: data.guestName, guest_document: data.guestDocument,
       guest_phone: data.guestPhone || null, guest_email: data.guestEmail || null,
       guests_count: data.guests.adults + data.guests.children, check_in: data.checkIn, check_out: data.checkOut,
-      total_amount: price.total, paid_amount: data.paid, status: "hospedado", source: data.source,
+      total_amount: price.total, paid_amount: data.paid, status: "hospedado", company_id: data.companyId ?? null, source: data.source,
       notes: [data.notes, composition].filter(Boolean).join("\n"),
     });
     if (error) throw Error("Não foi possível registrar o check-in. Confira a disponibilidade do período.");

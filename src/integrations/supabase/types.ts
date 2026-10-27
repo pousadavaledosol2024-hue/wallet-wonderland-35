@@ -179,6 +179,7 @@ export type Database = {
         Row: {
           address: string | null
           birth_date: string | null
+          contact_name: string | null
           created_at: string
           document: string | null
           document_type: string
@@ -188,15 +189,19 @@ export type Database = {
           marketing_opt_in: boolean
           nationality: string
           notes: string | null
+          person_type: string
           phone: string | null
           rg: string | null
           rg_issuer: string | null
+          state_registration: string | null
+          trade_name: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           address?: string | null
           birth_date?: string | null
+          contact_name?: string | null
           created_at?: string
           document?: string | null
           document_type?: string
@@ -206,15 +211,19 @@ export type Database = {
           marketing_opt_in?: boolean
           nationality?: string
           notes?: string | null
+          person_type?: string
           phone?: string | null
           rg?: string | null
           rg_issuer?: string | null
+          state_registration?: string | null
+          trade_name?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           address?: string | null
           birth_date?: string | null
+          contact_name?: string | null
           created_at?: string
           document?: string | null
           document_type?: string
@@ -224,9 +233,12 @@ export type Database = {
           marketing_opt_in?: boolean
           nationality?: string
           notes?: string | null
+          person_type?: string
           phone?: string | null
           rg?: string | null
           rg_issuer?: string | null
+          state_registration?: string | null
+          trade_name?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -743,6 +755,7 @@ export type Database = {
           block_reason: string | null
           check_in: string
           check_out: string
+          company_id: string | null
           created_at: string
           external_uid: string | null
           guest_document: string | null
@@ -767,6 +780,7 @@ export type Database = {
           block_reason?: string | null
           check_in: string
           check_out: string
+          company_id?: string | null
           created_at?: string
           external_uid?: string | null
           guest_document?: string | null
@@ -791,6 +805,7 @@ export type Database = {
           block_reason?: string | null
           check_in?: string
           check_out?: string
+          company_id?: string | null
           created_at?: string
           external_uid?: string | null
           guest_document?: string | null
@@ -812,6 +827,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "reservations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reservations_guest_id_fkey"
             columns: ["guest_id"]

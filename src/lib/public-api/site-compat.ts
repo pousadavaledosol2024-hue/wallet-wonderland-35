@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calculateStay, decimalNumber } from '@/lib/pricing';
+import { calculateStay, decimalNumber, finalPrice } from '@/lib/pricing';
 import { dateBlocked, dateSchema, findRoom, maintenanceToday, type Snapshot } from './contract';
 
 /** Free text: null/undefined become empty, numbers become strings, long values are truncated instead of rejected. */
@@ -64,17 +64,23 @@ export function siteQuote(input: QuoteInput, snapshot: Snapshot, today: string) 
   const room = findRoom(snapshot.rooms, input.acomodacao_id, input.acomodacao_nome);
   if (!room) return null;
   const guests = input.adultos + input.criancas_0_3 + input.criancas_4_10;
-  const price = calculateStay(Number(room.daily_rate), input.checkin, input.checkout, { adults: input.adultos, children: input.criancas_4_10, petSmall: input.pets_pequenos, petMedium: input.pets_medios, petLarge: input.pets_grandes }, snapshot.settings);
+  const price = calculateStay(Number(room.daily_rate), input.checkin, input.checkout, { adults: input.adultos, children: input.criancas_4_10, petSmall: input.pets_pequenos, petMedium: input.pets_medios, petLarge: input.pets_grandes, infants: input.criancas_0_3 }, snapshot.settings);
   const blocked = dateBlocked(room, snapshot.blocks, input.checkin, input.checkout);
   const maintenance = maintenanceToday(room, input.checkin, today);
   const sum = (key: 'adults' | 'children' | 'pets') => Math.round(price.days.reduce((s, d) => s + d[key], 0) * 100) / 100;
   const itens = [{ descricao: `${input.adultos} adulto(s) · ${price.nights} diária(s)`, valor: sum('adults') }];
   if (input.criancas_4_10) itens.push({ descricao: `${input.criancas_4_10} criança(s) de 4 a 10 anos`, valor: sum('children') });
-  if (input.criancas_0_3) itens.push({ descricao: `${input.criancas_0_3} criança(s) de 0 a 3 anos (cortesia)`, valor: 0 });
+  if (input.criancas_0_3) itens.push({ descricao: input.criancas_0_3 > 1 ? `${input.criancas_0_3} criança(s) de 0 a 3 anos (1ª cortesia)` : '1 criança de 0 a 3 anos (cortesia)', valor: 0 });
+  if (input.criancas_4_10 && input.criancas_0_3 > 1) itens[itens.length - 2]!.descricao += ' e 0 a 3 anos a partir da 2ª';
+  else if (!input.criancas_4_10 && input.criancas_0_3 > 1) itens.splice(itens.length - 1, 0, { descricao: `${input.criancas_0_3 - 1} criança(s) de 0 a 3 anos a partir da 2ª`, valor: sum('children') });
   const pets = input.pets_pequenos + input.pets_medios + input.pets_grandes;
   if (pets) itens.push({ descricao: `${pets} pet(s)`, valor: sum('pets') });
-  const discount = breakfastDiscount(price.total, price.nights, snapshot.settings);
-  return { room, price, disponivel: !maintenance && !blocked && guests <= room.capacity, indisponivel_temporariamente: maintenance, datas_ocupadas: blocked, capacidade_excedida: guests > room.capacity, noites: price.nights, total: price.total, itens, desconto_sem_cafe: discount, total_sem_cafe: Math.round((price.total - discount) * 100) / 100 };
+  const final = finalPrice(price.total, snapshot.settings);
+  if (final.promo) itens.push({ descricao: 'Desconto promocional', valor: -final.promo });
+  const discount = breakfastDiscount(final.total, price.nights, snapshot.settings);
+  const pixPct = decimalNumber(snapshot.settings['desconto_pix'] ?? '3');
+  const pix = (t: number) => Math.round(t * (1 - (Number.isFinite(pixPct) && pixPct > 0 ? Math.min(pixPct, 100) : 0) / 100) * 100) / 100;
+  return { room, price, disponivel: !maintenance && !blocked && guests <= room.capacity, indisponivel_temporariamente: maintenance, datas_ocupadas: blocked, capacidade_excedida: guests > room.capacity, noites: price.nights, total: final.total, itens, desconto_promocional: final.promo, desconto_sem_cafe: discount, total_sem_cafe: Math.round((final.total - discount) * 100) / 100, total_pix: pix(final.total), total_sem_cafe_pix: pix(final.total - discount) };
 }
 export function bookingNotes(b: BookingInput, total: number, discount: number) {
   const lines = [

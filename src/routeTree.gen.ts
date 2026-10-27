@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CadastroEmpresaRouteImport } from './routes/cadastro-empresa'
+import { Route as CardapioRouteImport } from './routes/cardapio'
 import { Route as AuthenticatedCaixaRouteImport } from './routes/_authenticated/caixa'
 import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authenticated/calendario'
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
@@ -35,6 +37,7 @@ import { Route as ApiEmpresasRouteImport } from './routes/api/empresas'
 import { Route as ApiGaleriaRouteImport } from './routes/api/galeria'
 import { Route as ApiReservasRouteImport } from './routes/api/reservas'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
+import { Route as CadastroEmpresaTokenRouteImport } from './routes/cadastro-empresa_.$token'
 import { Route as ApiEmpresaTokenRouteImport } from './routes/api/empresa.$token'
 import { Route as ApiIcalIdRouteImport } from './routes/api/ical/$id'
 import { Route as ApiMidiaSplatRouteImport } from './routes/api/midia/$'
@@ -58,6 +61,16 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CadastroEmpresaRoute = CadastroEmpresaRouteImport.update({
+  id: '/cadastro-empresa',
+  path: '/cadastro-empresa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CardapioRoute = CardapioRouteImport.update({
+  id: '/cardapio',
+  path: '/cardapio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedCaixaRoute = AuthenticatedCaixaRouteImport.update({
@@ -177,6 +190,11 @@ const ApiUploadsRoute = ApiUploadsRouteImport.update({
   path: '/api/uploads',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CadastroEmpresaTokenRoute = CadastroEmpresaTokenRouteImport.update({
+  id: '/cadastro-empresa_/$token',
+  path: '/cadastro-empresa/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiEmpresaTokenRoute = ApiEmpresaTokenRouteImport.update({
   id: '/api/empresa/$token',
   path: '/api/empresa/$token',
@@ -231,6 +249,8 @@ const ApiPublicJobsSyncIcalRoute = ApiPublicJobsSyncIcalRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cadastro-empresa': typeof CadastroEmpresaRoute
+  '/cardapio': typeof CardapioRoute
   '/caixa': typeof AuthenticatedCaixaRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
   '/clientes': typeof AuthenticatedClientesRoute
@@ -254,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/cadastro-empresa/$token': typeof CadastroEmpresaTokenRoute
   '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
@@ -268,6 +289,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cadastro-empresa': typeof CadastroEmpresaRoute
+  '/cardapio': typeof CardapioRoute
   '/caixa': typeof AuthenticatedCaixaRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
   '/clientes': typeof AuthenticatedClientesRoute
@@ -291,6 +314,7 @@ export interface FileRoutesByTo {
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/cadastro-empresa/$token': typeof CadastroEmpresaTokenRoute
   '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
@@ -307,6 +331,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cadastro-empresa': typeof CadastroEmpresaRoute
+  '/cardapio': typeof CardapioRoute
   '/_authenticated/caixa': typeof AuthenticatedCaixaRoute
   '/_authenticated/calendario': typeof AuthenticatedCalendarioRoute
   '/_authenticated/clientes': typeof AuthenticatedClientesRoute
@@ -330,6 +356,7 @@ export interface FileRoutesById {
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/cadastro-empresa_/$token': typeof CadastroEmpresaTokenRoute
   '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
@@ -346,6 +373,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/cadastro-empresa'
+    | '/cardapio'
     | '/caixa'
     | '/calendario'
     | '/clientes'
@@ -369,6 +398,7 @@ export interface FileRouteTypes {
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/cadastro-empresa/$token'
     | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
@@ -383,6 +413,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/cadastro-empresa'
+    | '/cardapio'
     | '/caixa'
     | '/calendario'
     | '/clientes'
@@ -406,6 +438,7 @@ export interface FileRouteTypes {
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/cadastro-empresa/$token'
     | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
@@ -421,6 +454,8 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/cadastro-empresa'
+    | '/cardapio'
     | '/_authenticated/caixa'
     | '/_authenticated/calendario'
     | '/_authenticated/clientes'
@@ -444,6 +479,7 @@ export interface FileRouteTypes {
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/cadastro-empresa_/$token'
     | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
@@ -460,6 +496,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CadastroEmpresaRoute: typeof CadastroEmpresaRoute
+  CardapioRoute: typeof CardapioRoute
   ApiAcomodacoesRoute: typeof ApiAcomodacoesRoute
   ApiCardapioRoute: typeof ApiCardapioRoute
   ApiConfiguracoesRoute: typeof ApiConfiguracoesRoute
@@ -468,6 +506,7 @@ export interface RootRouteChildren {
   ApiGaleriaRoute: typeof ApiGaleriaRoute
   ApiReservasRoute: typeof ApiReservasRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
+  CadastroEmpresaTokenRoute: typeof CadastroEmpresaTokenRoute
   ApiEmpresaTokenRoute: typeof ApiEmpresaTokenRoute
   ApiIcalIdRoute: typeof ApiIcalIdRoute
   ApiMidiaSplatRoute: typeof ApiMidiaSplatRoute
@@ -501,6 +540,20 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cadastro-empresa': {
+      id: '/cadastro-empresa'
+      path: '/cadastro-empresa'
+      fullPath: '/cadastro-empresa'
+      preLoaderRoute: typeof CadastroEmpresaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cardapio': {
+      id: '/cardapio'
+      path: '/cardapio'
+      fullPath: '/cardapio'
+      preLoaderRoute: typeof CardapioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/caixa': {
@@ -664,6 +717,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUploadsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cadastro-empresa_/$token': {
+      id: '/cadastro-empresa_/$token'
+      path: '/cadastro-empresa/$token'
+      fullPath: '/cadastro-empresa/$token'
+      preLoaderRoute: typeof CadastroEmpresaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/empresa/$token': {
       id: '/api/empresa/$token'
       path: '/api/empresa/$token'
@@ -780,6 +840,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  CadastroEmpresaRoute: CadastroEmpresaRoute,
+  CardapioRoute: CardapioRoute,
   ApiAcomodacoesRoute: ApiAcomodacoesRoute,
   ApiCardapioRoute: ApiCardapioRoute,
   ApiConfiguracoesRoute: ApiConfiguracoesRoute,
@@ -788,6 +850,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGaleriaRoute: ApiGaleriaRoute,
   ApiReservasRoute: ApiReservasRoute,
   ApiUploadsRoute: ApiUploadsRoute,
+  CadastroEmpresaTokenRoute: CadastroEmpresaTokenRoute,
   ApiEmpresaTokenRoute: ApiEmpresaTokenRoute,
   ApiIcalIdRoute: ApiIcalIdRoute,
   ApiMidiaSplatRoute: ApiMidiaSplatRoute,

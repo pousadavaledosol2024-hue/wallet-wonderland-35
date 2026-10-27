@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Site & Galeria: carregamento antes do formulário, atualização dos campos não editados e salvamento parcial na configuração existente; 15 testes aprovados e fluxo autenticado validado com alteração temporária/restauração, leitura pela API pública e 10 imagens renderizadas (fotos/logos).
 - [ ] Anúncios no Google (pesquisa): conta criada, palavras e textos aprovados, medição "Pré-reserva no site" criada. Aguarda o programador instalar a medição no site (instruções em Files) e o pagamento na conta; depois conferir no site e criar a campanha com o valor diário.
 - [ ] Anúncios no Facebook/Instagram: resumo salvo; começa depois da campanha do Google.
 - [x] Novo espaço de trabalho: GitHub API conectado ao projeto.

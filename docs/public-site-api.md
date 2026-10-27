@@ -12,6 +12,12 @@ Base após publicar: `https://admin.pousadavaledosol2024.com.br/api`. JSON sem l
 - `POST /reservas` — aceita o corpo exato enviado pelo site: datas `YYYY-MM-DD`, ISO completo ou `DD/MM/AAAA`; números como texto; `null` em campos opcionais (`comprovante_url`, `valor_*`); porte do pet `small|medium|large` ou `pequeno|medio|grande`; documento CPF (validado quando tem 11 dígitos) ou passaporte; campos extras são ignorados. Erros de validação respondem 400 `{erro}` nomeando o campo. A acomodação é encontrada pelo `acomodacao_id` ou, se o id não corresponder, pelo `acomodacao_nome` (sem diferenciar maiúsculas/acentos). Disponibilidade = ausência de bloqueio no calendário (reservas, pré-reservas, iCal e bloqueios manuais). A situação do quarto no mapa (limpeza, ocupado, manutenção) vale só para hoje: "Manutenção" recusa apenas estadias que começam hoje.
 - `POST /reservas` (detalhes) — corpo do site (hospede, pets, cafe_da_manha, comprovante_url, aceite_termos=true etc.) → 201 `{id, status: "pendente"}`; 409 `{"erro": "Datas indisponíveis"}` se as datas estiverem ocupadas. O painel **recalcula** valores e desconto (os valores enviados são ignorados), grava a pré-reserva (no painel aparece como "Pré-reserva"), bloqueia o calendário e envia o aviso pelo Webhook WhatsApp configurado (CallMeBot via parâmetro `text`; outros recebem JSON). Sem domínio de e-mail configurado, nenhum e-mail é enviado.
 
+- `GET /cardapio` — `{whatsapp, categorias, quartos:[{id,nome}], itens:[{id,nome,descricao,categoria,preco}]}`. `POST /cardapio` `{nome, quarto_id?, local?, itens:[{id,quantidade}], observacoes?, registrar}` → resumo com total calculado no servidor; com `registrar: true` grava o pedido no painel (aparece em Lanchonete/PDV ao vivo) e responde `{id, numero, status: "pendente"}`.
+- `POST /empresas` — cadastro de empresa parceira com `colaboradores` (ficha FNRH obrigatória) → 201 `{status: "inativa"}`. A empresa começa inativa; CNPJ repetido → 409.
+- `GET /empresa/{token}` → `{empresa}`; `POST /empresa/{token}` — ficha FNRH do colaborador vinculada à empresa ativa do link → 201.
+
+Plano de migração do site público: `docs/site-publico-sincronizacao.md`.
+
 Desconto sem café: `percentual` sobre a estadia ou `valor` em R$ por diária, nunca acima do total.
 CORS: origens do site e do painel; métodos GET, POST, OPTIONS; qualquer cabeçalho solicitado (sem credenciais).
 

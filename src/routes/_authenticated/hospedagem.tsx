@@ -404,6 +404,9 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
   const today = iso(new Date());
   const [f, setF] = useState({ guest_name: "", guest_document: "", guest_phone: "", guest_email: "", guests_count: "1", children: "0", petSmall: "0", petMedium: "0", petLarge: "0", check_out: iso(addDays(new Date(), 1)), paid: "", source: "Direto", notes: "" });
   const [saving, setSaving] = useState(false);
+  const [companyId, setCompanyId] = useState("");
+  const [companies, setCompanies] = useState<{ id: string; full_name: string; document: string | null }[]>([]);
+  useEffect(() => { if (room) { setCompanyId(""); void supabase.from("guests").select("id, full_name, document").eq("person_type", "pj").order("full_name").then(({ data }) => setCompanies(data ?? [])); } }, [room]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   useEffect(() => {
@@ -426,7 +429,7 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
     if (!price || priceError) { toast.error(priceError || "Confira o período."); return; }
     setSaving(true);
     try {
-      const result = await checkIn({ data: { roomId: room.id, checkIn: today, checkOut: f.check_out, guestName: f.guest_name, guestDocument: f.guest_document, guestPhone: f.guest_phone, guestEmail: f.guest_email, guests, paid: parseMoney(f.paid), source: f.source, notes: f.notes } });
+      const result = await checkIn({ data: { roomId: room.id, checkIn: today, checkOut: f.check_out, guestName: f.guest_name, guestDocument: f.guest_document, guestPhone: f.guest_phone, guestEmail: f.guest_email, guests, companyId: companyId || null, paid: parseMoney(f.paid), source: f.source, notes: f.notes } });
       toast.success(`Check-in de ${f.guest_name} em ${room.name}.`);
       if (!result.roomStatusUpdated) toast.warning("Check-in salvo; não foi possível atualizar a governança do quarto.");
       onClose(); onSaved();
@@ -463,6 +466,14 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
           <div className="grid gap-1.5">
             <Label htmlFor="gmail">E-mail</Label>
             <Input id="gmail" type="email" value={f.guest_email} onChange={set("guest_email")} />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="gcompany">Empresa pagadora (PJ)</Label>
+            <select id="gcompany" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
+              <option value="">Nenhuma — o próprio hóspede paga</option>
+              {companies.map((c) => <option key={c.id} value={c.id}>{c.full_name}{c.document ? ` — ${c.document}` : ""}</option>)}
+            </select>
+            <p className="text-xs text-muted-foreground">Cadastre empresas em Clientes / FNRH. A estadia fica no histórico do hóspede e do CNPJ.</p>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-1.5">

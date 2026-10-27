@@ -108,3 +108,18 @@ export async function verifyQuote(token: string): Promise<Quote> {
     return quote;
   } catch (e) { if (e instanceof ApiError) throw e; throw new ApiError(401, 'Cotação inválida ou expirada. Consulte novamente.'); }
 }
+/** Short-lived ticket returned by /api/cotacao for an available stay; /api/uploads requires it so only real bookers can store receipts. */
+export async function signUploadTicket(room: string) {
+  const body = encode(new TextEncoder().encode(JSON.stringify({ kind: 'upload', room, expires: Date.now() + 30 * 60 * 1000 })));
+  const signature = await crypto.subtle.sign('HMAC', await signingKey(), new TextEncoder().encode(body));
+  return `${body}.${encode(new Uint8Array(signature))}`;
+}
+export async function verifyUploadTicket(token: string) {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 2 || !parts[0] || !parts[1]) throw Error();
+    if (!(await crypto.subtle.verify('HMAC', await signingKey(), decode(parts[1]), new TextEncoder().encode(parts[0])))) throw Error();
+    const t = JSON.parse(new TextDecoder().decode(decode(parts[0])));
+    if (t?.kind !== 'upload' || typeof t.expires !== 'number' || t.expires < Date.now()) throw Error();
+  } catch (e) { if (e instanceof ApiError) throw e; throw new ApiError(401, 'Cotação inválida ou expirada. Consulte novamente antes de enviar o comprovante.'); }
+}

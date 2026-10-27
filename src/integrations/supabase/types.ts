@@ -181,18 +181,22 @@ export type Database = {
           birth_date: string | null
           contact_name: string | null
           created_at: string
+          discount_percent: number
           document: string | null
           document_type: string
           email: string | null
+          employer_id: string | null
           full_name: string
           id: string
           marketing_opt_in: boolean
           nationality: string
           notes: string | null
+          partner_status: string
           person_type: string
           phone: string | null
           rg: string | null
           rg_issuer: string | null
+          signup_token: string
           state_registration: string | null
           trade_name: string | null
           updated_at: string
@@ -203,18 +207,22 @@ export type Database = {
           birth_date?: string | null
           contact_name?: string | null
           created_at?: string
+          discount_percent?: number
           document?: string | null
           document_type?: string
           email?: string | null
+          employer_id?: string | null
           full_name: string
           id?: string
           marketing_opt_in?: boolean
           nationality?: string
           notes?: string | null
+          partner_status?: string
           person_type?: string
           phone?: string | null
           rg?: string | null
           rg_issuer?: string | null
+          signup_token?: string
           state_registration?: string | null
           trade_name?: string | null
           updated_at?: string
@@ -225,24 +233,36 @@ export type Database = {
           birth_date?: string | null
           contact_name?: string | null
           created_at?: string
+          discount_percent?: number
           document?: string | null
           document_type?: string
           email?: string | null
+          employer_id?: string | null
           full_name?: string
           id?: string
           marketing_opt_in?: boolean
           nationality?: string
           notes?: string | null
+          partner_status?: string
           person_type?: string
           phone?: string | null
           rg?: string | null
           rg_issuer?: string | null
+          signup_token?: string
           state_registration?: string | null
           trade_name?: string | null
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "guests_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hr_employees: {
         Row: {
@@ -582,8 +602,11 @@ export type Database = {
           customer_name: string | null
           discount: number
           id: string
+          kitchen_status: string | null
           number: number
           opened_at: string
+          order_notes: string | null
+          origin: string
           payment_method: string | null
           reservation_id: string | null
           status: string
@@ -604,8 +627,11 @@ export type Database = {
           customer_name?: string | null
           discount?: number
           id?: string
+          kitchen_status?: string | null
           number?: number
           opened_at?: string
+          order_notes?: string | null
+          origin?: string
           payment_method?: string | null
           reservation_id?: string | null
           status?: string
@@ -626,8 +652,11 @@ export type Database = {
           customer_name?: string | null
           discount?: number
           id?: string
+          kitchen_status?: string | null
           number?: number
           opened_at?: string
+          order_notes?: string | null
+          origin?: string
           payment_method?: string | null
           reservation_id?: string | null
           status?: string

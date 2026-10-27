@@ -176,6 +176,13 @@
       "when": 1793060606587,
       "tag": "0024_guests_pj_companies",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793127326693,
+      "tag": "0025_night_menu_partner_companies",
+      "breakpoints": true
     }
   ]
 }

@@ -69,10 +69,9 @@ export function siteQuote(input: QuoteInput, snapshot: Snapshot, today: string) 
   const maintenance = maintenanceToday(room, input.checkin, today);
   const sum = (key: 'adults' | 'children' | 'pets') => Math.round(price.days.reduce((s, d) => s + d[key], 0) * 100) / 100;
   const itens = [{ descricao: `${input.adultos} adulto(s) · ${price.nights} diária(s)`, valor: sum('adults') }];
-  if (input.criancas_4_10) itens.push({ descricao: `${input.criancas_4_10} criança(s) de 4 a 10 anos`, valor: sum('children') });
-  if (input.criancas_0_3) itens.push({ descricao: input.criancas_0_3 > 1 ? `${input.criancas_0_3} criança(s) de 0 a 3 anos (1ª cortesia)` : '1 criança de 0 a 3 anos (cortesia)', valor: 0 });
-  if (input.criancas_4_10 && input.criancas_0_3 > 1) itens[itens.length - 2]!.descricao += ' e 0 a 3 anos a partir da 2ª';
-  else if (!input.criancas_4_10 && input.criancas_0_3 > 1) itens.splice(itens.length - 1, 0, { descricao: `${input.criancas_0_3 - 1} criança(s) de 0 a 3 anos a partir da 2ª`, valor: sum('children') });
+  const paidInfants = Math.max(0, input.criancas_0_3 - 1);
+  if (input.criancas_4_10 || paidInfants) itens.push({ descricao: [input.criancas_4_10 && `${input.criancas_4_10} criança(s) de 4 a 10 anos`, paidInfants && `${paidInfants} criança(s) de 0 a 3 anos a partir da 2ª`].filter(Boolean).join(' + '), valor: sum('children') });
+  if (input.criancas_0_3) itens.push({ descricao: '1 criança de 0 a 3 anos (cortesia)', valor: 0 });
   const pets = input.pets_pequenos + input.pets_medios + input.pets_grandes;
   if (pets) itens.push({ descricao: `${pets} pet(s)`, valor: sum('pets') });
   const final = finalPrice(price.total, snapshot.settings);

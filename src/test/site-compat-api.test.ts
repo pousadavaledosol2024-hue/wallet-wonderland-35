@@ -9,7 +9,7 @@ describe('Public site compatibility API', () => {
   it('charges children 0-3 nothing and children 4-10 the child percentage', () => {
     const result = siteQuote(quote({ criancas_0_3: 1, criancas_4_10: 1 }), snapshot, '2026-10-23')!;
     expect(result.total).toBe(272.25);
-    expect(result.itens).toContainEqual({ descricao: '1 criança(s) de 0 a 3 anos (cortesia)', valor: 0 });
+    expect(result.itens).toContainEqual({ descricao: '1 criança de 0 a 3 anos (cortesia)', valor: 0 });
   });
   it('counts every child against room capacity', () => { expect(siteQuote(quote({ adultos: 3, criancas_0_3: 2 }), snapshot, '2026-10-23')!.disponivel).toBe(false); });
   it('reports occupied dates as unavailable', () => { expect(siteQuote(quote(), { ...snapshot, blocks: [{ room_id: room, check_in: '2026-11-02', check_out: '2026-11-04' }] }, '2026-10-23')!.disponivel).toBe(false); });

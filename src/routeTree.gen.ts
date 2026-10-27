@@ -12,27 +12,35 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CadastroEmpresaRouteImport } from './routes/cadastro-empresa'
+import { Route as CardapioRouteImport } from './routes/cardapio'
 import { Route as AuthenticatedCaixaRouteImport } from './routes/_authenticated/caixa'
 import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authenticated/calendario'
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
 import { Route as AuthenticatedColaboradorRouteImport } from './routes/_authenticated/colaborador'
+import { Route as AuthenticatedEmpresasRouteImport } from './routes/_authenticated/empresas'
 import { Route as AuthenticatedEstoqueRouteImport } from './routes/_authenticated/estoque'
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
 import { Route as AuthenticatedHospedagemRouteImport } from './routes/_authenticated/hospedagem'
 import { Route as AuthenticatedIcalRouteImport } from './routes/_authenticated/ical'
 import { Route as AuthenticatedOcupacaoRouteImport } from './routes/_authenticated/ocupacao'
 import { Route as AuthenticatedPdvRouteImport } from './routes/_authenticated/pdv'
+import { Route as AuthenticatedPedidosRouteImport } from './routes/_authenticated/pedidos'
 import { Route as AuthenticatedRhRouteImport } from './routes/_authenticated/rh'
 import { Route as AuthenticatedSegurancaRouteImport } from './routes/_authenticated/seguranca'
 import { Route as AuthenticatedSiteGaleriaRouteImport } from './routes/_authenticated/site-galeria'
 import { Route as AuthenticatedVisaoGeralRouteImport } from './routes/_authenticated/visao-geral'
 import { Route as AuthenticatedWhatsappRouteImport } from './routes/_authenticated/whatsapp'
 import { Route as ApiAcomodacoesRouteImport } from './routes/api/acomodacoes'
+import { Route as ApiCardapioRouteImport } from './routes/api/cardapio'
 import { Route as ApiConfiguracoesRouteImport } from './routes/api/configuracoes'
 import { Route as ApiCotacaoRouteImport } from './routes/api/cotacao'
+import { Route as ApiEmpresasRouteImport } from './routes/api/empresas'
 import { Route as ApiGaleriaRouteImport } from './routes/api/galeria'
 import { Route as ApiReservasRouteImport } from './routes/api/reservas'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
+import { Route as CadastroEmpresaTokenRouteImport } from './routes/cadastro-empresa_.$token'
+import { Route as ApiEmpresaTokenRouteImport } from './routes/api/empresa.$token'
 import { Route as ApiIcalIdRouteImport } from './routes/api/ical/$id'
 import { Route as ApiMidiaSplatRouteImport } from './routes/api/midia/$'
 import { Route as ApiPublicAvailabilityRouteImport } from './routes/api/public/availability'
@@ -57,6 +65,16 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CadastroEmpresaRoute = CadastroEmpresaRouteImport.update({
+  id: '/cadastro-empresa',
+  path: '/cadastro-empresa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CardapioRoute = CardapioRouteImport.update({
+  id: '/cardapio',
+  path: '/cardapio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCaixaRoute = AuthenticatedCaixaRouteImport.update({
   id: '/caixa',
   path: '/caixa',
@@ -78,6 +96,11 @@ const AuthenticatedColaboradorRoute =
     path: '/colaborador',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedEmpresasRoute = AuthenticatedEmpresasRouteImport.update({
+  id: '/empresas',
+  path: '/empresas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedEstoqueRoute = AuthenticatedEstoqueRouteImport.update({
   id: '/estoque',
   path: '/estoque',
@@ -106,6 +129,11 @@ const AuthenticatedOcupacaoRoute = AuthenticatedOcupacaoRouteImport.update({
 const AuthenticatedPdvRoute = AuthenticatedPdvRouteImport.update({
   id: '/pdv',
   path: '/pdv',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPedidosRoute = AuthenticatedPedidosRouteImport.update({
+  id: '/pedidos',
+  path: '/pedidos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedRhRoute = AuthenticatedRhRouteImport.update({
@@ -139,6 +167,11 @@ const ApiAcomodacoesRoute = ApiAcomodacoesRouteImport.update({
   path: '/api/acomodacoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCardapioRoute = ApiCardapioRouteImport.update({
+  id: '/api/cardapio',
+  path: '/api/cardapio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiConfiguracoesRoute = ApiConfiguracoesRouteImport.update({
   id: '/api/configuracoes',
   path: '/api/configuracoes',
@@ -147,6 +180,11 @@ const ApiConfiguracoesRoute = ApiConfiguracoesRouteImport.update({
 const ApiCotacaoRoute = ApiCotacaoRouteImport.update({
   id: '/api/cotacao',
   path: '/api/cotacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEmpresasRoute = ApiEmpresasRouteImport.update({
+  id: '/api/empresas',
+  path: '/api/empresas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGaleriaRoute = ApiGaleriaRouteImport.update({
@@ -162,6 +200,16 @@ const ApiReservasRoute = ApiReservasRouteImport.update({
 const ApiUploadsRoute = ApiUploadsRouteImport.update({
   id: '/api/uploads',
   path: '/api/uploads',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CadastroEmpresaTokenRoute = CadastroEmpresaTokenRouteImport.update({
+  id: '/cadastro-empresa_/$token',
+  path: '/cadastro-empresa/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEmpresaTokenRoute = ApiEmpresaTokenRouteImport.update({
+  id: '/api/empresa/$token',
+  path: '/api/empresa/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiIcalIdRoute = ApiIcalIdRouteImport.update({
@@ -213,27 +261,35 @@ const ApiPublicJobsSyncIcalRoute = ApiPublicJobsSyncIcalRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cadastro-empresa': typeof CadastroEmpresaRoute
+  '/cardapio': typeof CardapioRoute
   '/caixa': typeof AuthenticatedCaixaRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
   '/clientes': typeof AuthenticatedClientesRoute
   '/colaborador': typeof AuthenticatedColaboradorRoute
+  '/empresas': typeof AuthenticatedEmpresasRoute
   '/estoque': typeof AuthenticatedEstoqueRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/hospedagem': typeof AuthenticatedHospedagemRoute
   '/ical': typeof AuthenticatedIcalRoute
   '/ocupacao': typeof AuthenticatedOcupacaoRoute
   '/pdv': typeof AuthenticatedPdvRoute
+  '/pedidos': typeof AuthenticatedPedidosRoute
   '/rh': typeof AuthenticatedRhRoute
   '/seguranca': typeof AuthenticatedSegurancaRoute
   '/site-galeria': typeof AuthenticatedSiteGaleriaRoute
   '/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
+  '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
+  '/api/empresas': typeof ApiEmpresasRoute
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/cadastro-empresa/$token': typeof CadastroEmpresaTokenRoute
+  '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
@@ -247,27 +303,35 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cadastro-empresa': typeof CadastroEmpresaRoute
+  '/cardapio': typeof CardapioRoute
   '/caixa': typeof AuthenticatedCaixaRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
   '/clientes': typeof AuthenticatedClientesRoute
   '/colaborador': typeof AuthenticatedColaboradorRoute
+  '/empresas': typeof AuthenticatedEmpresasRoute
   '/estoque': typeof AuthenticatedEstoqueRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/hospedagem': typeof AuthenticatedHospedagemRoute
   '/ical': typeof AuthenticatedIcalRoute
   '/ocupacao': typeof AuthenticatedOcupacaoRoute
   '/pdv': typeof AuthenticatedPdvRoute
+  '/pedidos': typeof AuthenticatedPedidosRoute
   '/rh': typeof AuthenticatedRhRoute
   '/seguranca': typeof AuthenticatedSegurancaRoute
   '/site-galeria': typeof AuthenticatedSiteGaleriaRoute
   '/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
+  '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
+  '/api/empresas': typeof ApiEmpresasRoute
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/cadastro-empresa/$token': typeof CadastroEmpresaTokenRoute
+  '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
@@ -283,27 +347,35 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cadastro-empresa': typeof CadastroEmpresaRoute
+  '/cardapio': typeof CardapioRoute
   '/_authenticated/caixa': typeof AuthenticatedCaixaRoute
   '/_authenticated/calendario': typeof AuthenticatedCalendarioRoute
   '/_authenticated/clientes': typeof AuthenticatedClientesRoute
   '/_authenticated/colaborador': typeof AuthenticatedColaboradorRoute
+  '/_authenticated/empresas': typeof AuthenticatedEmpresasRoute
   '/_authenticated/estoque': typeof AuthenticatedEstoqueRoute
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
   '/_authenticated/hospedagem': typeof AuthenticatedHospedagemRoute
   '/_authenticated/ical': typeof AuthenticatedIcalRoute
   '/_authenticated/ocupacao': typeof AuthenticatedOcupacaoRoute
   '/_authenticated/pdv': typeof AuthenticatedPdvRoute
+  '/_authenticated/pedidos': typeof AuthenticatedPedidosRoute
   '/_authenticated/rh': typeof AuthenticatedRhRoute
   '/_authenticated/seguranca': typeof AuthenticatedSegurancaRoute
   '/_authenticated/site-galeria': typeof AuthenticatedSiteGaleriaRoute
   '/_authenticated/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/_authenticated/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
+  '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
+  '/api/empresas': typeof ApiEmpresasRoute
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/cadastro-empresa_/$token': typeof CadastroEmpresaTokenRoute
+  '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
@@ -319,27 +391,35 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/cadastro-empresa'
+    | '/cardapio'
     | '/caixa'
     | '/calendario'
     | '/clientes'
     | '/colaborador'
+    | '/empresas'
     | '/estoque'
     | '/financeiro'
     | '/hospedagem'
     | '/ical'
     | '/ocupacao'
     | '/pdv'
+    | '/pedidos'
     | '/rh'
     | '/seguranca'
     | '/site-galeria'
     | '/visao-geral'
     | '/whatsapp'
     | '/api/acomodacoes'
+    | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
+    | '/api/empresas'
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/cadastro-empresa/$token'
+    | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
     | '/api/public/availability'
@@ -353,27 +433,35 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/cadastro-empresa'
+    | '/cardapio'
     | '/caixa'
     | '/calendario'
     | '/clientes'
     | '/colaborador'
+    | '/empresas'
     | '/estoque'
     | '/financeiro'
     | '/hospedagem'
     | '/ical'
     | '/ocupacao'
     | '/pdv'
+    | '/pedidos'
     | '/rh'
     | '/seguranca'
     | '/site-galeria'
     | '/visao-geral'
     | '/whatsapp'
     | '/api/acomodacoes'
+    | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
+    | '/api/empresas'
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/cadastro-empresa/$token'
+    | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
     | '/api/public/availability'
@@ -388,27 +476,35 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/cadastro-empresa'
+    | '/cardapio'
     | '/_authenticated/caixa'
     | '/_authenticated/calendario'
     | '/_authenticated/clientes'
     | '/_authenticated/colaborador'
+    | '/_authenticated/empresas'
     | '/_authenticated/estoque'
     | '/_authenticated/financeiro'
     | '/_authenticated/hospedagem'
     | '/_authenticated/ical'
     | '/_authenticated/ocupacao'
     | '/_authenticated/pdv'
+    | '/_authenticated/pedidos'
     | '/_authenticated/rh'
     | '/_authenticated/seguranca'
     | '/_authenticated/site-galeria'
     | '/_authenticated/visao-geral'
     | '/_authenticated/whatsapp'
     | '/api/acomodacoes'
+    | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
+    | '/api/empresas'
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/cadastro-empresa_/$token'
+    | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
     | '/api/public/availability'
@@ -424,12 +520,18 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CadastroEmpresaRoute: typeof CadastroEmpresaRoute
+  CardapioRoute: typeof CardapioRoute
   ApiAcomodacoesRoute: typeof ApiAcomodacoesRoute
+  ApiCardapioRoute: typeof ApiCardapioRoute
   ApiConfiguracoesRoute: typeof ApiConfiguracoesRoute
   ApiCotacaoRoute: typeof ApiCotacaoRoute
+  ApiEmpresasRoute: typeof ApiEmpresasRoute
   ApiGaleriaRoute: typeof ApiGaleriaRoute
   ApiReservasRoute: typeof ApiReservasRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
+  CadastroEmpresaTokenRoute: typeof CadastroEmpresaTokenRoute
+  ApiEmpresaTokenRoute: typeof ApiEmpresaTokenRoute
   ApiIcalIdRoute: typeof ApiIcalIdRoute
   ApiMidiaSplatRoute: typeof ApiMidiaSplatRoute
   ApiPublicAvailabilityRoute: typeof ApiPublicAvailabilityRoute
@@ -464,6 +566,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cadastro-empresa': {
+      id: '/cadastro-empresa'
+      path: '/cadastro-empresa'
+      fullPath: '/cadastro-empresa'
+      preLoaderRoute: typeof CadastroEmpresaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cardapio': {
+      id: '/cardapio'
+      path: '/cardapio'
+      fullPath: '/cardapio'
+      preLoaderRoute: typeof CardapioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/caixa': {
       id: '/_authenticated/caixa'
       path: '/caixa'
@@ -490,6 +606,13 @@ declare module '@tanstack/react-router' {
       path: '/colaborador'
       fullPath: '/colaborador'
       preLoaderRoute: typeof AuthenticatedColaboradorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/empresas': {
+      id: '/_authenticated/empresas'
+      path: '/empresas'
+      fullPath: '/empresas'
+      preLoaderRoute: typeof AuthenticatedEmpresasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/estoque': {
@@ -534,6 +657,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPdvRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/pedidos': {
+      id: '/_authenticated/pedidos'
+      path: '/pedidos'
+      fullPath: '/pedidos'
+      preLoaderRoute: typeof AuthenticatedPedidosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/rh': {
       id: '/_authenticated/rh'
       path: '/rh'
@@ -576,6 +706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAcomodacoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cardapio': {
+      id: '/api/cardapio'
+      path: '/api/cardapio'
+      fullPath: '/api/cardapio'
+      preLoaderRoute: typeof ApiCardapioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/configuracoes': {
       id: '/api/configuracoes'
       path: '/api/configuracoes'
@@ -588,6 +725,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cotacao'
       fullPath: '/api/cotacao'
       preLoaderRoute: typeof ApiCotacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/empresas': {
+      id: '/api/empresas'
+      path: '/api/empresas'
+      fullPath: '/api/empresas'
+      preLoaderRoute: typeof ApiEmpresasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/galeria': {
@@ -609,6 +753,20 @@ declare module '@tanstack/react-router' {
       path: '/api/uploads'
       fullPath: '/api/uploads'
       preLoaderRoute: typeof ApiUploadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cadastro-empresa_/$token': {
+      id: '/cadastro-empresa_/$token'
+      path: '/cadastro-empresa/$token'
+      fullPath: '/cadastro-empresa/$token'
+      preLoaderRoute: typeof CadastroEmpresaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/empresa/$token': {
+      id: '/api/empresa/$token'
+      path: '/api/empresa/$token'
+      fullPath: '/api/empresa/$token'
+      preLoaderRoute: typeof ApiEmpresaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ical/$id': {
@@ -682,12 +840,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCalendarioRoute: typeof AuthenticatedCalendarioRoute
   AuthenticatedClientesRoute: typeof AuthenticatedClientesRoute
   AuthenticatedColaboradorRoute: typeof AuthenticatedColaboradorRoute
+  AuthenticatedEmpresasRoute: typeof AuthenticatedEmpresasRoute
   AuthenticatedEstoqueRoute: typeof AuthenticatedEstoqueRoute
   AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
   AuthenticatedHospedagemRoute: typeof AuthenticatedHospedagemRoute
   AuthenticatedIcalRoute: typeof AuthenticatedIcalRoute
   AuthenticatedOcupacaoRoute: typeof AuthenticatedOcupacaoRoute
   AuthenticatedPdvRoute: typeof AuthenticatedPdvRoute
+  AuthenticatedPedidosRoute: typeof AuthenticatedPedidosRoute
   AuthenticatedRhRoute: typeof AuthenticatedRhRoute
   AuthenticatedSegurancaRoute: typeof AuthenticatedSegurancaRoute
   AuthenticatedSiteGaleriaRoute: typeof AuthenticatedSiteGaleriaRoute
@@ -700,12 +860,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCalendarioRoute: AuthenticatedCalendarioRoute,
   AuthenticatedClientesRoute: AuthenticatedClientesRoute,
   AuthenticatedColaboradorRoute: AuthenticatedColaboradorRoute,
+  AuthenticatedEmpresasRoute: AuthenticatedEmpresasRoute,
   AuthenticatedEstoqueRoute: AuthenticatedEstoqueRoute,
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
   AuthenticatedHospedagemRoute: AuthenticatedHospedagemRoute,
   AuthenticatedIcalRoute: AuthenticatedIcalRoute,
   AuthenticatedOcupacaoRoute: AuthenticatedOcupacaoRoute,
   AuthenticatedPdvRoute: AuthenticatedPdvRoute,
+  AuthenticatedPedidosRoute: AuthenticatedPedidosRoute,
   AuthenticatedRhRoute: AuthenticatedRhRoute,
   AuthenticatedSegurancaRoute: AuthenticatedSegurancaRoute,
   AuthenticatedSiteGaleriaRoute: AuthenticatedSiteGaleriaRoute,
@@ -720,12 +882,18 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  CadastroEmpresaRoute: CadastroEmpresaRoute,
+  CardapioRoute: CardapioRoute,
   ApiAcomodacoesRoute: ApiAcomodacoesRoute,
+  ApiCardapioRoute: ApiCardapioRoute,
   ApiConfiguracoesRoute: ApiConfiguracoesRoute,
   ApiCotacaoRoute: ApiCotacaoRoute,
+  ApiEmpresasRoute: ApiEmpresasRoute,
   ApiGaleriaRoute: ApiGaleriaRoute,
   ApiReservasRoute: ApiReservasRoute,
   ApiUploadsRoute: ApiUploadsRoute,
+  CadastroEmpresaTokenRoute: CadastroEmpresaTokenRoute,
+  ApiEmpresaTokenRoute: ApiEmpresaTokenRoute,
   ApiIcalIdRoute: ApiIcalIdRoute,
   ApiMidiaSplatRoute: ApiMidiaSplatRoute,
   ApiPublicAvailabilityRoute: ApiPublicAvailabilityRoute,

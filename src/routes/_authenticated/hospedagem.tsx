@@ -405,8 +405,8 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
   const [f, setF] = useState({ guest_name: "", guest_document: "", guest_phone: "", guest_email: "", guests_count: "1", children: "0", petSmall: "0", petMedium: "0", petLarge: "0", check_out: iso(addDays(new Date(), 1)), paid: "", source: "Direto", notes: "" });
   const [saving, setSaving] = useState(false);
   const [companyId, setCompanyId] = useState("");
-  const [companies, setCompanies] = useState<{ id: string; full_name: string; document: string | null }[]>([]);
-  useEffect(() => { if (room) { setCompanyId(""); void supabase.from("guests").select("id, full_name, document").eq("person_type", "pj").order("full_name").then(({ data }) => setCompanies(data ?? [])); } }, [room]);
+  const [companies, setCompanies] = useState<{ id: string; full_name: string; document: string | null; discount_percent: number }[]>([]);
+  useEffect(() => { if (room) { setCompanyId(""); void supabase.from("guests").select("id, full_name, document, discount_percent").eq("person_type", "pj").eq("partner_status", "ativa").order("full_name").then(({ data }) => setCompanies(data ?? [])); } }, [room]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   useEffect(() => {
@@ -471,9 +471,9 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
             <Label htmlFor="gcompany">Empresa pagadora (PJ)</Label>
             <select id="gcompany" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
               <option value="">Nenhuma — o próprio hóspede paga</option>
-              {companies.map((c) => <option key={c.id} value={c.id}>{c.full_name}{c.document ? ` — ${c.document}` : ""}</option>)}
+              {companies.map((c) => <option key={c.id} value={c.id}>{c.full_name}{c.document ? ` — ${c.document}` : ""}{Number(c.discount_percent) > 0 ? ` (−${Number(c.discount_percent).toLocaleString("pt-BR")}%)` : ""}</option>)}
             </select>
-            <p className="text-xs text-muted-foreground">Cadastre empresas em Clientes / FNRH. A estadia fica no histórico do hóspede e do CNPJ.</p>
+            <p className="text-xs text-muted-foreground">Cadastre empresas em Empresas Parceiras. O desconto da empresa é aplicado sozinho ao salvar o check-in. A estadia fica no histórico do hóspede e do CNPJ.</p>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-1.5">

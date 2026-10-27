@@ -1,10 +1,10 @@
 export const percentageKeys = new Set([
   "weekend_percent", "holiday_percent", "extra_adult_discount",
-  "child_rate", "pet_small", "pet_medium", "pet_large",
+  "child_rate", "pet_small", "pet_medium", "pet_large", "desconto_pix", "desconto_promocional",
 ]);
 
 export const pricingDefaults: Record<string, string> = {
-  child_rate: "65", pet_small: "20.7", pet_medium: "27.6", pet_large: "34.5",
+  extra_adult_discount: "10", desconto_pix: "3", child_rate: "65", pet_small: "20.7", pet_medium: "27.6", pet_large: "34.5",
 };
 
 export function decimalNumber(value: string) {
@@ -20,7 +20,8 @@ export function withPricingDefaults(settings: Record<string, string>) {
   return result;
 }
 
-export type StayGuests = { adults: number; children: number; petSmall: number; petMedium: number; petLarge: number };
+/** children = 4 to 10 years; infants = 0 to 3 years (the first one is free, the others pay the child rate). */
+export type StayGuests = { adults: number; children: number; petSmall: number; petMedium: number; petLarge: number; infants?: number };
 const money = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
 export function calculateStay(baseRate: number, checkIn: string, checkOut: string, guests: StayGuests, rawSettings: Record<string, string>) {
@@ -37,7 +38,7 @@ export function calculateStay(baseRate: number, checkIn: string, checkOut: strin
   if (!Number.isInteger(nights) || nights < 1 || nights > 366 || start.toISOString().slice(0, 10) !== checkIn || end.toISOString().slice(0, 10) !== checkOut) throw Error("Informe um período válido de até 366 noites.");
   const holidays = new Set((settings["holidays"] ?? "").split("\n").map((d) => d.trim()).filter(Boolean));
   const adultFactor = 1 + (guests.adults - 1) * (1 - percent("extra_adult_discount"));
-  const childFactor = guests.children * percent("child_rate");
+  const childFactor = (guests.children + Math.max(0, (guests.infants ?? 0) - 1)) * percent("child_rate");
   const petFactor = guests.petSmall * percent("pet_small") + guests.petMedium * percent("pet_medium") + guests.petLarge * percent("pet_large");
   const days = Array.from({ length: nights }, (_, i) => {
     const day = new Date(start.getTime() + i * 86400000);
@@ -51,4 +52,19 @@ export function calculateStay(baseRate: number, checkIn: string, checkOut: strin
     return { date, surcharge: surcharge * 100, adults, children, pets, total: money(adults + children + pets) };
   });
   return { nights, days, total: money(days.reduce((sum, day) => sum + day.total, 0)) };
+}
+/** Host promotional discount (%) on the stay, then the PIX discount (%) on the final value. */
+export function finalPrice(total: number, rawSettings: Record<string, string>) {
+  const settings = withPricingDefaults(rawSettings);
+  const pct = (key: string) => { const n = decimalNumber(settings[key] ?? "0"); return Number.isFinite(n) && n > 0 ? Math.min(n, 100) / 100 : 0; };
+  const promo = money(total * pct("desconto_promocional"));
+  const withPromo = money(total - promo);
+  const pix = money(withPromo * pct("desconto_pix"));
+  return { promo, total: withPromo, pix, totalPix: money(withPromo - pix) };
+}
+
+/** Partner company discount (%) applied to a manual reservation's total. */
+export function companyDiscount(total: number, percent: number) {
+  const pct = Number.isFinite(percent) ? Math.min(Math.max(percent, 0), 100) : 0;
+  return money(total * (1 - pct / 100));
 }

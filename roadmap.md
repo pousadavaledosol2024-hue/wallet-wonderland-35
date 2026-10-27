@@ -49,3 +49,7 @@
 - [x] Pedido atual: Segurança & Acesso com perfis e troca segura de senha
 - [x] Cupom térmico não fiscal (80/58 mm) no PDV e reimpressão no Caixa: cabeçalho com logo/endereço/CNPJ/IE/contatos, senha, itens, desconto/acréscimo/troco, "Débito no Quarto" e rodapé configurável em Site & Galeria. Validado com sessão real (venda em dinheiro, impressão e reimpressão no celular) e 10 testes; dados de teste removidos.
 - [ ] Cupom: preencher CNPJ, IE e mensagem do rodapé em Site & Galeria > Configurações > Cupom / Recibo (dados da pousada).
+- [x] Cardápio & Pedidos (/pedidos) com cardápio noturno editável e painel em tempo real; página pública /cardapio (WhatsApp (13) 99199-9253 ou envio direto, total calculado no servidor). Pedido público testado (201 com total do servidor); teste removido.
+- [x] Empresas Parceiras (/empresas): tabela, Nova Empresa, links/WhatsApp/e-mail, /cadastro-empresa (entra inativa) e /cadastro-empresa/<link> (ficha FNRH do colaborador); só administradores veem; desconto aplicado no check-in.
+- [x] Tarifas: R$145, adulto extra 10%, 0–3 anos 1ª grátis/2ª+ 65%, 4–10 65%, pets 20,7/27,6/34,5%, PIX 3%, desconto promocional (%) em Site & Galeria.
+- [ ] Usuário: desligar /admin/local e ligar botão "Cardápio Noturno" e /cadastro-empresa do site ao painel (após publicar).

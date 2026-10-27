@@ -24,6 +24,7 @@ import { Route as AuthenticatedHospedagemRouteImport } from './routes/_authentic
 import { Route as AuthenticatedIcalRouteImport } from './routes/_authenticated/ical'
 import { Route as AuthenticatedOcupacaoRouteImport } from './routes/_authenticated/ocupacao'
 import { Route as AuthenticatedPdvRouteImport } from './routes/_authenticated/pdv'
+import { Route as AuthenticatedPedidosRouteImport } from './routes/_authenticated/pedidos'
 import { Route as AuthenticatedRhRouteImport } from './routes/_authenticated/rh'
 import { Route as AuthenticatedSegurancaRouteImport } from './routes/_authenticated/seguranca'
 import { Route as AuthenticatedSiteGaleriaRouteImport } from './routes/_authenticated/site-galeria'
@@ -122,6 +123,11 @@ const AuthenticatedOcupacaoRoute = AuthenticatedOcupacaoRouteImport.update({
 const AuthenticatedPdvRoute = AuthenticatedPdvRouteImport.update({
   id: '/pdv',
   path: '/pdv',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPedidosRoute = AuthenticatedPedidosRouteImport.update({
+  id: '/pedidos',
+  path: '/pedidos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedRhRoute = AuthenticatedRhRouteImport.update({
@@ -261,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/ical': typeof AuthenticatedIcalRoute
   '/ocupacao': typeof AuthenticatedOcupacaoRoute
   '/pdv': typeof AuthenticatedPdvRoute
+  '/pedidos': typeof AuthenticatedPedidosRoute
   '/rh': typeof AuthenticatedRhRoute
   '/seguranca': typeof AuthenticatedSegurancaRoute
   '/site-galeria': typeof AuthenticatedSiteGaleriaRoute
@@ -301,6 +308,7 @@ export interface FileRoutesByTo {
   '/ical': typeof AuthenticatedIcalRoute
   '/ocupacao': typeof AuthenticatedOcupacaoRoute
   '/pdv': typeof AuthenticatedPdvRoute
+  '/pedidos': typeof AuthenticatedPedidosRoute
   '/rh': typeof AuthenticatedRhRoute
   '/seguranca': typeof AuthenticatedSegurancaRoute
   '/site-galeria': typeof AuthenticatedSiteGaleriaRoute
@@ -343,6 +351,7 @@ export interface FileRoutesById {
   '/_authenticated/ical': typeof AuthenticatedIcalRoute
   '/_authenticated/ocupacao': typeof AuthenticatedOcupacaoRoute
   '/_authenticated/pdv': typeof AuthenticatedPdvRoute
+  '/_authenticated/pedidos': typeof AuthenticatedPedidosRoute
   '/_authenticated/rh': typeof AuthenticatedRhRoute
   '/_authenticated/seguranca': typeof AuthenticatedSegurancaRoute
   '/_authenticated/site-galeria': typeof AuthenticatedSiteGaleriaRoute
@@ -385,6 +394,7 @@ export interface FileRouteTypes {
     | '/ical'
     | '/ocupacao'
     | '/pdv'
+    | '/pedidos'
     | '/rh'
     | '/seguranca'
     | '/site-galeria'
@@ -425,6 +435,7 @@ export interface FileRouteTypes {
     | '/ical'
     | '/ocupacao'
     | '/pdv'
+    | '/pedidos'
     | '/rh'
     | '/seguranca'
     | '/site-galeria'
@@ -466,6 +477,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ical'
     | '/_authenticated/ocupacao'
     | '/_authenticated/pdv'
+    | '/_authenticated/pedidos'
     | '/_authenticated/rh'
     | '/_authenticated/seguranca'
     | '/_authenticated/site-galeria'
@@ -624,6 +636,13 @@ declare module '@tanstack/react-router' {
       path: '/pdv'
       fullPath: '/pdv'
       preLoaderRoute: typeof AuthenticatedPdvRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pedidos': {
+      id: '/_authenticated/pedidos'
+      path: '/pedidos'
+      fullPath: '/pedidos'
+      preLoaderRoute: typeof AuthenticatedPedidosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/rh': {
@@ -808,6 +827,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIcalRoute: typeof AuthenticatedIcalRoute
   AuthenticatedOcupacaoRoute: typeof AuthenticatedOcupacaoRoute
   AuthenticatedPdvRoute: typeof AuthenticatedPdvRoute
+  AuthenticatedPedidosRoute: typeof AuthenticatedPedidosRoute
   AuthenticatedRhRoute: typeof AuthenticatedRhRoute
   AuthenticatedSegurancaRoute: typeof AuthenticatedSegurancaRoute
   AuthenticatedSiteGaleriaRoute: typeof AuthenticatedSiteGaleriaRoute
@@ -826,6 +846,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIcalRoute: AuthenticatedIcalRoute,
   AuthenticatedOcupacaoRoute: AuthenticatedOcupacaoRoute,
   AuthenticatedPdvRoute: AuthenticatedPdvRoute,
+  AuthenticatedPedidosRoute: AuthenticatedPedidosRoute,
   AuthenticatedRhRoute: AuthenticatedRhRoute,
   AuthenticatedSegurancaRoute: AuthenticatedSegurancaRoute,
   AuthenticatedSiteGaleriaRoute: AuthenticatedSiteGaleriaRoute,

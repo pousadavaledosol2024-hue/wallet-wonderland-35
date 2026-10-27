@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { PublicShell } from "./cadastro-empresa";
+import { PublicShell } from "@/components/public-shell";
 
 export const Route = createFileRoute("/cadastro-empresa_/$token")({
   head: () => ({ meta: [

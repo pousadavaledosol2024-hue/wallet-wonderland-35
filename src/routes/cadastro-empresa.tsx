@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatCnpj } from "@/lib/guests";
+import { PublicShell } from "@/components/public-shell";
 
 export const Route = createFileRoute("/cadastro-empresa")({
   head: () => ({ meta: [
@@ -18,9 +19,6 @@ export const Route = createFileRoute("/cadastro-empresa")({
 
 const fields = [["razao_social", "Razão social"], ["nome_fantasia", "Nome fantasia"], ["cnpj", "CNPJ"], ["inscricao_estadual", "Inscrição estadual (ou Isento)"], ["contato", "Nome do responsável"], ["telefone", "Telefone/WhatsApp com DDD"], ["email", "E-mail financeiro/reservas"], ["endereco", "Endereço completo"]] as const;
 
-export function PublicShell({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="min-h-screen bg-background"><header className="border-b bg-card"><div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-4"><img src="/logo.png" alt="" className="h-10 w-10 rounded-full object-contain" /><div><h1 className="text-xl font-semibold">{title}</h1><p className="text-sm text-muted-foreground">Pousada Vale do Sol</p></div></div></header><main className="mx-auto max-w-2xl px-4 py-6">{children}</main></div>;
-}
 
 function CompanySignup() {
   const [f, setF] = useState<Record<string, string>>({});

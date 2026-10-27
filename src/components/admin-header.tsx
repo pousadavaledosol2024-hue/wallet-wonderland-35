@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BedDouble, CalendarDays, LayoutDashboard, LogOut, Utensils, Wallet, Link2, ImageIcon, MessageCircle, ShieldCheck, Banknote, Package, Users, Contact } from "lucide-react";
+import { BedDouble, CalendarDays, LayoutDashboard, LogOut, Utensils, Wallet, Link2, ImageIcon, MessageCircle, ShieldCheck, Banknote, Package, Users, Contact, Building2, ChefHat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -14,7 +14,9 @@ export function AdminHeader() {
     { to: "/calendario", label: "Calendário", icon: CalendarDays },
     { to: "/hospedagem", label: "Hospedagem", icon: BedDouble },
     { to: "/clientes", label: "Clientes / FNRH", icon: Contact },
+    { to: "/empresas", label: "Empresas Parceiras", icon: Building2 },
     { to: "/pdv", label: "Lanchonete/PDV", icon: Utensils },
+    { to: "/pedidos", label: "Cardápio & Pedidos", icon: ChefHat },
     { to: "/caixa", label: "Caixa", icon: Banknote },
     { to: "/estoque", label: "Estoque", icon: Package },
     { to: "/financeiro", label: "Financeiro", icon: Wallet },

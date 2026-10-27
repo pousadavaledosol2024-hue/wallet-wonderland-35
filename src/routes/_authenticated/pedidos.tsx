@@ -52,19 +52,19 @@ function PedidosPage() {
 
   async function setStatus(o: Order, s: KitchenStatus) {
     const { error } = await supabase.from("orders").update({ kitchen_status: s }).eq("id", o.id);
-    if (error) return toast.error("Não foi possível atualizar o pedido.");
+    if (error) { toast.error("Não foi possível atualizar o pedido."); return; }
     toast.success(s === "entregue" ? (o.reservation_id ? "Entregue e lançado na conta do quarto." : "Pedido entregue. Receba no PDV.") : "Pedido em preparo.");
     refresh();
   }
   async function save() {
     if (!form) return;
     const price = Number(form.price.replace(",", "."));
-    if (!form.name.trim() || !Number.isFinite(price) || price < 0) return toast.error("Informe nome e preço válidos.");
+    if (!form.name.trim() || !Number.isFinite(price) || price < 0) { toast.error("Informe nome e preço válidos."); return; }
     const row = { name: form.name.trim(), description: form.description.trim() || null, category: form.category, price };
     let error;
     if (form.id) ({ error } = await supabase.from("products").update(row).eq("id", form.id));
     else { const { data: owner } = await supabase.rpc("account_owner"); ({ error } = await supabase.from("products").insert({ ...row, user_id: owner as string, on_menu: true })); }
-    if (error) return toast.error("Não foi possível salvar o item.");
+    if (error) { toast.error("Não foi possível salvar o item."); return; }
     setForm(null); refresh(); toast.success("Item salvo.");
   }
   async function toggle(p: Product, on: boolean) {

@@ -42,14 +42,14 @@ function EmpresasPage() {
   async function save() {
     if (!form) return;
     const pct = Number(form.discount_percent.replace(",", "."));
-    if (!form.full_name.trim()) return toast.error("Informe o nome da empresa.");
-    if (!isValidCnpj(form.document)) return toast.error("CNPJ inválido.");
-    if (!Number.isFinite(pct) || pct < 0 || pct > 100) return toast.error("Desconto deve ficar entre 0 e 100%.");
+    if (!form.full_name.trim()) { toast.error("Informe o nome da empresa."); return; }
+    if (!isValidCnpj(form.document)) { toast.error("CNPJ inválido."); return; }
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) { toast.error("Desconto deve ficar entre 0 e 100%."); return; }
     const row = { full_name: form.full_name.trim(), trade_name: form.trade_name.trim() || null, document: form.document.replace(/\D/g, ""), contact_name: form.contact_name.trim() || null, email: form.email.trim() || null, phone: form.phone.trim() || null, address: form.address.trim() || null, state_registration: form.state_registration.trim() || null, discount_percent: pct, partner_status: form.partner_status };
     let error;
     if (form.id) ({ error } = await supabase.from("guests").update(row).eq("id", form.id));
     else { const { data: owner } = await supabase.rpc("account_owner"); ({ error } = await supabase.from("guests").insert({ ...row, user_id: owner as string, person_type: "pj", document_type: "outro" })); }
-    if (error) return toast.error(error.code === "23505" ? "Este CNPJ já está cadastrado." : "Não foi possível salvar. Só administradores gerenciam empresas.");
+    if (error) { toast.error(error.code === "23505" ? "Este CNPJ já está cadastrado." : "Não foi possível salvar. Só administradores gerenciam empresas."); return; }
     setForm(null); refresh(); toast.success("Empresa salva.");
   }
   async function remove(c: Company) {

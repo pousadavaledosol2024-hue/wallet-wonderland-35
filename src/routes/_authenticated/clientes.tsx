@@ -53,7 +53,7 @@ function ClientesPage() {
     if (!isValidCnpj(d)) return void toast.error("CNPJ inválido. Confira os 14 dígitos.");
     try {
       const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`); if (!r.ok) throw Error();
-      const c = await r.json() as Record<string, string | null>;
+      type Cnpj = Partial<Record<"descricao_tipo_de_logradouro" | "logradouro" | "numero" | "complemento" | "bairro" | "municipio" | "uf" | "cep" | "razao_social" | "nome_fantasia" | "ddd_telefone_1" | "email", string | null>>; const c = await r.json() as Cnpj;
       const address = [c.descricao_tipo_de_logradouro, c.logradouro].filter(Boolean).join(" ") + (c.numero ? `, ${c.numero}` : "") + (c.complemento ? ` - ${c.complemento}` : "") + (c.bairro ? `, ${c.bairro}` : "") + (c.municipio ? `, ${c.municipio}/${c.uf ?? ""}` : "") + (c.cep ? `, CEP ${c.cep}` : "");
       setEdit((p) => p && ({ ...p, full_name: p.full_name || (c.razao_social ?? ""), trade_name: p.trade_name || (c.nome_fantasia ?? ""), address: p.address || address, phone: p.phone || (c.ddd_telefone_1 ?? ""), email: p.email || (c.email ?? "").toLowerCase() }));
       toast.success("Dados da empresa preenchidos. Confira antes de salvar.");

@@ -5,7 +5,7 @@ export type Audience = "todos" | "recentes" | "aniversariantes" | "manual";
 export function normalizeDocument(doc: string): string {
   const t = doc.trim(); const digits = t.replace(/\D/g, "");
   if (!t) return "";
-  return digits.length === 11 && !/[a-z]/i.test(t) ? digits : t.replace(/\s+/g, "").toUpperCase();
+  return (digits.length === 11 || digits.length === 14) && !/[a-z]/i.test(t) ? digits : t.replace(/\s+/g, "").toUpperCase();
 }
 
 /** Returns guests in the chosen audience; promotional lists include only guests who authorized marketing. */

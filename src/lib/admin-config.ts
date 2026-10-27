@@ -8,7 +8,7 @@ export const siteFields = [
   { title: "Contato", fields: [["email", "E-mail", "email"], ["phone", "Telefone"], ["whatsapp", "WhatsApp com DDI"], ["whatsapp_webhook", "Webhook WhatsApp (opcional - CallMeBot, n8n)", "url"], ["pix_type", "Tipo da chave PIX"], ["pix_key", "Chave PIX"]] },
   { title: "Localização e horários", fields: [["address", "Endereço"], ["latitude", "Latitude", "number"], ["longitude", "Longitude", "number"], ["checkin_time", "Horário de check-in", "time"], ["checkout_time", "Horário de check-out", "time"]] },
   { title: "Redes sociais e OTAs", fields: [["instagram", "Instagram", "url"], ["facebook", "Facebook", "url"], ["airbnb", "Airbnb", "url"], ["booking", "Booking.com", "url"], ["triplar", "TripLar", "url"]] },
-  { title: "Tarifas e políticas", fields: [["holidays", "Feriados (AAAA-MM-DD, um por linha)", "textarea"], ["weekend_percent", "Acréscimo de fim de semana (%)", "number"], ["holiday_percent", "Acréscimo de feriado (%)", "number"], ["extra_adult_discount", "Desconto por adulto extra (%)", "number"], ["child_rate", "Diária criança (%)", "number"], ["pet_small", "Pet pequeno (%)", "number"], ["pet_medium", "Pet médio (%)", "number"], ["pet_large", "Pet grande (%)", "number"], ["desconto_sem_cafe_tipo", "Desconto sem café: % ou R$", "select"], ["desconto_sem_cafe_valor", "Desconto para Hospedagem Sem Café da Manhã (% ou R$)", "number"], ["cancellation", "Política de cancelamento", "textarea"]] },
+  { title: "Tarifas e políticas", fields: [["holidays", "Feriados (AAAA-MM-DD, um por linha)", "textarea"], ["weekend_percent", "Acréscimo de fim de semana (%)", "number"], ["holiday_percent", "Acréscimo de feriado (%)", "number"], ["extra_adult_discount", "Desconto por adulto extra (%)", "number"], ["child_rate", "Diária criança (%)", "number"], ["pet_small", "Pet pequeno (%)", "number"], ["pet_medium", "Pet médio (%)", "number"], ["pet_large", "Pet grande (%)", "number"], ["desconto_pix", "Desconto PIX no valor final (%)", "number"], ["desconto_promocional", "Desconto promocional do anfitrião (%)", "number"], ["desconto_sem_cafe_tipo", "Desconto sem café: % ou R$", "select"], ["desconto_sem_cafe_valor", "Desconto para Hospedagem Sem Café da Manhã (% ou R$)", "number"], ["cancellation", "Política de cancelamento", "textarea"]] },
   { title: "Cupom / Recibo (PDV)", fields: [["cnpj", "CNPJ"], ["state_registration", "Inscrição estadual (IE)"], ["receipt_width", "Largura do papel da impressora", "select"], ["receipt_footer", "Mensagem ao cliente no rodapé do cupom", "textarea"]] },
 ] as const;
 export const selectOptions: Record<string, [string, string][]> = {
@@ -29,6 +29,8 @@ export const fieldHelp: Record<string, string> = {
   pet_medium: "Por pet, sobre a diária de 1 hóspede humano. Padrão: 27,6%.",
   pet_large: "Por pet, sobre a diária de 1 hóspede humano. Padrão: 34,5%.",
   extra_adult_discount: "Desconto somente sobre os adultos adicionais.",
+  desconto_pix: "Aplicado sobre o total final quando o pagamento é por PIX (padrão 3%).",
+  desconto_promocional: "Promoção opcional sobre o total da hospedagem; deixe 0 para não aplicar.",
   weekend_percent: "Acréscimo nas noites de sexta-feira e sábado.",
   holiday_percent: "Acréscimo nas datas cadastradas. Não acumula com o fim de semana: aplica-se o maior percentual.",
   holidays: "Uma data por linha, no formato AAAA-MM-DD.",

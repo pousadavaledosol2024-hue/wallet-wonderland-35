@@ -31,9 +31,11 @@ import { Route as ApiAcomodacoesRouteImport } from './routes/api/acomodacoes'
 import { Route as ApiCardapioRouteImport } from './routes/api/cardapio'
 import { Route as ApiConfiguracoesRouteImport } from './routes/api/configuracoes'
 import { Route as ApiCotacaoRouteImport } from './routes/api/cotacao'
+import { Route as ApiEmpresasRouteImport } from './routes/api/empresas'
 import { Route as ApiGaleriaRouteImport } from './routes/api/galeria'
 import { Route as ApiReservasRouteImport } from './routes/api/reservas'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
+import { Route as ApiEmpresaTokenRouteImport } from './routes/api/empresa.$token'
 import { Route as ApiIcalIdRouteImport } from './routes/api/ical/$id'
 import { Route as ApiMidiaSplatRouteImport } from './routes/api/midia/$'
 import { Route as ApiPublicAvailabilityRouteImport } from './routes/api/public/availability'
@@ -155,6 +157,11 @@ const ApiCotacaoRoute = ApiCotacaoRouteImport.update({
   path: '/api/cotacao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEmpresasRoute = ApiEmpresasRouteImport.update({
+  id: '/api/empresas',
+  path: '/api/empresas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGaleriaRoute = ApiGaleriaRouteImport.update({
   id: '/api/galeria',
   path: '/api/galeria',
@@ -168,6 +175,11 @@ const ApiReservasRoute = ApiReservasRouteImport.update({
 const ApiUploadsRoute = ApiUploadsRouteImport.update({
   id: '/api/uploads',
   path: '/api/uploads',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEmpresaTokenRoute = ApiEmpresaTokenRouteImport.update({
+  id: '/api/empresa/$token',
+  path: '/api/empresa/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiIcalIdRoute = ApiIcalIdRouteImport.update({
@@ -238,9 +250,11 @@ export interface FileRoutesByFullPath {
   '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
+  '/api/empresas': typeof ApiEmpresasRoute
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
@@ -273,9 +287,11 @@ export interface FileRoutesByTo {
   '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
+  '/api/empresas': typeof ApiEmpresasRoute
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
@@ -310,9 +326,11 @@ export interface FileRoutesById {
   '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
+  '/api/empresas': typeof ApiEmpresasRoute
   '/api/galeria': typeof ApiGaleriaRoute
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
+  '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
   '/api/public/availability': typeof ApiPublicAvailabilityRoute
@@ -347,9 +365,11 @@ export interface FileRouteTypes {
     | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
+    | '/api/empresas'
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
     | '/api/public/availability'
@@ -382,9 +402,11 @@ export interface FileRouteTypes {
     | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
+    | '/api/empresas'
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
     | '/api/public/availability'
@@ -418,9 +440,11 @@ export interface FileRouteTypes {
     | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
+    | '/api/empresas'
     | '/api/galeria'
     | '/api/reservas'
     | '/api/uploads'
+    | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
     | '/api/public/availability'
@@ -440,9 +464,11 @@ export interface RootRouteChildren {
   ApiCardapioRoute: typeof ApiCardapioRoute
   ApiConfiguracoesRoute: typeof ApiConfiguracoesRoute
   ApiCotacaoRoute: typeof ApiCotacaoRoute
+  ApiEmpresasRoute: typeof ApiEmpresasRoute
   ApiGaleriaRoute: typeof ApiGaleriaRoute
   ApiReservasRoute: typeof ApiReservasRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
+  ApiEmpresaTokenRoute: typeof ApiEmpresaTokenRoute
   ApiIcalIdRoute: typeof ApiIcalIdRoute
   ApiMidiaSplatRoute: typeof ApiMidiaSplatRoute
   ApiPublicAvailabilityRoute: typeof ApiPublicAvailabilityRoute
@@ -610,6 +636,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCotacaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/empresas': {
+      id: '/api/empresas'
+      path: '/api/empresas'
+      fullPath: '/api/empresas'
+      preLoaderRoute: typeof ApiEmpresasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/galeria': {
       id: '/api/galeria'
       path: '/api/galeria'
@@ -629,6 +662,13 @@ declare module '@tanstack/react-router' {
       path: '/api/uploads'
       fullPath: '/api/uploads'
       preLoaderRoute: typeof ApiUploadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/empresa/$token': {
+      id: '/api/empresa/$token'
+      path: '/api/empresa/$token'
+      fullPath: '/api/empresa/$token'
+      preLoaderRoute: typeof ApiEmpresaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ical/$id': {
@@ -744,9 +784,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCardapioRoute: ApiCardapioRoute,
   ApiConfiguracoesRoute: ApiConfiguracoesRoute,
   ApiCotacaoRoute: ApiCotacaoRoute,
+  ApiEmpresasRoute: ApiEmpresasRoute,
   ApiGaleriaRoute: ApiGaleriaRoute,
   ApiReservasRoute: ApiReservasRoute,
   ApiUploadsRoute: ApiUploadsRoute,
+  ApiEmpresaTokenRoute: ApiEmpresaTokenRoute,
   ApiIcalIdRoute: ApiIcalIdRoute,
   ApiMidiaSplatRoute: ApiMidiaSplatRoute,
   ApiPublicAvailabilityRoute: ApiPublicAvailabilityRoute,

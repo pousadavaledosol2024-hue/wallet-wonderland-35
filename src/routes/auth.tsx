@@ -34,7 +34,22 @@ function AuthPage() {
     setLoading(true);
     setMessage(null);
 
-    if (mode === "login") {
+    if (mode === "forgot") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) {
+        setMessage({
+          type: "error",
+          text: "Não foi possível enviar o e-mail de redefinição. Tente novamente em instantes.",
+        });
+      } else {
+        setMessage({
+          type: "info",
+          text: "Enviamos um link de redefinição para o seu e-mail. Confira também a caixa de spam.",
+        });
+      }
+    } else if (mode === "login") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
         setMessage({ type: "error", text: "E-mail ou senha incorretos." });
@@ -48,7 +63,16 @@ function AuthPage() {
         options: { emailRedirectTo: window.location.origin },
       });
       if (error) {
-        setMessage({ type: "error", text: error.message });
+        const alreadyRegistered =
+          error.message.toLowerCase().includes("already registered") ||
+          error.message.toLowerCase().includes("already been registered") ||
+          error.status === 422;
+        setMessage({
+          type: "error",
+          text: alreadyRegistered
+            ? "Este e-mail já possui cadastro. Faça login para acessar."
+            : "Não foi possível criar a conta. Verifique os dados e tente novamente.",
+        });
       } else {
         setMessage({
           type: "info",

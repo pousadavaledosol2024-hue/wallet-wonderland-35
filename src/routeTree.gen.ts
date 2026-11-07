@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CadastroEmpresaRouteImport } from './routes/cadastro-empresa'
 import { Route as CardapioRouteImport } from './routes/cardapio'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedCaixaRouteImport } from './routes/_authenticated/caixa'
 import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authenticated/calendario'
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
@@ -73,6 +74,11 @@ const CadastroEmpresaRoute = CadastroEmpresaRouteImport.update({
 const CardapioRoute = CardapioRouteImport.update({
   id: '/cardapio',
   path: '/cardapio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedCaixaRoute = AuthenticatedCaixaRouteImport.update({
@@ -263,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/cadastro-empresa': typeof CadastroEmpresaRoute
   '/cardapio': typeof CardapioRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/caixa': typeof AuthenticatedCaixaRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
   '/clientes': typeof AuthenticatedClientesRoute
@@ -305,6 +312,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/cadastro-empresa': typeof CadastroEmpresaRoute
   '/cardapio': typeof CardapioRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/caixa': typeof AuthenticatedCaixaRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
   '/clientes': typeof AuthenticatedClientesRoute
@@ -349,6 +357,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/cadastro-empresa': typeof CadastroEmpresaRoute
   '/cardapio': typeof CardapioRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/caixa': typeof AuthenticatedCaixaRoute
   '/_authenticated/calendario': typeof AuthenticatedCalendarioRoute
   '/_authenticated/clientes': typeof AuthenticatedClientesRoute
@@ -393,6 +402,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cadastro-empresa'
     | '/cardapio'
+    | '/reset-password'
     | '/caixa'
     | '/calendario'
     | '/clientes'
@@ -435,6 +445,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cadastro-empresa'
     | '/cardapio'
+    | '/reset-password'
     | '/caixa'
     | '/calendario'
     | '/clientes'
@@ -478,6 +489,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cadastro-empresa'
     | '/cardapio'
+    | '/reset-password'
     | '/_authenticated/caixa'
     | '/_authenticated/calendario'
     | '/_authenticated/clientes'
@@ -522,6 +534,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CadastroEmpresaRoute: typeof CadastroEmpresaRoute
   CardapioRoute: typeof CardapioRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ApiAcomodacoesRoute: typeof ApiAcomodacoesRoute
   ApiCardapioRoute: typeof ApiCardapioRoute
   ApiConfiguracoesRoute: typeof ApiConfiguracoesRoute
@@ -578,6 +591,13 @@ declare module '@tanstack/react-router' {
       path: '/cardapio'
       fullPath: '/cardapio'
       preLoaderRoute: typeof CardapioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/caixa': {
@@ -884,6 +904,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CadastroEmpresaRoute: CadastroEmpresaRoute,
   CardapioRoute: CardapioRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ApiAcomodacoesRoute: ApiAcomodacoesRoute,
   ApiCardapioRoute: ApiCardapioRoute,
   ApiConfiguracoesRoute: ApiConfiguracoesRoute,

@@ -134,9 +134,27 @@ function AuthPage() {
               </p>
             )}
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Aguarde..." : mode === "login" ? "Entrar" : "Criar conta"}
+              {loading
+                ? "Aguarde..."
+                : mode === "login"
+                  ? "Entrar"
+                  : mode === "signup"
+                    ? "Criar conta"
+                    : "Enviar link de redefinição"}
             </Button>
           </form>
+          {mode === "login" && (
+            <button
+              type="button"
+              onClick={() => {
+                setMode("forgot");
+                setMessage(null);
+              }}
+              className="mt-3 w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+            >
+              Esqueci minha senha
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -145,7 +163,11 @@ function AuthPage() {
             }}
             className="mt-4 w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
           >
-            {mode === "login" ? "Não tem conta? Cadastre-se" : "Já tem conta? Entrar"}
+            {mode === "login"
+              ? "Não tem conta? Cadastre-se"
+              : mode === "signup"
+                ? "Já tem conta? Entrar"
+                : "Lembrou a senha? Entrar"}
           </button>
         </CardContent>
       </Card>

@@ -1,56 +1,7 @@
 # Roadmap
-- [x] Site & Galeria: carregamento antes do formulário, atualização dos campos não editados e salvamento parcial na configuração existente; 15 testes aprovados e fluxo autenticado validado com alteração temporária/restauração, leitura pela API pública e 10 imagens renderizadas (fotos/logos).
-- [ ] Anúncios no Google (pesquisa): conta criada, palavras e textos aprovados, medição "Pré-reserva no site" criada. Aguarda o programador instalar a medição no site (instruções em Files) e o pagamento na conta; depois conferir no site e criar a campanha com o valor diário.
-- [ ] Anúncios no Facebook/Instagram: resumo salvo; começa depois da campanha do Google.
-- [x] Novo espaço de trabalho: GitHub API conectado ao projeto.
-- [ ] Novo espaço de trabalho: conectar Google Ads (cartão cancelado; reabrir quando o usuário pedir).
-- [x] Clientes / FNRH (/clientes): cadastro, histórico, preenchimento por CPF no check-in, vínculo automático das reservas, promoções por WhatsApp (link por cliente) e e-mail (app de e-mail, até ter domínio).
-- [x] GitHub API reconectado no novo espaço de trabalho.
-- [x] API /api (configuracoes, galeria, acomodacoes, cotacao, reservas, uploads) e desconto sem café %/R$: testados localmente (201/409, recálculo, comprovante privado, CORS); dados de teste removidos.
-- [ ] Publicar o painel para as rotas /api valerem no domínio; adaptar e implantar o site externo.
-- [x] Simulador de diárias: botões Enviar Cotação por WhatsApp, por E-mail (abre o app de e-mail) e Copiar Resumo; validado no celular com sessão real e 4 testes.
-- [ ] Envio automático da cotação e e-mail de pré-reserva (hóspede e pousada) pelo sistema: aguarda domínio de e-mail próprio. Aviso WhatsApp já é enviado quando o webhook estiver preenchido em Contato (hoje vazio).
-- [x] Canais / iCal: importação automática agendada (5 min) via rota do painel, sincronização manual pelo painel, alerta de overbooking por evento, link .ics por acomodação (/api/ical/<id>.ics), mais canais aceitos (TripAdvisor, Vrbo, Expedia, Decolar, Google Agenda). Validado com sessão real; dados de teste removidos.
-- [x] Bloqueio manual / indisponibilidade (Uso próprio, Proprietário, Manutenção, Outros) no Calendário e na Hospedagem; bloqueia site (/api/cotacao, /api/reservas) e iCal. Validado com sessão real; teste removido.
-- [ ] Remover o serviço antigo de sincronização iCal (sync-ical) depois de publicar e confirmar a rotina nova no domínio.
-- [x] Site reserva pelo calendário: quarto encontrado por id ou nome; situação do quarto (manutenção) só recusa estadias que começam hoje. Validado 201 pendente na Suíte Família; teste removido.
-- [x] RH: colaboradores, escalas 5x2 e validações, ponto interno com localização/comprovantes, férias/avisos, folha preliminar/holerites, atestados privados, portal do colaborador, indicadores e exportação; validado com sessão real (desktop/celular) e testes; dados de teste removidos.
-- [ ] Conformidade integral do RH: depende da identificação/validação da CCT, acordo de compensação/banco de horas, processamento contábil e serviço de ponto com requisitos da Portaria 671.
-- [x] APIs públicas neste painel: /api/public/rooms, settings, availability, pricing e reservations; cotação assinada, validação, idempotência e bloqueio transacional de sobreposição; documentação em docs/public-site-api.md. Testado envio simultâneo (201/409), reenvio sem duplicar, leitura autenticada no Calendário (R$165), cancelamento liberando datas e remoção dos cadastros temporários. Publicação destas rotas e adaptação/implantação do site externo ainda necessárias; não afirmar conexão externa ativa.
-- [ ] Vínculo definitivo do site público ao novo admin: remover referências ao admin antigo, compartilhar quartos/tarifas/disponibilidade/reservas e validar sincronização bidirecional. GitHub My GitHub API confirmou que pousadavaledosol2024-hue/app usa FastAPI e MongoDB (backend/server.py), não o banco deste painel; não há deployments registrados no GitHub. Site público publicado confirmado em 200, bundle main.653924e2.js usa https://pousadavaledosol2024.com.br/api e conserva /admin/login no rodapé e redirecionamentos. Usuário confirmou origem Emergent e solicita orientação para migrar o código GitHub ao banco do painel. Pendentes: APIs públicas seguras compatíveis, adaptação do site, exportação dos registros privados antigos, implantação externa e validação bidirecional. Não alterar autenticação/CORS do painel como substituto da migração externa.
-- [x] Excluir com lixeira vermelha no cabeçalho de todas as integrações iCal/OTAs, inclusive desativadas e ainda não importadas; validado com sessão real no computador e celular, após recarregar, cancelamento da confirmação e exclusão persistida. Calendário de teste removido.
-- [x] Padronizar Incluir, Alterar e Excluir com confirmação nos cadastros e itens de gestão: quartos, produtos, insumos, templates, imagens, configurações, usuários e calendários; ficha de reserva editável e cancelamento seguro. Caixa e lançamentos conciliados mantêm controles bloqueados para preservar histórico. Validado com sessão real (estoque, produtos, templates, URLs da galeria e calendários), telas desktop/celular e 33 testes aprovados.
-- [x] Pedido atual: identidade original creme/branco/terracota com títulos serifados; percentuais preservados e testados; webhook opcional salvo em Contato; galeria por arquivos/URLs com exclusão e texto do carrossel; ocupação mensal unificada em Hospedagem e URL antiga redirecionada. Validado com sessão real, 26 testes, desktop/celular sem transbordamento e sem erros; dados temporários removidos. Notificações e carrossel no site externo dependem da integração do site, não verificada neste pedido.
-- [x] Tarifas e políticas em percentuais decimais: padrões 65 / 20,7 / 27,6 / 34,5 salvos e lidos; check-in recalculado com configurações da conta no servidor, adultos/crianças/pets e acréscimos por noite; 25 testes aprovados e estadia validada pela tela até leitura do total no check-out (dados temporários removidos).
-- [x] Cadastros anteriores importados do site antigo (pousadavaledosol2024.com.br): 2 quartos, configurações completas (contatos, PIX, endereço, horários, redes sociais, OTAs, acréscimo de fim de semana 10%, desconto adulto extra 34%, política de cancelamento), 8 fotos da galeria e logomarca enviadas ao armazenamento. Crianças e pets agora usam os percentuais originais; falta escolher foto de capa porque a antiga estava em formato HEIC.
-- [x] Publicação solicitada (aguarda implantação; sincronização do site externo depende do código dele)
-- [ ] Usuário conecta o projeto ao GitHub: menu + (Plus) → GitHub → Connect project (ação manual do usuário; eu não consigo executar o push)
-- [ ] Subdomínio admin.pousadavaledosol2024.com.br: cartão de conexão reenviado; aguarda confirmação do usuário e registros de DNS no provedor
-- [x] Pedido atual: menu principal com as 12 abas na ordem solicitada, incluindo Ocupação e prévia validada
-- [x] Pedido atual: verificar o site publicado — /api/public/rooms responde 200, mas não há conexão visível com availability_blocks nem atualização ao vivo no código público
-- [x] Novo pedido: Caixa (abertura com operador, movimentos por pagamento, sangria/suprimento, fechamento cego e resumo de divergências)
-- [x] Novo pedido: Estoque (insumos e materiais, níveis mínimos e alertas vermelhos)
-- [x] Novo pedido: Financeiro (fluxo diário/mensal e receitas separadas por pousada/lanchonete)
-- [x] Novo pedido: apple-touch-icon em /logo.png usando a logomarca real da pousada
-- [x] Lanchonete / PDV (comandas quarto/mesa, balcão, baixa de estoque por item)
-- [ ] Bloco 1: tempo real, bloqueio de calendário no site público, iCal/OTAs, tarifas por hóspede (fim de semana, adulto extra, crianças, pets P/M/G)
-- [x] Pedido atual: Visão Geral em tempo real e Calendário com datas livres/reservadas e detalhes de hóspede/origem
-- [x] Disponibilidade compartilhada: bloqueios automáticos por reserva, liberação ao cancelar e proteção contra sobreposição
-- [ ] Pedido atual: bloqueio automático no site externo — bloqueado: site publicado consulta /api/public/rooms na própria aplicação; /api/reservations é exclusivo do administrador (401 sem sessão). É necessário acesso ao código-fonte do site externo e seu servidor para conectar a disponibilidade do painel e validar reservas/bloqueios ponta a ponta.
-- [ ] Bloco 2: Ocupação (legenda 7 status)
-- [ ] Bloco 3: cadastro detalhado de quartos (comodidades, fotos, capacidade, tarifas)
-- [x] Bloco 4: aba iCal/OTAs e aba Site & Galeria (configuração local pronta; integração externa depende do acesso ao site)
-- [ ] Bloco 5: aba WhatsApp (templates, preview, copiar/abrir, QR PIX)
-- [x] Bloco 6: Segurança & Acesso (usuários com perfis Admin/Recepção, troca de senha)
-- [x] Bloco 7: Caixa, Estoque (tela), Financeiro segregado pousada/lanchonete
-- Site público existente: www.pousadavaledosol2024.com.br (fora deste projeto)
-- [x] Pedido atual: iCal/OTAs com importação manual, exportação e bloqueios
-- [x] Pedido atual: Site & Galeria com configurações e imagens salvas
-- [x] Pedido atual: WhatsApp com templates, edição, exclusão e prévia dinâmica
-- [x] Pedido atual: Segurança & Acesso com perfis e troca segura de senha
-- [x] Cupom térmico não fiscal (80/58 mm) no PDV e reimpressão no Caixa: cabeçalho com logo/endereço/CNPJ/IE/contatos, senha, itens, desconto/acréscimo/troco, "Débito no Quarto" e rodapé configurável em Site & Galeria. Validado com sessão real (venda em dinheiro, impressão e reimpressão no celular) e 10 testes; dados de teste removidos.
-- [ ] Cupom: preencher CNPJ, IE e mensagem do rodapé em Site & Galeria > Configurações > Cupom / Recibo (dados da pousada).
-- [x] Cardápio & Pedidos (/pedidos) com cardápio noturno editável e painel em tempo real; página pública /cardapio (WhatsApp (13) 99199-9253 ou envio direto, total calculado no servidor). Pedido público testado (201 com total do servidor); teste removido.
-- [x] Empresas Parceiras (/empresas): tabela, Nova Empresa, links/WhatsApp/e-mail, /cadastro-empresa (entra inativa) e /cadastro-empresa/<link> (ficha FNRH do colaborador); só administradores veem; desconto aplicado no check-in.
-- [x] Tarifas: R$145, adulto extra 10%, 0–3 anos 1ª grátis/2ª+ 65%, 4–10 65%, pets 20,7/27,6/34,5%, PIX 3%, desconto promocional (%) em Site & Galeria.
-- [ ] Usuário: desligar /admin/local e ligar botão "Cardápio Noturno" e /cadastro-empresa do site ao painel (após publicar).
+
+- [x] "Esqueci minha senha" na tela de login + página pública /reset-password
+- [x] Mensagem amigável para e-mail já cadastrado no signup
+- [ ] Conectar GitHub API no novo workspace (pedido do usuário)
+- [ ] Backend Lovable Cloud está pausado (erro 530 em login/cadastro/recuperação) — precisa ser reativado pelo usuário em More → Database → Manage → Settings
+- [ ] Publicar o projeto após as alterações

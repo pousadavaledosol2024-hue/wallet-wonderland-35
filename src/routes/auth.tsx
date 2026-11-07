@@ -92,7 +92,11 @@ function AuthPage() {
           </div>
           <CardTitle className="text-xl">Pousada Vale do Sol</CardTitle>
           <CardDescription>
-            {mode === "login" ? "Entre no painel financeiro" : "Crie sua conta de acesso"}
+            {mode === "login"
+              ? "Entre no painel financeiro"
+              : mode === "signup"
+                ? "Crie sua conta de acesso"
+                : "Informe seu e-mail para receber o link de redefinição"}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -108,18 +112,20 @@ function AuthPage() {
                 placeholder="voce@email.com"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <Input
-                id="password"
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-              />
-            </div>
+            {mode !== "forgot" && (
+              <div className="space-y-2">
+                <Label htmlFor="password">Senha</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                />
+              </div>
+            )}
             {message && (
               <p
                 className={`text-sm ${message.type === "error" ? "text-destructive" : "text-success"}`}

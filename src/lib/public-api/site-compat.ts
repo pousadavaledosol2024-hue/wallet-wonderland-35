@@ -79,8 +79,8 @@ export function siteQuote(input: QuoteInput, snapshot: Snapshot, today: string) 
   const pets = input.pets_pequenos + input.pets_medios + input.pets_grandes;
   if (pets) itens.push({ descricao: `${pets} pet(s)`, valor: sum('pets') });
   const final = finalPrice(withBreakfast.total, snapshot.settings);
-  const withoutTotal = snapshot.settings['base_rate_without_breakfast']?.trim() ? finalPrice(withoutBreakfast.total, snapshot.settings).total : Math.round((final.total - breakfastDiscount(final.total, price.nights, snapshot.settings)) * 100) / 100;
-  const selectedFinal = finalPrice(price.total, snapshot.settings);
+  const withoutTotal = snapshot.settings['base_rate_without_breakfast']?.trim() ? finalPrice(withoutBreakfast.total, snapshot.settings, false).total : Math.round((final.total - breakfastDiscount(final.total, price.nights, snapshot.settings)) * 100) / 100;
+  const selectedFinal = finalPrice(price.total, snapshot.settings, breakfast);
   if (selectedFinal.promo) itens.push({ descricao: 'Desconto promocional', valor: -selectedFinal.promo });
   const discount = Math.round(Math.max(0, final.total - withoutTotal) * 100) / 100;
   const pixPct = decimalNumber(snapshot.settings['desconto_pix'] ?? '3');

@@ -27,7 +27,7 @@ export const registerCheckIn = createServerFn({ method: "POST" })
     if (data.guests.adults + data.guests.children > room.capacity) throw Error("A quantidade de hóspedes excede a capacidade do quarto.");
     const price = calculateStay(Number(room.daily_rate), data.checkIn, data.checkOut, data.guests, (settingsResult.data?.settings ?? {}) as Record<string, string>, data.breakfast);
     // Host promotion first, then the partner company's discount (admins only can read companies).
-    let total = finalPrice(price.total, (settingsResult.data?.settings ?? {}) as Record<string, string>).total;
+    let total = finalPrice(price.total, (settingsResult.data?.settings ?? {}) as Record<string, string>, price.breakfast).total;
     if (data.companyId) {
       const { data: company } = await context.supabase.from("guests").select("discount_percent, person_type").eq("id", data.companyId).eq("user_id", account).maybeSingle();
       if (!company || company.person_type !== "pj") throw Error("Empresa pagadora inválida.");

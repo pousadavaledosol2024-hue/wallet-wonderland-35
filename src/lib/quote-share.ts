@@ -9,6 +9,7 @@ export type ShareQuote = {
   pets: number;
   breakfast: boolean;
   total: number;
+  totalWithoutBreakfast?: number;
 };
 
 const money = (v: number) => new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
@@ -26,8 +27,9 @@ export function quoteMessage(q: ShareQuote) {
     `🏨 Acomodação: ${q.roomName}`,
     `📅 Período: ${brDate(q.checkIn)} até ${brDate(q.checkOut)} (${plural(q.nights, "noite", "noites")})`,
     `👥 Hóspedes: ${plural(q.adults, "Adulto", "Adultos")}, ${plural(q.children, "Criança", "Crianças")}, ${plural(q.pets, "Pet", "Pets")}`,
-    `☕ Café da Manhã: ${q.breakfast ? "Com Café" : "Sem Café"}`,
-    `💰 Valor Total: R$ ${money(q.total)}`,
+    ...(q.totalWithoutBreakfast === undefined
+      ? [`☕ Café da Manhã: ${q.breakfast ? "Com Café" : "Sem Café"}`, `💰 Valor Total: R$ ${money(q.total)}`]
+      : [`💰 Valor Total COM café da manhã: R$ ${money(q.total)}`, `💰 Valor Total SEM café da manhã: R$ ${money(q.totalWithoutBreakfast)}`]),
     "",
     "Deseja confirmar a sua pré-reserva? Basta responder a esta mensagem!",
   ].join("\n");

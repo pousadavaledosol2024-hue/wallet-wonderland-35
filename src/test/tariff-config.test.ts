@@ -47,3 +47,20 @@ describe("Central tariff engine", () => {
     expect(finalPrice(quote(settings).total, settings).total).toBe(290);
   });
 });
+describe("diárias sem café", () => {
+  const s = { base_rate_with_breakfast: "135", base_rate_without_breakfast: "100", extra_adult_discount: "10", desconto_promocional: "20", desconto_promocional_tipo: "valor" };
+  const g = { adults: 2, children: 0, petSmall: 0, petMedium: 0, petLarge: 0 };
+  it("sem café ignora desconto de adulto adicional e promoção", () => {
+    const p = calculateStay(0, "2026-11-10", "2026-11-11", g, s, false);
+    expect(p.total).toBe(200);
+    expect(finalPrice(p.total, s, false).total).toBe(200);
+  });
+  it("com café mantém descontos de adulto e promoção", () => {
+    const p = calculateStay(0, "2026-11-10", "2026-11-11", g, s, true);
+    expect(p.total).toBe(256.5);
+    expect(finalPrice(p.total, s, true).total).toBe(236.5);
+  });
+  it("sem café mantém regra de crianças", () => {
+    expect(calculateStay(0, "2026-11-10", "2026-11-11", { ...g, adults: 1, children: 1 }, s, false).total).toBe(165);
+  });
+});

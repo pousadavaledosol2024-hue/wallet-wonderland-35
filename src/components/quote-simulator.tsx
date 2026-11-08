@@ -148,8 +148,11 @@ export function QuoteSimulator({ rooms }: { rooms: Room[] }) {
                 <Badge variant={quote.disponivel ? "default" : "destructive"}>{quote.disponivel ? "Disponível" : quote.motivo ?? "Datas indisponíveis"}</Badge>
               </div>
               {quote.itens.map((i) => <div key={i.descricao} className="flex justify-between gap-3 text-sm"><span>{i.descricao}</span><span className="tabular-nums">{brl(i.valor)}</span></div>)}
-              <div className="flex justify-between border-t pt-2 text-sm"><span>{semCafe ? "Sem café da manhã" : "Com café da manhã"}</span></div>
-              <div className="flex justify-between font-display text-lg font-semibold"><span>Total</span><span className="tabular-nums text-primary">{brl(semCafe ? quote.total_sem_cafe : quote.total)}</span></div>
+              <div className="grid grid-cols-2 gap-2 border-t pt-2">
+                <div className={`rounded-md border p-2 ${!semCafe ? "border-primary" : ""}`}><p className="text-xs text-muted-foreground">Total com café</p><p className="font-display text-lg font-semibold tabular-nums text-primary">{brl(quote.total)}</p></div>
+                <div className={`rounded-md border p-2 ${semCafe ? "border-primary" : ""}`}><p className="text-xs text-muted-foreground">Total sem café</p><p className="font-display text-lg font-semibold tabular-nums text-primary">{brl(quote.total_sem_cafe)}</p></div>
+              </div>
+              <p className="text-xs text-muted-foreground">Sem café: sem descontos de adulto adicional ou promocionais; regras de crianças e pets mantidas.</p>
             </div>
           )}
           {quote?.disponivel && (
@@ -157,7 +160,7 @@ export function QuoteSimulator({ rooms }: { rooms: Room[] }) {
               roomName: rooms.find((r) => r.id === form.room)?.name ?? "Acomodação",
               checkIn: form.checkin, checkOut: form.checkout, nights: quote.noites,
               adults: form.adultos, children: form.c03 + form.c410, pets: form.pp + form.pm + form.pg,
-              breakfast: !semCafe, total: semCafe ? quote.total_sem_cafe : quote.total,
+              breakfast: !semCafe, total: quote.total, totalWithoutBreakfast: quote.total_sem_cafe,
             }} />
           )}
         </div>

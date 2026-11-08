@@ -67,17 +67,18 @@ export function calculateStay(baseRate: number, checkIn: string, checkOut: strin
     const holiday = holidays.has(date);
     const surcharge = Math.max(weekend ? percent("weekend_percent") : 0, holiday ? percent("holiday_percent") : 0);
     const adultRate = baseRate * (1 + surcharge);
-    const extraDiscount = adjustment(adultRate, settings["extra_adult_discount"] ?? "10", settings["extra_adult_discount_type"]);
+    // Without breakfast the adult rate stays strictly the base; only child/pet rules apply.
+    const extraDiscount = !breakfast ? 0 : adjustment(adultRate, settings["extra_adult_discount"] ?? "10", settings["extra_adult_discount_type"]);
     const adults = money(adultRate + (guests.adults - 1) * (adultRate - extraDiscount)), children = money(adultRate * childFactor), pets = money(adultRate * petFactor);
     return { date, surcharge: surcharge * 100, adults, children, pets, total: money(adults + children + pets) };
   });
   return { nights, days, breakfast, baseRate, total: money(days.reduce((sum, day) => sum + day.total, 0)) };
 }
 /** Host promotional discount (% or R$ per stay), then PIX (%) on the final value. */
-export function finalPrice(total: number, rawSettings: Record<string, string>) {
+export function finalPrice(total: number, rawSettings: Record<string, string>, breakfast = true) {
   const settings = withPricingDefaults(rawSettings);
   const pct = (key: string) => { const n = decimalNumber(settings[key] ?? "0"); return Number.isFinite(n) && n > 0 ? Math.min(n, 100) / 100 : 0; };
-  const promo = money(adjustment(total, settings["desconto_promocional"] || "0", settings["desconto_promocional_tipo"]));
+  const promo = !breakfast ? 0 : money(adjustment(total, settings["desconto_promocional"] || "0", settings["desconto_promocional_tipo"]));
   const withPromo = money(total - promo);
   const pix = money(withPromo * pct("desconto_pix"));
   return { promo, total: withPromo, pix, totalPix: money(withPromo - pix) };

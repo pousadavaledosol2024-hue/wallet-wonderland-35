@@ -424,7 +424,7 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
   if (room) {
     try {
       price = calculateStay(Number(room.daily_rate), today, f.check_out, guests, config.settings, breakfast);
-      price = { ...price, total: companyDiscount(finalPrice(price.total, config.settings).total, Number(companies.find(c => c.id === companyId)?.discount_percent ?? 0)) };
+      price = { ...price, total: companyDiscount(finalPrice(price.total, config.settings, breakfast).total, Number(companies.find(c => c.id === companyId)?.discount_percent ?? 0)) };
       if (guests.adults + guests.children > room.capacity) priceError = "A quantidade de hóspedes excede a capacidade do quarto.";
     } catch (e) { priceError = e instanceof Error ? e.message : "Confira as tarifas."; }
   }

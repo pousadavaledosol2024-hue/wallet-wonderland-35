@@ -26,6 +26,17 @@ export const saveSettings = createServerFn({ method: "POST" }).middleware([requi
   if (error) throw Error("Não foi possível salvar. Apenas administradores podem alterar o site.");
   return { ok: true };
 });
+export const saveTariffs = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data: Record<string, string>) => data).handler(async ({ data, context }) => {
+  const { tariffSchema } = await import("@/lib/tariff-config");
+  const parsed = tariffSchema.parse(data);
+  const { data: account } = await context.supabase.rpc("account_owner");
+  if (!account) throw Error("Sem permissão.");
+  const { data: existing, error: readError } = await context.supabase.from("site_settings").select("settings").eq("user_id", account).single();
+  if (readError || !existing) throw Error("Não foi possível carregar as tarifas existentes.");
+  const { error } = await context.supabase.from("site_settings").update({ settings: { ...(existing.settings as Record<string, string>), ...parsed } }).eq("user_id", account).select("user_id").single();
+  if (error) throw Error("Não foi possível salvar. Apenas administradores podem alterar tarifas.");
+  return { ok: true };
+});
 export const updateGalleryUrl = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data) => z.object({ url: z.string().max(2000), action: z.enum(["add", "remove", "replace"]), replacement: z.string().max(2000).optional() }).parse(data)).handler(async ({ data, context }) => {
   const { imageUrlSchema, readGalleryUrls } = await import("@/lib/admin-config");
   const url = imageUrlSchema.parse(data.url);

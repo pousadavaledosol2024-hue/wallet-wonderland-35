@@ -24,8 +24,26 @@ export function withPricingDefaults(settings: Record<string, string>) {
 export type StayGuests = { adults: number; children: number; petSmall: number; petMedium: number; petLarge: number; infants?: number };
 const money = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
+export function configuredBaseRate(fallback: number, settings: Record<string, string>) {
+  const value = settings["base_rate"]?.trim();
+  if (!value) return fallback;
+  const rate = decimalNumber(value);
+  if (!Number.isFinite(rate) || rate <= 0) throw Error("Confira a diária base em Tarifas.");
+  return rate;
+}
+
+/** Fixed adjustments affect one adult's nightly rate; fixed discounts are capped at their basis. */
+function adjustment(basis: number, value: string, mode = "percentual", cap = true) {
+  const n = decimalNumber(value);
+  if (!Number.isFinite(n) || n < 0 || (mode !== "valor" && n > 100)) throw Error("Confira os descontos e reajustes em Tarifas.");
+  const amount = mode === "valor" ? n : basis * n / 100;
+  return cap ? Math.min(basis, amount) : amount;
+}
+
 export function calculateStay(baseRate: number, checkIn: string, checkOut: string, guests: StayGuests, rawSettings: Record<string, string>) {
   const settings = withPricingDefaults(rawSettings);
+  baseRate = configuredBaseRate(baseRate, settings);
+  baseRate = money(baseRate + adjustment(baseRate, settings["maintenance_value"] || "0", settings["maintenance_type"], false));
   const percent = (key: string) => {
     const n = decimalNumber(settings[key] ?? "0");
     if (!Number.isFinite(n) || n < 0 || n > 100) throw Error("Confira os percentuais em Tarifas e políticas.");
@@ -37,7 +55,6 @@ export function calculateStay(baseRate: number, checkIn: string, checkOut: strin
   const nights = (end.getTime() - start.getTime()) / 86400000;
   if (!Number.isInteger(nights) || nights < 1 || nights > 366 || start.toISOString().slice(0, 10) !== checkIn || end.toISOString().slice(0, 10) !== checkOut) throw Error("Informe um período válido de até 366 noites.");
   const holidays = new Set((settings["holidays"] ?? "").split("\n").map((d) => d.trim()).filter(Boolean));
-  const adultFactor = 1 + (guests.adults - 1) * (1 - percent("extra_adult_discount"));
   const childFactor = (guests.children + Math.max(0, (guests.infants ?? 0) - 1)) * percent("child_rate");
   const petFactor = guests.petSmall * percent("pet_small") + guests.petMedium * percent("pet_medium") + guests.petLarge * percent("pet_large");
   const days = Array.from({ length: nights }, (_, i) => {
@@ -48,16 +65,17 @@ export function calculateStay(baseRate: number, checkIn: string, checkOut: strin
     const holiday = holidays.has(date);
     const surcharge = Math.max(weekend ? percent("weekend_percent") : 0, holiday ? percent("holiday_percent") : 0);
     const adultRate = baseRate * (1 + surcharge);
-    const adults = money(adultRate * adultFactor), children = money(adultRate * childFactor), pets = money(adultRate * petFactor);
+    const extraDiscount = adjustment(adultRate, settings["extra_adult_discount"] ?? "10", settings["extra_adult_discount_type"]);
+    const adults = money(adultRate + (guests.adults - 1) * (adultRate - extraDiscount)), children = money(adultRate * childFactor), pets = money(adultRate * petFactor);
     return { date, surcharge: surcharge * 100, adults, children, pets, total: money(adults + children + pets) };
   });
   return { nights, days, total: money(days.reduce((sum, day) => sum + day.total, 0)) };
 }
-/** Host promotional discount (%) on the stay, then the PIX discount (%) on the final value. */
+/** Host promotional discount (% or R$ per stay), then PIX (%) on the final value. */
 export function finalPrice(total: number, rawSettings: Record<string, string>) {
   const settings = withPricingDefaults(rawSettings);
   const pct = (key: string) => { const n = decimalNumber(settings[key] ?? "0"); return Number.isFinite(n) && n > 0 ? Math.min(n, 100) / 100 : 0; };
-  const promo = money(total * pct("desconto_promocional"));
+  const promo = money(adjustment(total, settings["desconto_promocional"] || "0", settings["desconto_promocional_tipo"]));
   const withPromo = money(total - promo);
   const pix = money(withPromo * pct("desconto_pix"));
   return { promo, total: withPromo, pix, totalPix: money(withPromo - pix) };

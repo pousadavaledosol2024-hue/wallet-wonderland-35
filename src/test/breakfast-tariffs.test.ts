@@ -14,8 +14,8 @@ const price = (breakfast: boolean, overrides = {}, counts = guests) => calculate
 describe("Breakfast tariff modes", () => {
   it("charges the R$135 breakfast base", () => { expect(price(true).total).toBe(135); });
   it("charges the R$100 no-breakfast base", () => { expect(price(false).total).toBe(100); });
-  it("applies extra-adult percent to the selected base", () => { expect(price(false, {}, { ...guests, adults: 2 }).total).toBe(190); expect(price(true, {}, { ...guests, adults: 2 }).total).toBe(256.5); });
-  it("applies fixed extra-adult discounts to the selected base", () => { expect(price(false, { extra_adult_discount: "15", extra_adult_discount_type: "valor" }, { ...guests, adults: 2 }).total).toBe(185); });
+  it("applies extra-adult percent only with breakfast", () => { expect(price(false, {}, { ...guests, adults: 2 }).total).toBe(200); expect(price(true, {}, { ...guests, adults: 2 }).total).toBe(256.5); });
+  it("ignores fixed extra-adult discounts without breakfast", () => { expect(price(false, { extra_adult_discount: "15", extra_adult_discount_type: "valor" }, { ...guests, adults: 2 }).total).toBe(200); });
   it("applies children and pets to the no-breakfast base", () => { expect(price(false, {}, { ...guests, children: 1, petSmall: 1 }).total).toBe(185.7); });
   it("applies percentage maintenance to the selected base", () => { expect(price(false, { maintenance_value: "10" }).total).toBe(110); });
   it("applies fixed maintenance to the selected base", () => { expect(price(false, { maintenance_value: "10", maintenance_type: "valor" }).total).toBe(110); });

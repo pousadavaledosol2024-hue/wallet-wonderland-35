@@ -31,9 +31,7 @@ export const saveTariffs = createServerFn({ method: "POST" }).middleware([requir
   const parsed = tariffSchema.parse(data);
   const { data: account } = await context.supabase.rpc("account_owner");
   if (!account) throw Error("Sem permissão.");
-  const { data: existing, error: readError } = await context.supabase.from("site_settings").select("settings").eq("user_id", account).single();
-  if (readError || !existing) throw Error("Não foi possível carregar as tarifas existentes.");
-  const { error } = await context.supabase.from("site_settings").update({ settings: { ...(existing.settings as Record<string, string>), ...parsed } }).eq("user_id", account).select("user_id").single();
+  const { error } = await context.supabase.rpc("save_breakfast_tariffs", { _settings: parsed });
   if (error) throw Error("Não foi possível salvar. Apenas administradores podem alterar tarifas.");
   return { ok: true };
 });

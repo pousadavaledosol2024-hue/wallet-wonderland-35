@@ -24,8 +24,10 @@ export function withPricingDefaults(settings: Record<string, string>) {
 export type StayGuests = { adults: number; children: number; petSmall: number; petMedium: number; petLarge: number; infants?: number };
 const money = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
-export function configuredBaseRate(fallback: number, settings: Record<string, string>) {
-  const value = settings["base_rate"]?.trim();
+export function defaultBreakfast(settings: Record<string, string>) { return settings["breakfast_default"] !== "sem"; }
+
+export function configuredBaseRate(fallback: number, settings: Record<string, string>, breakfast = defaultBreakfast(settings)) {
+  const value = (settings[breakfast ? "base_rate_with_breakfast" : "base_rate_without_breakfast"] || settings["base_rate"])?.trim();
   if (!value) return fallback;
   const rate = decimalNumber(value);
   if (!Number.isFinite(rate) || rate <= 0) throw Error("Confira a diária base em Tarifas.");
@@ -40,9 +42,9 @@ function adjustment(basis: number, value: string, mode = "percentual", cap = tru
   return cap ? Math.min(basis, amount) : amount;
 }
 
-export function calculateStay(baseRate: number, checkIn: string, checkOut: string, guests: StayGuests, rawSettings: Record<string, string>) {
+export function calculateStay(baseRate: number, checkIn: string, checkOut: string, guests: StayGuests, rawSettings: Record<string, string>, breakfast = defaultBreakfast(rawSettings)) {
   const settings = withPricingDefaults(rawSettings);
-  baseRate = configuredBaseRate(baseRate, settings);
+  baseRate = configuredBaseRate(baseRate, settings, breakfast);
   baseRate = money(baseRate + adjustment(baseRate, settings["maintenance_value"] || "0", settings["maintenance_type"], false));
   const percent = (key: string) => {
     const n = decimalNumber(settings[key] ?? "0");
@@ -69,7 +71,7 @@ export function calculateStay(baseRate: number, checkIn: string, checkOut: strin
     const adults = money(adultRate + (guests.adults - 1) * (adultRate - extraDiscount)), children = money(adultRate * childFactor), pets = money(adultRate * petFactor);
     return { date, surcharge: surcharge * 100, adults, children, pets, total: money(adults + children + pets) };
   });
-  return { nights, days, total: money(days.reduce((sum, day) => sum + day.total, 0)) };
+  return { nights, days, breakfast, baseRate, total: money(days.reduce((sum, day) => sum + day.total, 0)) };
 }
 /** Host promotional discount (% or R$ per stay), then PIX (%) on the final value. */
 export function finalPrice(total: number, rawSettings: Record<string, string>) {

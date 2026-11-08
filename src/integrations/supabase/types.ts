@@ -1019,6 +1019,30 @@ export type Database = {
           },
         ]
       }
+      tarifas_config: {
+        Row: {
+          base_rate_with_breakfast: number
+          base_rate_without_breakfast: number
+          breakfast_default: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          base_rate_with_breakfast: number
+          base_rate_without_breakfast: number
+          breakfast_default?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          base_rate_with_breakfast?: number
+          base_rate_without_breakfast?: number
+          breakfast_default?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           amount: number
@@ -1265,6 +1289,7 @@ export type Database = {
         Args: { _from: string; _to: string }
         Returns: Json
       }
+      save_breakfast_tariffs: { Args: { _settings: Json }; Returns: undefined }
       set_member_role: {
         Args: {
           _member: string

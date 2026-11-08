@@ -31,9 +31,9 @@ describe("Central tariff engine", () => {
   });
   it("validates tariff units and decimal values before saving", () => {
     const draft = tariffDraft({}, 145);
-    expect(tariffSchema.parse({ ...draft, base_rate: "145,50" }).base_rate).toBe("145.5");
+    expect(tariffSchema.parse({ ...draft, base_rate_with_breakfast: "145,50" }).base_rate_with_breakfast).toBe("145.5");
     expect(tariffSchema.safeParse({ ...draft, maintenance_value: "101" }).success).toBe(false);
-    expect(tariffSchema.safeParse({ ...draft, base_rate: "" }).success).toBe(false);
+    expect(tariffSchema.safeParse({ ...draft, base_rate_with_breakfast: "" }).success).toBe(false);
     expect(tariffSchema.safeParse({ ...draft, maintenance_type: "valor", maintenance_value: "101" }).success).toBe(true);
   });
   it("shares the same final total across both public quote paths and the engine", () => {

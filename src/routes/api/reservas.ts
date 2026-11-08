@@ -16,7 +16,7 @@ export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
     if (quote.capacidade_excedida) throw new ApiError(400, 'Capacidade da acomodação excedida.');
     if (!quote.disponivel) throw new ApiError(409, 'Datas indisponíveis');
     const discount = body.cafe_da_manha ? 0 : quote.desconto_sem_cafe;
-    const total = Math.round((quote.total - discount) * 100) / 100;
+    const total = body.cafe_da_manha ? quote.total : quote.total_sem_cafe;
     let proof: string | null = null;
     if (body.comprovante_url) {
       // Accept the reference returned by /api/uploads on any of the panel's hostnames; the file must exist in our private bucket.

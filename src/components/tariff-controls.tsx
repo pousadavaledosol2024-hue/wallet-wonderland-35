@@ -35,7 +35,9 @@ export function TariffControls({ settings, fallback, admin }: { settings: Record
     <h3 className="flex items-center gap-2 font-display text-xl font-semibold"><SlidersHorizontal className="h-5 w-5 text-primary" />Tarifas e reajustes</h3>
     <form onSubmit={submit} className="space-y-4">
       <fieldset disabled={!admin || busy} className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-2"><Label htmlFor="tariff-base">Diária base por pessoa (R$)</Label><Input id="tariff-base" inputMode="decimal" value={draft.base_rate} onChange={e => change("base_rate", e.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="tariff-base-com">Diária base com café por pessoa (R$)</Label><Input id="tariff-base-com" inputMode="decimal" value={draft.base_rate_with_breakfast} onChange={e => change("base_rate_with_breakfast", e.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="tariff-base-sem">Diária base sem café por pessoa (R$)</Label><Input id="tariff-base-sem" inputMode="decimal" value={draft.base_rate_without_breakfast} onChange={e => change("base_rate_without_breakfast", e.target.value)} /></div>
+        <div className="space-y-2"><Label>Modalidade padrão nas simulações</Label><Select value={draft.breakfast_default} onValueChange={v => change("breakfast_default", v)}><SelectTrigger aria-label="Modalidade padrão nas simulações"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="com">Com Café da Manhã</SelectItem><SelectItem value="sem">Sem Café da Manhã</SelectItem></SelectContent></Select></div>
         {([
           ["extra_adult_discount", "extra_adult_discount_type", "Desconto por adulto adicional / diária"],
           ["desconto_promocional", "desconto_promocional_tipo", "Desconto promocional / estadia"],

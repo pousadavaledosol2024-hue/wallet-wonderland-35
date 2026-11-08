@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { mailtoLink, quoteMessage, validEmail, whatsappLink, whatsappNumber, type ShareQuote } from "@/lib/quote-share";
 
+import { defaultBreakfast } from "@/lib/pricing";
+
 type Room = { id: string; name: string };
 type Quote = { disponivel: boolean; noites: number; total: number; itens: { descricao: string; valor: number }[]; desconto_sem_cafe: number; total_sem_cafe: number; motivo?: string };
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
@@ -85,17 +87,18 @@ export function QuoteSimulator({ rooms }: { rooms: Room[] }) {
   const { data: config } = useSuspenseQuery(configOptions);
   useConfigRefresh();
   const tomorrow = new Date(Date.now() + 86400000);
-  const [form, setForm] = useState({ room: rooms[0]?.id ?? "", checkin: iso(tomorrow), checkout: iso(new Date(tomorrow.getTime() + 86400000)), adultos: 2, c03: 0, c410: 0, pp: 0, pm: 0, pg: 0, cafe: "com" });
+  const [form, setForm] = useState({ room: rooms[0]?.id ?? "", checkin: iso(tomorrow), checkout: iso(new Date(tomorrow.getTime() + 86400000)), adultos: 2, c03: 0, c410: 0, pp: 0, pm: 0, pg: 0, cafe: defaultBreakfast(config.settings) ? "com" : "sem" });
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => { setQuote(null); }, [config.settings]);
+  useEffect(() => { setForm(f => ({ ...f, cafe: config.settings["breakfast_default"] === "sem" ? "sem" : "com" })); }, [config.settings["breakfast_default"]]);
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => { setForm((f) => ({ ...f, [k]: v })); setQuote(null); setError(""); };
 
   async function simulate() {
     setBusy(true); setError(""); setQuote(null);
     try {
-      const res = await fetch("/api/cotacao", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acomodacao_id: form.room, checkin: form.checkin, checkout: form.checkout, adultos: form.adultos, criancas_0_3: form.c03, criancas_4_10: form.c410, pets_pequenos: form.pp, pets_medios: form.pm, pets_grandes: form.pg }) });
+      const res = await fetch("/api/cotacao", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acomodacao_id: form.room, checkin: form.checkin, checkout: form.checkout, adultos: form.adultos, criancas_0_3: form.c03, criancas_4_10: form.c410, pets_pequenos: form.pp, pets_medios: form.pm, pets_grandes: form.pg, cafe_da_manha: form.cafe === "com" }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) setError(data.erro ?? "Não foi possível calcular.");
       else setQuote(data as Quote);
@@ -132,9 +135,9 @@ export function QuoteSimulator({ rooms }: { rooms: Room[] }) {
             <NumberField id="q-pm" label="Pet médio" value={form.pm} onChange={(v) => set("pm", v)} />
             <NumberField id="q-pg" label="Pet grande" value={form.pg} onChange={(v) => set("pg", v)} />
           </div>
-          <RadioGroup value={form.cafe} onValueChange={(v) => setForm((f) => ({ ...f, cafe: v }))} className="flex gap-6">
+          <RadioGroup value={form.cafe} onValueChange={(v) => set("cafe", v)} className="flex flex-wrap gap-4">
             <div className="flex items-center gap-2"><RadioGroupItem id="q-com" value="com" /><Label htmlFor="q-com">Com café da manhã</Label></div>
-            <div className="flex items-center gap-2"><RadioGroupItem id="q-sem" value="sem" /><Label htmlFor="q-sem">Sem café</Label></div>
+            <div className="flex items-center gap-2"><RadioGroupItem id="q-sem" value="sem" /><Label htmlFor="q-sem">Sem café da manhã</Label></div>
           </RadioGroup>
           <Button onClick={simulate} disabled={busy || !form.room}>{busy ? "Calculando..." : "Calcular"}</Button>
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
@@ -145,8 +148,7 @@ export function QuoteSimulator({ rooms }: { rooms: Room[] }) {
                 <Badge variant={quote.disponivel ? "default" : "destructive"}>{quote.disponivel ? "Disponível" : quote.motivo ?? "Datas indisponíveis"}</Badge>
               </div>
               {quote.itens.map((i) => <div key={i.descricao} className="flex justify-between gap-3 text-sm"><span>{i.descricao}</span><span className="tabular-nums">{brl(i.valor)}</span></div>)}
-              <div className="flex justify-between border-t pt-2 text-sm"><span>Total com café</span><span className="tabular-nums">{brl(quote.total)}</span></div>
-              {semCafe && <div className="flex justify-between text-sm text-muted-foreground"><span>Desconto sem café</span><span className="tabular-nums">− {brl(quote.desconto_sem_cafe)}</span></div>}
+              <div className="flex justify-between border-t pt-2 text-sm"><span>{semCafe ? "Sem café da manhã" : "Com café da manhã"}</span></div>
               <div className="flex justify-between font-display text-lg font-semibold"><span>Total</span><span className="tabular-nums text-primary">{brl(semCafe ? quote.total_sem_cafe : quote.total)}</span></div>
             </div>
           )}

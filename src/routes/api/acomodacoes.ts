@@ -9,6 +9,6 @@ export const Route = createFileRoute('/api/acomodacoes')({ server: { handlers: {
     const photo = r.photo_paths.find(p => p.startsWith(`${PUBLIC_ACCOUNT}/`) && roomMediaPath.test(p.slice(PUBLIC_ACCOUNT.length + 1)));
     // Capacity is shared by adults and children; at least one adult is always required.
     // Every room can be booked; dates are checked against the calendar by /api/cotacao and /api/reservas.
-    return { id: r.id, nome: r.name, categoria: r.room_type, descricao: r.public_description, diaria: configuredBaseRate(Number(r.daily_rate), settings), capacidade_adultos: r.capacity, capacidade_criancas: Math.max(0, r.capacity - 1), imagem: photo ? mediaUrl(request, photo) : '', comodidades: r.amenities, reservavel: true };
+    return { id: r.id, nome: r.name, categoria: r.room_type, descricao: r.public_description, diaria: configuredBaseRate(Number(r.daily_rate), settings, true), diaria_com_cafe: configuredBaseRate(Number(r.daily_rate), settings, true), diaria_sem_cafe: configuredBaseRate(Number(r.daily_rate), settings, false), capacidade_adultos: r.capacity, capacidade_criancas: Math.max(0, r.capacity - 1), imagem: photo ? mediaUrl(request, photo) : '', comodidades: r.amenities, reservavel: true };
   }); }, 200, 'erro'),
 } } });

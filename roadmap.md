@@ -1,8 +1,12 @@
 # Roadmap
 
+- [x] Adicionar tarifas com/sem café e modalidade padrão, persistir em tarifas_config e integrar ao cálculo único.
+- [x] Testar modalidades no painel e nas APIs públicas: 66 testes, salvamento/releitura autenticados, totais 135/100 e modalidade padrão; tarifas originais 135/121,50 restauradas.
+
 - [x] Adicionar controle centralizado de tarifas em Hospedagem e aplicar descontos/reajustes em % ou R$ no cálculo compartilhado.
 - [x] Validar persistência e cálculo no painel e nas cotações públicas (sessão real; alterações temporárias restauradas; 53 testes).
-- [ ] Conectar o simulador do projeto do site público sem alterar layout — depende de acesso de edição ao outro projeto.
+- [x] Verificar conexão do código do site público: simulador já consulta /api/cotacao e seleciona os totais com/sem café; atualização por foco e a cada 60 segundos, sem assinatura Realtime pública.
+- [ ] Disponibilizar as novas tarifas no site publicado — aguarda publicação do painel; alterar a modalidade inicial do outro projeto requer edição no projeto Site publico.
 
 - [x] "Esqueci minha senha" na tela de login + página pública /reset-password
 - [x] Mensagem amigável para e-mail já cadastrado no signup

@@ -197,6 +197,13 @@
       "when": 1793134340369,
       "tag": "0027_guests_realtime",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794109839497,
+      "tag": "0028_central_tariff_snapshot",
+      "breakpoints": true
     }
   ]
 }

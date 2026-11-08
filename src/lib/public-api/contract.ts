@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calculateStay } from '@/lib/pricing';
+import { calculateStay, finalPrice } from '@/lib/pricing';
 
 export const allowedOrigins = new Set(['https://pousadavaledosol2024.com.br', 'https://www.pousadavaledosol2024.com.br', 'https://admin.pousadavaledosol2024.com.br']);
 export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => {
@@ -49,9 +49,10 @@ export function quoteStay(stay: z.infer<typeof staySchema>, snapshot: Snapshot, 
   if (!room || maintenanceToday(room, stay.check_in, today)) throw Error('Quarto indisponível.');
   if (stay.guests.adults + stay.guests.children > room.capacity) throw Error('Capacidade do quarto excedida.');
   if (dateBlocked(room, snapshot.blocks, stay.check_in, stay.check_out)) throw Error('Datas indisponíveis.');
-  return { room, price: calculateStay(Number(room.daily_rate), stay.check_in, stay.check_out, stay.guests, snapshot.settings) };
+  const price = calculateStay(Number(room.daily_rate), stay.check_in, stay.check_out, stay.guests, snapshot.settings);
+  return { room, price: { ...price, total: finalPrice(price.total, snapshot.settings).total } };
 }
 export function publicSettings(settings: Record<string, string>) {
-  const keys = ['name','slogan','description','email','phone','whatsapp','address','latitude','longitude','checkin_time','checkout_time','instagram','facebook','airbnb','booking','triplar','holidays','weekend_percent','holiday_percent','extra_adult_discount','child_rate','pet_small','pet_medium','pet_large','cancellation'];
+  const keys = ['name','slogan','description','email','phone','whatsapp','address','latitude','longitude','checkin_time','checkout_time','instagram','facebook','airbnb','booking','triplar','holidays','weekend_percent','holiday_percent','extra_adult_discount','child_rate','pet_small','pet_medium','pet_large','cancellation','base_rate','extra_adult_discount_type','desconto_promocional','desconto_promocional_tipo','maintenance_type','maintenance_value','desconto_pix'];
   return Object.fromEntries(keys.filter(k => typeof settings[k] === 'string').map(k => [k, settings[k]]));
 }

@@ -4,7 +4,9 @@
 
 ### Tarifas centralizadas
 
-O controle em Hospedagem salva na mesma linha de `site_settings` da conta, sem tabela paralela. `pricing.ts` é o único cálculo usado por check-in, `/api/cotacao` e `/api/public/pricing`. `base_rate` substitui a diária de todas as suítes; ausência mantém a diária do quarto. `maintenance_type` (`percentual`/`valor`) e `maintenance_value` reajustam a base por pessoa/noite antes das regras de crianças, pets e datas. `extra_adult_discount_type` permite % ou R$ por adulto adicional/noite; `desconto_promocional_tipo` permite % ou R$ uma vez por estadia. Descontos não tornam o total negativo; PIX continua aplicado por último.
+O controle em Hospedagem salva `base_rate_with_breakfast`, `base_rate_without_breakfast` e `breakfast_default` (`com`/`sem`) em `tarifas_config` por conta. Um gatilho espelha os valores em `site_settings`, na mesma transação, preservando o snapshot público e a revisão de tarifas. `pricing.ts` é o único cálculo usado por check-in, `/api/cotacao` e `/api/public/pricing` (não existe `simuladorEngine.ts` neste projeto). A modalidade seleciona a base antes dos reajustes, adultos adicionais, crianças, pets, datas e promoção; PIX é aplicado por último. Não se acumula o desconto legado sem café quando há base explícita sem café. Tarifas existentes foram preservadas; a base inicial sem café deriva do desconto antigo.
+
+`POST /api/cotacao` aceita `cafe_da_manha` booleano opcional; devolve sempre `total`/`total_pix` com café e `total_sem_cafe`/`total_sem_cafe_pix` sem café para manter compatibilidade com o site existente. `itens` corresponde à modalidade pedida; `total_selecionado` e `cafe_da_manha` explicitam a escolha. Sem escolha, usa a modalidade padrão. `POST /api/reservas` grava o total da modalidade, recalculado no servidor. `/api/public/pricing` aceita `breakfast` booleano opcional, e a escolha é incluída no token assinado. `/api/configuracoes` expõe as duas bases e `breakfast_default`; `/api/acomodacoes` expõe `diaria_com_cafe` e `diaria_sem_cafe`, mantendo `diaria` com café para consumidores antigos.
 
 No projeto separado do site público, preserve layout e navegação: remova o cálculo local e preencha os valores exibidos exclusivamente com `/api/cotacao` (`total`, `total_sem_cafe`, `total_pix`, `total_sem_cafe_pix`, `itens`). Consulte novamente ao mudar datas, hóspedes ou café e ao voltar à janela. Não copie o motor nem as configurações para outra base. Todas as respostas são `no-store`; o painel invalida cotações abertas após atualização das tarifas. Alterar este projeto não altera nem publica o simulador do outro projeto.
 
@@ -24,7 +26,7 @@ Base após publicar: `https://admin.pousadavaledosol2024.com.br/api`. JSON sem l
 
 Plano de migração do site público: `docs/site-publico-sincronizacao.md`.
 
-Desconto sem café: `percentual` sobre a estadia ou `valor` em R$ por diária, nunca acima do total.
+Desconto sem café legado: usado somente quando não existe base explícita sem café. Nas novas tarifas, os dois totais são calculados independentemente.
 CORS: origens do site e do painel; métodos GET, POST, OPTIONS; qualquer cabeçalho solicitado (sem credenciais).
 
 Limites: sem verificação anti-robô; envios e reservas abusivas podem ocupar armazenamento e datas. Comprovantes não usados permanecem armazenados.

@@ -12,7 +12,7 @@ export const Route = createFileRoute('/api/public/reservations')({ server: { han
     const { error } = await supabaseAdmin.rpc('create_public_pre_reservation', {
       _id: quote.id, _room: quote.stay.room_id, _from: quote.stay.check_in, _to: quote.stay.check_out,
       _guests: g.adults + g.children, _name: body.guest_name, _phone: body.guest_phone, _email: body.guest_email,
-      _notes: [body.notes, `${g.adults} adulto(s), ${g.children} criança(s); pets: ${g.petSmall} pequeno(s), ${g.petMedium} médio(s), ${g.petLarge} grande(s).`].filter(Boolean).join('\n'),
+      _notes: [body.notes, `${g.adults} adulto(s), ${g.children} criança(s); pets: ${g.petSmall} pequeno(s), ${g.petMedium} médio(s), ${g.petLarge} grande(s).`, `Café da manhã: ${quote.stay.breakfast === false ? 'não' : 'sim'}`].filter(Boolean).join('\n'),
       _total: quote.total, _revision: quote.revision,
     });
     if (error) {

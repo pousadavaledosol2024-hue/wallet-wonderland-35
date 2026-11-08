@@ -8,7 +8,7 @@ export const Route = createFileRoute('/api/public/pricing')({ server: { handlers
     let result;
     try { result = quoteStay(stay, data, today()); } catch (e) { throw new ApiError(409, e instanceof Error ? e.message : 'Datas indisponíveis.'); }
     const expires = Date.now() + 15 * 60 * 1000;
-    const quote_token = await signQuote({ id: crypto.randomUUID(), stay, total: result.price.total, revision: result.room.revision, expires });
+    const quote_token = await signQuote({ id: crypto.randomUUID(), stay: { ...stay, breakfast: result.price.breakfast }, total: result.price.total, revision: result.room.revision, expires });
     return { ...result.price, currency: 'BRL', quote_token, expires_at: new Date(expires).toISOString() };
   }),
 } } });

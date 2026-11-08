@@ -29,8 +29,8 @@ import { BedDouble, ImagePlus, LogIn, LogOut, Plus, Sparkles, Trash2, Users } fr
 import { toast } from "sonner";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { configOptions } from "@/lib/admin-config";
-import { calculateStay, configuredBaseRate, finalPrice, companyDiscount } from "@/lib/pricing";
+import { configOptions, useConfigRefresh } from "@/lib/admin-config";
+import { calculateStay, configuredBaseRate, defaultBreakfast, finalPrice, companyDiscount } from "@/lib/pricing";
 import { registerCheckIn } from "@/lib/check-in.functions";
 import { managementOptions, useManagementRealtime } from "@/lib/management";
 import { CrudActions } from "@/components/crud-actions";
@@ -76,6 +76,7 @@ const fmt = (s: string) => s.split("-").reverse().join("/");
 function HospedagemPage() {
   const { data } = useSuspenseQuery(managementOptions);
   const { data: config } = useSuspenseQuery(configOptions);
+  useConfigRefresh();
   const removeCatalog = useServerFn(deleteCatalogItem);
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const { rooms, reservations } = data;
@@ -168,7 +169,7 @@ function HospedagemPage() {
                           <p className="font-semibold">{room.name}</p>
                           <p className="text-xs text-muted-foreground">
                             {room.room_type} · <Users className="inline h-3 w-3" /> {room.capacity} ·{" "}
-                            {brl.format(configuredBaseRate(Number(room.daily_rate), config.settings))}/pessoa/noite
+                            {brl.format(configuredBaseRate(Number(room.daily_rate), config.settings, true))} com café · {brl.format(configuredBaseRate(Number(room.daily_rate), config.settings, false))} sem café / pessoa / noite
                           </p>
                         </div>
                         <Badge variant="outline" className="gap-1.5 bg-card">
@@ -407,6 +408,8 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
   const [f, setF] = useState({ guest_name: "", guest_document: "", guest_phone: "", guest_email: "", guests_count: "1", children: "0", petSmall: "0", petMedium: "0", petLarge: "0", check_out: iso(addDays(new Date(), 1)), paid: "", source: "Direto", notes: "" });
   const [saving, setSaving] = useState(false);
   const [companyId, setCompanyId] = useState("");
+  const [breakfast, setBreakfast] = useState(defaultBreakfast(config.settings));
+  useEffect(() => { if (room) setBreakfast(defaultBreakfast(config.settings)); }, [room, config.settings["breakfast_default"]]);
   const [companies, setCompanies] = useState<{ id: string; full_name: string; document: string | null; discount_percent: number }[]>([]);
   useEffect(() => { if (room) { setCompanyId(""); void supabase.from("guests").select("id, full_name, document, discount_percent").eq("person_type", "pj").eq("partner_status", "ativa").order("full_name").then(({ data }) => setCompanies(data ?? [])); } }, [room]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -420,7 +423,7 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
   let priceError = "";
   if (room) {
     try {
-      price = calculateStay(Number(room.daily_rate), today, f.check_out, guests, config.settings);
+      price = calculateStay(Number(room.daily_rate), today, f.check_out, guests, config.settings, breakfast);
       price = { ...price, total: companyDiscount(finalPrice(price.total, config.settings).total, Number(companies.find(c => c.id === companyId)?.discount_percent ?? 0)) };
       if (guests.adults + guests.children > room.capacity) priceError = "A quantidade de hóspedes excede a capacidade do quarto.";
     } catch (e) { priceError = e instanceof Error ? e.message : "Confira as tarifas."; }
@@ -432,7 +435,7 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
     if (!price || priceError) { toast.error(priceError || "Confira o período."); return; }
     setSaving(true);
     try {
-      const result = await checkIn({ data: { roomId: room.id, checkIn: today, checkOut: f.check_out, guestName: f.guest_name, guestDocument: f.guest_document, guestPhone: f.guest_phone, guestEmail: f.guest_email, guests, companyId: companyId || null, paid: parseMoney(f.paid), source: f.source, notes: f.notes } });
+      const result = await checkIn({ data: { roomId: room.id, checkIn: today, checkOut: f.check_out, guestName: f.guest_name, guestDocument: f.guest_document, guestPhone: f.guest_phone, guestEmail: f.guest_email, guests, breakfast, companyId: companyId || null, paid: parseMoney(f.paid), source: f.source, notes: f.notes } });
       toast.success(`Check-in de ${f.guest_name} em ${room.name}.`);
       if (!result.roomStatusUpdated) toast.warning("Check-in salvo; não foi possível atualizar a governança do quarto.");
       onClose(); onSaved();
@@ -515,6 +518,7 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
             <Label htmlFor="gnotes">Observações</Label>
             <Textarea id="gnotes" rows={2} value={f.notes} onChange={set("notes")} />
           </div>
+          <div className="grid gap-1.5"><Label>Café da manhã</Label><Select value={breakfast ? "com" : "sem"} onValueChange={v => setBreakfast(v === "com")}><SelectTrigger aria-label="Café da manhã no check-in"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="com">Com Café da Manhã</SelectItem><SelectItem value="sem">Sem Café da Manhã</SelectItem></SelectContent></Select></div>
           <div className="rounded-md bg-muted p-3 text-sm">
             {priceError ? <p role="alert" className="text-destructive">{priceError}</p> : price && <div className="space-y-2"><div className="flex justify-between gap-3"><span>{price.nights} noite(s)</span><strong>{brl.format(price.total)}</strong></div>{price.days.map((day) => <div key={day.date} className="flex justify-between gap-3 text-xs"><span>{fmt(day.date)}{day.surcharge > 0 ? ` (+${day.surcharge.toLocaleString('pt-BR')}%)` : ''}</span><span>{brl.format(day.total)}</span></div>)}<div className="space-y-1 border-t pt-2 text-xs">{([['Adultos', 'adults'], ['Crianças', 'children'], ['Pets', 'pets']] as const).map(([label, key]) => <div key={key} className="flex justify-between"><span>{label}</span><span>{brl.format(price.days.reduce((sum, day) => sum + day[key], 0))}</span></div>)}</div></div>}
           </div>

@@ -11,6 +11,7 @@ export const registerCheckIn = createServerFn({ method: "POST" })
     guestName: z.string().trim().min(1).max(200), guestDocument: z.string().trim().min(1).max(100),
     guestPhone: z.string().max(100), guestEmail: z.string().max(254),
     guests: z.object({ adults: count.min(1), children: count, petSmall: count, petMedium: count, petLarge: count }),
+    breakfast: z.boolean().optional(),
     companyId: z.string().uuid().nullable().optional(), paid: z.number().finite().min(0), source: z.string().max(100), notes: z.string().max(10000),
   }).parse(data))
   .handler(async ({ data, context }) => {
@@ -24,7 +25,7 @@ export const registerCheckIn = createServerFn({ method: "POST" })
     if (roomResult.error || !room || settingsResult.error) throw Error("Não foi possível carregar as tarifas do quarto.");
     if (room.status !== "disponivel") throw Error("O quarto não está disponível para check-in.");
     if (data.guests.adults + data.guests.children > room.capacity) throw Error("A quantidade de hóspedes excede a capacidade do quarto.");
-    const price = calculateStay(Number(room.daily_rate), data.checkIn, data.checkOut, data.guests, (settingsResult.data?.settings ?? {}) as Record<string, string>);
+    const price = calculateStay(Number(room.daily_rate), data.checkIn, data.checkOut, data.guests, (settingsResult.data?.settings ?? {}) as Record<string, string>, data.breakfast);
     // Host promotion first, then the partner company's discount (admins only can read companies).
     let total = finalPrice(price.total, (settingsResult.data?.settings ?? {}) as Record<string, string>).total;
     if (data.companyId) {
@@ -38,7 +39,7 @@ export const registerCheckIn = createServerFn({ method: "POST" })
       guest_phone: data.guestPhone || null, guest_email: data.guestEmail || null,
       guests_count: data.guests.adults + data.guests.children, check_in: data.checkIn, check_out: data.checkOut,
       total_amount: total, paid_amount: data.paid, status: "hospedado", company_id: data.companyId ?? null, source: data.source,
-      notes: [data.notes, composition].filter(Boolean).join("\n"),
+      notes: [data.notes, composition, `Café da manhã: ${price.breakfast ? "sim" : "não"}`].filter(Boolean).join("\n"),
     });
     if (error) throw Error("Não foi possível registrar o check-in. Confira a disponibilidade do período.");
     const { error: roomError } = await context.supabase.from("rooms").update({ status: "ocupado" }).eq("id", room.id);

@@ -30,7 +30,7 @@ import { toast } from "sonner";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { configOptions } from "@/lib/admin-config";
-import { calculateStay } from "@/lib/pricing";
+import { calculateStay, configuredBaseRate, finalPrice, companyDiscount } from "@/lib/pricing";
 import { registerCheckIn } from "@/lib/check-in.functions";
 import { managementOptions, useManagementRealtime } from "@/lib/management";
 import { CrudActions } from "@/components/crud-actions";
@@ -39,9 +39,10 @@ import { ReservationDetails } from "@/components/reservation-details";
 import { MonthlyOccupancy } from "@/components/monthly-occupancy";
 import { QuoteSimulator } from "@/components/quote-simulator";
 import { ManualBlockButton } from "@/components/manual-block-dialog";
+import { TariffControls } from "@/components/tariff-controls";
 
 export const Route = createFileRoute("/_authenticated/hospedagem")({
-  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(configOptions), context.queryClient.ensureQueryData(managementOptions)]); },
+  loader: async ({ context }) => { await Promise.all([context.queryClient.fetchQuery({ ...configOptions, staleTime: 0 }), context.queryClient.ensureQueryData(managementOptions)]); },
   head: () => ({
     meta: [
       { title: "Hospedagem — Pousada Vale do Sol" },
@@ -130,6 +131,7 @@ function HospedagemPage() {
         </div>
 
         <Badge variant="outline" className="gap-2"><span className={`h-2 w-2 rounded-full ${connection === "Ao vivo" ? "bg-success" : "bg-warning"}`} />{connection}</Badge>
+        <TariffControls settings={config.settings} fallback={Number(rooms[0]?.daily_rate ?? 145)} admin={config.role === "admin"} />
         <MonthlyOccupancy rooms={rooms} reservations={reservations} />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {(Object.keys(STATUS) as RoomStatus[]).map((s) => (
@@ -166,7 +168,7 @@ function HospedagemPage() {
                           <p className="font-semibold">{room.name}</p>
                           <p className="text-xs text-muted-foreground">
                             {room.room_type} · <Users className="inline h-3 w-3" /> {room.capacity} ·{" "}
-                            {brl.format(Number(room.daily_rate))}/noite
+                            {brl.format(configuredBaseRate(Number(room.daily_rate), config.settings))}/pessoa/noite
                           </p>
                         </div>
                         <Badge variant="outline" className="gap-1.5 bg-card">
@@ -419,6 +421,7 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
   if (room) {
     try {
       price = calculateStay(Number(room.daily_rate), today, f.check_out, guests, config.settings);
+      price = { ...price, total: companyDiscount(finalPrice(price.total, config.settings).total, Number(companies.find(c => c.id === companyId)?.discount_percent ?? 0)) };
       if (guests.adults + guests.children > room.capacity) priceError = "A quantidade de hóspedes excede a capacidade do quarto.";
     } catch (e) { priceError = e instanceof Error ? e.message : "Confira as tarifas."; }
   }

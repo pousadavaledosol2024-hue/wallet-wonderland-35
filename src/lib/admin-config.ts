@@ -2,6 +2,9 @@ import { z } from "zod";
 import { queryOptions } from "@tanstack/react-query";
 import { getAdminConfig } from "@/lib/admin-config.functions";
 import { decimalNumber, percentageKeys } from "@/lib/pricing";
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export const siteFields = [
   { title: "Identidade", fields: [["name", "Nome da pousada"], ["slogan", "Slogan"], ["description", "Descrição completa", "textarea"], ["logo_url", "URL da logomarca", "url"], ["cover_url", "URL da foto de capa", "url"]] },
@@ -12,6 +15,8 @@ export const siteFields = [
   { title: "Cupom / Recibo (PDV)", fields: [["cnpj", "CNPJ"], ["state_registration", "Inscrição estadual (IE)"], ["receipt_width", "Largura do papel da impressora", "select"], ["receipt_footer", "Mensagem ao cliente no rodapé do cupom", "textarea"]] },
 ] as const;
 export const selectOptions: Record<string, [string, string][]> = {
+  extra_adult_discount_type: [["percentual", "%"], ["valor", "R$ por adulto adicional / diária"]],
+  desconto_promocional_tipo: [["percentual", "%"], ["valor", "R$ por estadia"]],
   desconto_sem_cafe_tipo: [["percentual", "% — percentual da estadia"], ["valor", "R$ — valor por diária"]],
   receipt_width: [["80", "80 mm"], ["58", "58 mm"]],
 };
@@ -47,7 +52,8 @@ export const settingsSchema = z.record(z.string().max(12000)).superRefine((value
     if (!allowedKeys.has(key)) ctx.addIssue({ code: "custom", message: "Campo inválido" });
     if (!value) continue;
     if (["logo_url", "cover_url", "instagram", "facebook", "airbnb", "booking", "triplar", "whatsapp_webhook"].includes(key)) { try { const url = new URL(value); if (url.protocol !== "https:" || url.username || url.password) throw Error(); } catch { ctx.addIssue({ code: "custom", message: "Use um endereço HTTPS válido." }); } }
-    if (percentageKeys.has(key) || ["latitude", "longitude"].includes(key)) { const n = decimalNumber(value); if (!Number.isFinite(n) || (key === "latitude" ? Math.abs(n) > 90 : key === "longitude" ? Math.abs(n) > 180 : n < 0 || n > 100)) ctx.addIssue({ code: "custom", path: [key], message: "Valor numérico fora do limite." }); }
+    if (percentageKeys.has(key) || ["latitude", "longitude"].includes(key)) { const n = decimalNumber(value); const fixed = (key === "extra_adult_discount" && values["extra_adult_discount_type"] === "valor") || (key === "desconto_promocional" && values["desconto_promocional_tipo"] === "valor"); if (!Number.isFinite(n) || (key === "latitude" ? Math.abs(n) > 90 : key === "longitude" ? Math.abs(n) > 180 : n < 0 || n > (fixed ? 100000 : 100))) ctx.addIssue({ code: "custom", path: [key], message: "Valor numérico fora do limite." }); }
+    if (["extra_adult_discount_type", "desconto_promocional_tipo"].includes(key) && !["percentual", "valor"].includes(value)) ctx.addIssue({ code: "custom", message: "Escolha % ou R$." });
     if (key === "desconto_sem_cafe_tipo" && !["percentual", "valor"].includes(value)) ctx.addIssue({ code: "custom", message: "Escolha % ou R$ para o desconto sem café." });
     if (key === "receipt_width" && !["80", "58"].includes(value)) ctx.addIssue({ code: "custom", message: "Escolha papel de 80 mm ou 58 mm." });
     if (key === "cnpj" && !/^\d{14}$/.test(value.replace(/[.\-/\s]/g, ""))) ctx.addIssue({ code: "custom", message: "CNPJ deve ter 14 números." });
@@ -59,7 +65,16 @@ export const settingsSchema = z.record(z.string().max(12000)).superRefine((value
     if (key === "holidays" && value.split("\n").some((d) => d.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(d.trim()))) ctx.addIssue({ code: "custom", message: "Informe feriados no formato AAAA-MM-DD." });
   }
 }).transform((values) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, decimalKeys.has(key) && value.trim() ? String(decimalNumber(value)) : value])));
-export const configOptions = queryOptions({ queryKey: ["admin-config"], queryFn: () => getAdminConfig(), staleTime: 15000 });
+export const configOptions = queryOptions({ queryKey: ["admin-config"], queryFn: () => getAdminConfig(), staleTime: 0, refetchInterval: 15000 });
+export function useConfigRefresh() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const refresh = () => { void qc.invalidateQueries({ queryKey: configOptions.queryKey }); };
+    const channel = supabase.channel(`tariffs-${crypto.randomUUID()}`).on("postgres_changes", { event: "UPDATE", schema: "public", table: "site_settings" }, refresh).subscribe();
+    window.addEventListener("focus", refresh);
+    return () => { window.removeEventListener("focus", refresh); void supabase.removeChannel(channel); };
+  }, [qc]);
+}
 export const tags = ["nome", "quarto", "checkin", "checkout", "valor", "chave_pix", "pix_copia_cola", "checkin_time", "checkout_time", "endereco", "whatsapp"];
 export const defaultTemplates = [
   { title: "Confirmação com PIX", message: "Olá, {nome}! Sua reserva no {quarto}, de {checkin} a {checkout}, está confirmada. Valor: {valor}. Chave PIX: {chave_pix}. Até breve!" },

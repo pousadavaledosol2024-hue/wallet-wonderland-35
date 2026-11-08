@@ -2,6 +2,12 @@
 
 ## API compatível com o site (`/api`)
 
+### Tarifas centralizadas
+
+O controle em Hospedagem salva na mesma linha de `site_settings` da conta, sem tabela paralela. `pricing.ts` é o único cálculo usado por check-in, `/api/cotacao` e `/api/public/pricing`. `base_rate` substitui a diária de todas as suítes; ausência mantém a diária do quarto. `maintenance_type` (`percentual`/`valor`) e `maintenance_value` reajustam a base por pessoa/noite antes das regras de crianças, pets e datas. `extra_adult_discount_type` permite % ou R$ por adulto adicional/noite; `desconto_promocional_tipo` permite % ou R$ uma vez por estadia. Descontos não tornam o total negativo; PIX continua aplicado por último.
+
+No projeto separado do site público, preserve layout e navegação: remova o cálculo local e preencha os valores exibidos exclusivamente com `/api/cotacao` (`total`, `total_sem_cafe`, `total_pix`, `total_sem_cafe_pix`, `itens`). Consulte novamente ao mudar datas, hóspedes ou café e ao voltar à janela. Não copie o motor nem as configurações para outra base. Todas as respostas são `no-store`; o painel invalida cotações abertas após atualização das tarifas. Alterar este projeto não altera nem publica o simulador do outro projeto.
+
 Base após publicar: `https://admin.pousadavaledosol2024.com.br/api`. JSON sem login; CORS para o domínio público, `www` e o novo admin (`GET, POST, OPTIONS`). Erros: `{ "erro": "..." }`.
 
 - `GET /configuracoes` — nome, slogan, descricao, whatsapp, telefone, email, endereco, latitude, longitude, imagem_capa, chave_pix, horario_checkin, horario_checkout, desconto_sem_cafe_tipo (`percentual`|`valor`), desconto_sem_cafe_valor. A chave PIX é publicada de propósito; webhook e demais ajustes não.

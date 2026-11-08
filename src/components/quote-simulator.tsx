@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { configOptions, useConfigRefresh } from "@/lib/admin-config";
 import { Calculator, Copy, Mail, MessageCircle, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -80,11 +82,14 @@ function NumberField({ id, label, value, min = 0, onChange }: { id: string; labe
 
 /** Quick price simulation through POST /api/cotacao; never creates a reservation. */
 export function QuoteSimulator({ rooms }: { rooms: Room[] }) {
+  const { data: config } = useSuspenseQuery(configOptions);
+  useConfigRefresh();
   const tomorrow = new Date(Date.now() + 86400000);
   const [form, setForm] = useState({ room: rooms[0]?.id ?? "", checkin: iso(tomorrow), checkout: iso(new Date(tomorrow.getTime() + 86400000)), adultos: 2, c03: 0, c410: 0, pp: 0, pm: 0, pg: 0, cafe: "com" });
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => { setQuote(null); }, [config.settings]);
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => { setForm((f) => ({ ...f, [k]: v })); setQuote(null); setError(""); };
 
   async function simulate() {

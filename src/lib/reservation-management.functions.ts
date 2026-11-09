@@ -5,9 +5,18 @@ import { z } from "zod";
 export const manageReservation = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(input => z.discriminatedUnion("action", [
   z.object({ action: z.literal("edit"), id: z.string().uuid(), name: z.string().trim().min(1).max(120), phone: z.string().trim().max(30), email: z.union([z.string().email(), z.literal("")]), document: z.string().trim().max(60), notes: z.string().max(5000) }),
   z.object({ action: z.literal("cancel"), id: z.string().uuid() }),
+  z.object({ action: z.literal("checkin"), id: z.string().uuid() }),
+  z.object({ action: z.literal("payment"), id: z.string().uuid(), kind: z.enum(["integral", "sinal"]), amount: z.number().finite().min(0), method: z.enum(["Dinheiro", "Pix", "Cartão de crédito", "Cartão de débito", "Transferência"]) }),
 ]).parse(input)).handler(async ({ context, data }) => {
   const { data: account } = await context.supabase.rpc("account_owner");
   if (!account) throw Error("Sem permissão.");
+  if (data.action === "checkin" || data.action === "payment") {
+    const result = data.action === "checkin"
+      ? await context.supabase.rpc("check_in_reservation", { _reservation: data.id })
+      : await context.supabase.rpc("confirm_reservation_payment", { _reservation: data.id, _kind: data.kind, _amount: data.amount, _method: data.method });
+    if (result.error) throw Error(result.error.message);
+    return { ok: true };
+  }
   const { data: reservation, error } = await context.supabase.from("reservations").select("*").eq("id", data.id).eq("user_id", account).single();
   if (error || !reservation || reservation.import_feed_id || !["pre_reserva", "confirmada", "hospedado"].includes(reservation.status)) throw Error("Esta reserva é histórica ou importada e não pode ser alterada aqui.");
   if (data.action === "cancel") {

@@ -32,7 +32,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { configOptions, useConfigRefresh } from "@/lib/admin-config";
 import { calculateStay, configuredBaseRate, defaultBreakfast, finalPrice, companyDiscount } from "@/lib/pricing";
 import { registerCheckIn } from "@/lib/check-in.functions";
-import { managementOptions, useManagementRealtime } from "@/lib/management";
+import { managementOptions, useManagementRealtime, todayISO } from "@/lib/management";
 import { CrudActions } from "@/components/crud-actions";
 import { deleteCatalogItem } from "@/lib/catalog.functions";
 import { ReservationDetails } from "@/components/reservation-details";
@@ -40,6 +40,7 @@ import { MonthlyOccupancy } from "@/components/monthly-occupancy";
 import { QuoteSimulator } from "@/components/quote-simulator";
 import { ManualBlockButton } from "@/components/manual-block-dialog";
 import { TariffControls } from "@/components/tariff-controls";
+import { paymentStatus } from "@/lib/reservation-flow";
 
 export const Route = createFileRoute("/_authenticated/hospedagem")({
   loader: async ({ context }) => { await Promise.all([context.queryClient.fetchQuery({ ...configOptions, staleTime: 0 }), context.queryClient.ensureQueryData(managementOptions)]); },
@@ -80,6 +81,7 @@ function HospedagemPage() {
   const removeCatalog = useServerFn(deleteCatalogItem);
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const { rooms, reservations } = data;
+  const arrivals = reservations.filter(r => !r.import_feed_id && ["pre_reserva", "confirmada"].includes(r.status) && r.check_out > todayISO());
   const qc = useQueryClient();
   const connection = useManagementRealtime();
   const loading = false;
@@ -134,6 +136,15 @@ function HospedagemPage() {
         <Badge variant="outline" className="gap-2"><span className={`h-2 w-2 rounded-full ${connection === "Ao vivo" ? "bg-success" : "bg-warning"}`} />{connection}</Badge>
         <TariffControls settings={config.settings} fallback={Number(rooms[0]?.daily_rate ?? 145)} admin={config.role === "admin"} />
         <MonthlyOccupancy rooms={rooms} reservations={reservations} />
+        <section className="space-y-3">
+          <h3 className="text-xl font-semibold">Pré-reservas e chegadas</h3>
+          {arrivals.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma chegada pendente.</p> : <div className="divide-y rounded-lg border bg-card">
+            {arrivals.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <div className="min-w-0 space-y-1"><p className="break-words font-semibold">{r.guest_name}</p><p className="text-sm text-muted-foreground">{rooms.find(room => room.id === r.room_id)?.name} · {fmt(r.check_in)} → {fmt(r.check_out)}</p><div className="flex flex-wrap gap-2"><Badge variant="secondary">{r.status === "pre_reserva" ? "Pré-reserva" : "Confirmada"}</Badge><Badge variant="outline">{paymentStatus(Number(r.total_amount), Number(r.paid_amount))}</Badge><Badge variant="outline">{r.source || "Direto"}</Badge></div></div>
+              <Button size="sm" variant="outline" onClick={() => setSelectedReservation(r)}>Gerenciar reserva</Button>
+            </div>)}
+          </div>}
+        </section>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {(Object.keys(STATUS) as RoomStatus[]).map((s) => (
             <Card key={s} className="bg-card">

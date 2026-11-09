@@ -1215,8 +1215,21 @@ export type Database = {
         Returns: number
       }
       cash_method: { Args: { _method: string }; Returns: string }
+      check_in_reservation: {
+        Args: { _reservation: string }
+        Returns: undefined
+      }
       close_cash: {
         Args: { _counts: Json; _notes: string; _register: string }
+        Returns: Json
+      }
+      confirm_reservation_payment: {
+        Args: {
+          _amount: number
+          _kind: string
+          _method: string
+          _reservation: string
+        }
         Returns: Json
       }
       create_public_pre_reservation: {

@@ -218,6 +218,13 @@
       "when": 1794133340310,
       "tag": "0030_breakfast_tariff_modes",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794182506675,
+      "tag": "0031_pre_reservation_payment_checkin",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Habilitar pagamento e check-in de pré-reservas do site em Hospedagem, preservando a reserva original.
+- [ ] Validar atualização atômica do quarto, bloqueios e calendário com sessão autenticada e testes.
+
 - [x] Adicionar tarifas com/sem café e modalidade padrão, persistir em tarifas_config e integrar ao cálculo único.
 - [x] Testar modalidades no painel e nas APIs públicas: 66 testes, salvamento/releitura autenticados, totais 135/100 e modalidade padrão; tarifas originais 135/121,50 restauradas.
 

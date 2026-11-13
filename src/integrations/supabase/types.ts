@@ -892,6 +892,7 @@ export type Database = {
           source: string | null
           status: string
           total_amount: number
+          travel_purpose: string | null
           updated_at: string
           user_id: string
         }
@@ -921,6 +922,7 @@ export type Database = {
           source?: string | null
           status?: string
           total_amount?: number
+          travel_purpose?: string | null
           updated_at?: string
           user_id: string
         }
@@ -950,6 +952,7 @@ export type Database = {
           source?: string | null
           status?: string
           total_amount?: number
+          travel_purpose?: string | null
           updated_at?: string
           user_id?: string
         }

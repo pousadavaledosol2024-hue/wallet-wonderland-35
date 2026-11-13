@@ -1,1 +1,2 @@
 - FNRH submission runs server-side at check-in/manual resend; layout lives only in the tested fnrh adapter and never blocks check-in.
+- Walk-in (Balcão) reservations insert into reservations as confirmada, then reuse the payment and check-in RPCs; FNRH is sent only when linked occupant records are complete.

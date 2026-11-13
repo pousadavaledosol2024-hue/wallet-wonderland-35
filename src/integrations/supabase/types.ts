@@ -465,6 +465,59 @@ export type Database = {
           },
         ]
       }
+      ical_conflicts: {
+        Row: {
+          check_in: string
+          check_out: string
+          created_at: string
+          external_uid: string
+          feed_id: string
+          id: string
+          panel_reservation_ids: string[]
+          resolution: string | null
+          room_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          check_in: string
+          check_out: string
+          created_at?: string
+          external_uid: string
+          feed_id: string
+          id?: string
+          panel_reservation_ids?: string[]
+          resolution?: string | null
+          room_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          check_in?: string
+          check_out?: string
+          created_at?: string
+          external_uid?: string
+          feed_id?: string
+          id?: string
+          panel_reservation_ids?: string[]
+          resolution?: string | null
+          room_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ical_conflicts_feed_id_fkey"
+            columns: ["feed_id"]
+            isOneToOne: false
+            referencedRelation: "ical_feeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ical_feeds: {
         Row: {
           active: boolean
@@ -1410,6 +1463,10 @@ export type Database = {
       }
       public_site_snapshot: {
         Args: { _from: string; _to: string }
+        Returns: Json
+      }
+      resolve_ical_conflict: {
+        Args: { _action: string; _id: string }
         Returns: Json
       }
       save_breakfast_tariffs: { Args: { _settings: Json }; Returns: undefined }

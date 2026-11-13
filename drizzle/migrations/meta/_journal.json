@@ -260,6 +260,13 @@
       "when": 1794580841161,
       "tag": "0036_reservation_breakfast_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794611350131,
+      "tag": "0037_ical_future_conflicts",
+      "breakpoints": true
     }
   ]
 }

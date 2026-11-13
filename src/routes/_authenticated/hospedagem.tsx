@@ -142,7 +142,7 @@ function HospedagemPage() {
           <h3 className="text-xl font-semibold">Pré-reservas e chegadas</h3>
           {arrivals.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma chegada pendente.</p> : <div className="divide-y rounded-lg border bg-card">
             {arrivals.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="min-w-0 space-y-1"><p className="break-words font-semibold">{r.guest_name}</p><p className="text-sm text-muted-foreground">{rooms.find(room => room.id === r.room_id)?.name} · {fmt(r.check_in)} → {fmt(r.check_out)}</p><div className="flex flex-wrap gap-2"><Badge variant="secondary">{r.status === "pre_reserva" ? "Pré-reserva" : "Confirmada"}</Badge><Badge variant="outline">{paymentStatus(Number(r.total_amount), Number(r.paid_amount))}</Badge><Badge variant="outline">{r.source || "Direto"}</Badge></div></div>
+              <div className="min-w-0 space-y-1"><p className="break-words font-semibold">{r.guest_name}</p><p className="text-sm text-muted-foreground">{rooms.find(room => room.id === r.room_id)?.name} · {fmt(r.check_in)} → {fmt(r.check_out)}</p><div className="flex flex-wrap gap-2"><Badge variant="secondary">{r.status === "pre_reserva" ? "Pré-reserva" : "Confirmada"}</Badge><Badge variant="outline">{paymentStatus(Number(r.total_amount), Number(r.paid_amount))}</Badge><Badge variant="outline">{r.source || "Direto"}</Badge><Badge variant={r.breakfast ? "secondary" : "outline"}>{r.breakfast ? "Com Café" : "Sem Café"}</Badge></div></div>
               <Button size="sm" variant="outline" onClick={() => setSelectedReservation(r)}>Gerenciar reserva</Button>
             </div>)}
           </div>}

@@ -60,6 +60,7 @@ export const savePrecheckin = createServerFn({ method: "POST" })
         if (error || !g) throw Error(`Não foi possível salvar ${p.full_name}.`);
         guestId = g.id;
       }
+      if (p.is_primary) { await sb.from("reservations").update({ guest_id: guestId }).eq("id", r.id); linked.add(guestId); continue; }
       if (!linked.has(guestId)) {
         await sb.from("reservation_guests").insert({ user_id: r.user_id, reservation_id: r.id, guest_id: guestId, is_primary: false });
         linked.add(guestId);

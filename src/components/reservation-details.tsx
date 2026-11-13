@@ -21,6 +21,8 @@ import { ageGroup, guestAge, reservationGuestsOptions } from "@/lib/reservation-
 import type { Guest } from "@/lib/guests";
 import { fnrhLabel, type FnrhStatus } from "@/lib/fnrh";
 import { resendFnrh } from "@/lib/fnrh.functions";
+import { precheckinPath, precheckinWhatsApp } from "@/lib/precheckin";
+import { Copy, MessageCircle } from "lucide-react";
 
 export function ReservationDetails({ reservation, roomName, onClose }: { reservation: Reservation | null; roomName?: string | undefined; onClose: () => void }) {
   const { data: config } = useSuspenseQuery(configOptions);
@@ -55,6 +57,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
         </dl>
         {reservation.notes && <p className="whitespace-pre-wrap break-words border-t pt-4 text-sm">{reservation.notes}</p>}
         <ReservationGuests reservationId={reservation.id} />
+        <PrecheckinLink reservation={reservation} />
         <FnrhStatusPanel reservation={reservation} />
         {reservation.payment_proof_path && <Button type="button" variant="outline" size="sm" disabled={config.role !== "admin"} onClick={async () => { const { data, error } = await supabase.storage.from("booking-receipts").createSignedUrl(reservation.payment_proof_path ?? "", 60); if (error || !data) return void toast.error("Sem acesso ao comprovante."); window.open(data.signedUrl, "_blank", "noopener,noreferrer"); }}><FileText className="h-4 w-4" />Ver comprovante enviado</Button>}
         {["pre_reserva", "confirmada"].includes(reservation.status) && <section className="space-y-3 border-t pt-4">
@@ -155,5 +158,18 @@ function FnrhStatusPanel({ reservation }: { reservation: Reservation }) {
     </div>
     {r.fnrh_protocol && <p className="text-sm">Protocolo: <span className="font-medium">{r.fnrh_protocol}</span></p>}
     {r.fnrh_error && status !== "enviado" && <p className="text-sm text-destructive break-words">{r.fnrh_error}</p>}
+  </section>;
+}
+
+function PrecheckinLink({ reservation }: { reservation: Reservation }) {
+  const r = reservation as Reservation & { precheckin_token?: string | null; precheckin_completed_at?: string | null };
+  if (!r.precheckin_token || !["pre_reserva", "confirmada", "hospedado"].includes(r.status)) return null;
+  const url = `${window.location.origin}${precheckinPath(r.precheckin_token)}`;
+  return <section className="space-y-2 border-t pt-4">
+    <p className="text-sm font-medium">Pré-check-in do hóspede {r.precheckin_completed_at && <Badge variant="secondary" className="ml-1">Fichas enviadas em {new Date(r.precheckin_completed_at).toLocaleDateString("pt-BR")}</Badge>}</p>
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(url); toast.success("Link copiado."); } catch { toast.error("Não foi possível copiar."); } }}><Copy className="h-4 w-4" />Copiar Link de Pré-Check-in</Button>
+      <Button size="sm" variant="outline" disabled={!r.guest_phone} onClick={() => window.open(precheckinWhatsApp(r.guest_phone, url, r.guest_name), "_blank", "noopener,noreferrer")}><MessageCircle className="h-4 w-4" />Enviar no WhatsApp</Button>
+    </div>
   </section>;
 }

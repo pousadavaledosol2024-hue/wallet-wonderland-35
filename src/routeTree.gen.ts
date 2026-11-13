@@ -41,6 +41,7 @@ import { Route as ApiGaleriaRouteImport } from './routes/api/galeria'
 import { Route as ApiReservasRouteImport } from './routes/api/reservas'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as CadastroEmpresaTokenRouteImport } from './routes/cadastro-empresa_.$token'
+import { Route as PreCheckinTokenRouteImport } from './routes/pre-checkin.$token'
 import { Route as ApiEmpresaTokenRouteImport } from './routes/api/empresa.$token'
 import { Route as ApiIcalIdRouteImport } from './routes/api/ical/$id'
 import { Route as ApiMidiaSplatRouteImport } from './routes/api/midia/$'
@@ -213,6 +214,11 @@ const CadastroEmpresaTokenRoute = CadastroEmpresaTokenRouteImport.update({
   path: '/cadastro-empresa/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PreCheckinTokenRoute = PreCheckinTokenRouteImport.update({
+  id: '/pre-checkin/$token',
+  path: '/pre-checkin/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiEmpresaTokenRoute = ApiEmpresaTokenRouteImport.update({
   id: '/api/empresa/$token',
   path: '/api/empresa/$token',
@@ -296,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/cadastro-empresa/$token': typeof CadastroEmpresaTokenRoute
+  '/pre-checkin/$token': typeof PreCheckinTokenRoute
   '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
@@ -339,6 +346,7 @@ export interface FileRoutesByTo {
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/cadastro-empresa/$token': typeof CadastroEmpresaTokenRoute
+  '/pre-checkin/$token': typeof PreCheckinTokenRoute
   '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
@@ -384,6 +392,7 @@ export interface FileRoutesById {
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/cadastro-empresa_/$token': typeof CadastroEmpresaTokenRoute
+  '/pre-checkin/$token': typeof PreCheckinTokenRoute
   '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
   '/api/midia/$': typeof ApiMidiaSplatRoute
@@ -429,6 +438,7 @@ export interface FileRouteTypes {
     | '/api/reservas'
     | '/api/uploads'
     | '/cadastro-empresa/$token'
+    | '/pre-checkin/$token'
     | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
@@ -472,6 +482,7 @@ export interface FileRouteTypes {
     | '/api/reservas'
     | '/api/uploads'
     | '/cadastro-empresa/$token'
+    | '/pre-checkin/$token'
     | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
@@ -516,6 +527,7 @@ export interface FileRouteTypes {
     | '/api/reservas'
     | '/api/uploads'
     | '/cadastro-empresa_/$token'
+    | '/pre-checkin/$token'
     | '/api/empresa/$token'
     | '/api/ical/$id'
     | '/api/midia/$'
@@ -544,6 +556,7 @@ export interface RootRouteChildren {
   ApiReservasRoute: typeof ApiReservasRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
   CadastroEmpresaTokenRoute: typeof CadastroEmpresaTokenRoute
+  PreCheckinTokenRoute: typeof PreCheckinTokenRoute
   ApiEmpresaTokenRoute: typeof ApiEmpresaTokenRoute
   ApiIcalIdRoute: typeof ApiIcalIdRoute
   ApiMidiaSplatRoute: typeof ApiMidiaSplatRoute
@@ -782,6 +795,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CadastroEmpresaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pre-checkin/$token': {
+      id: '/pre-checkin/$token'
+      path: '/pre-checkin/$token'
+      fullPath: '/pre-checkin/$token'
+      preLoaderRoute: typeof PreCheckinTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/empresa/$token': {
       id: '/api/empresa/$token'
       path: '/api/empresa/$token'
@@ -914,6 +934,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiReservasRoute: ApiReservasRoute,
   ApiUploadsRoute: ApiUploadsRoute,
   CadastroEmpresaTokenRoute: CadastroEmpresaTokenRoute,
+  PreCheckinTokenRoute: PreCheckinTokenRoute,
   ApiEmpresaTokenRoute: ApiEmpresaTokenRoute,
   ApiIcalIdRoute: ApiIcalIdRoute,
   ApiMidiaSplatRoute: ApiMidiaSplatRoute,

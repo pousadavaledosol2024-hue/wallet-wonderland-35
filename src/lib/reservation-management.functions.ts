@@ -28,6 +28,9 @@ export const manageReservation = createServerFn({ method: "POST" }).middleware([
     if (!admin || reservation.status === "hospedado" || Number(reservation.paid_amount) > 0 || count || orderError) throw Error("Reservas com estadia iniciada, pagamentos ou comandas não podem ser canceladas por este controle.");
     const { data: row, error: cancelError } = await context.supabase.from("reservations").update({ status: "cancelada" }).eq("id", data.id).eq("user_id", account).in("status", ["pre_reserva", "confirmada"]).eq("paid_amount", 0).select("id").single();
     if (cancelError || !row) throw Error("Não foi possível cancelar a reserva.");
+  } else if (data.action === "breakfast") {
+    const { data: row, error: breakfastError } = await context.supabase.from("reservations").update({ breakfast: data.breakfast }).eq("id", data.id).eq("user_id", account).in("status", ["pre_reserva", "confirmada", "hospedado"]).select("id").single();
+    if (breakfastError || !row) throw Error("Não foi possível atualizar a opção de café da manhã.");
   } else {
     const { data: row, error: updateError } = await context.supabase.from("reservations").update({ guest_name: data.name, guest_phone: data.phone || null, guest_email: data.email || null, guest_document: data.document || null, notes: data.notes || null }).eq("id", data.id).eq("user_id", account).in("status", ["pre_reserva", "confirmada", "hospedado"]).select("id").single();
     if (updateError || !row) throw Error("Não foi possível atualizar a ficha do hóspede.");

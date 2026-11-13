@@ -32,7 +32,7 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
   const qc = useQueryClient();
   const save = useServerFn(createCounterReservation);
   const today = todayISO();
-  const [f, setF] = useState({ checkIn: today, checkOut: "", roomId: "", adults: 1, children: 0, total: "", paid: "0", method: "Pix" as (typeof PAYMENT_METHODS)[number], status: "confirmada" as "confirmada" | "hospedado", notes: "", travelPurpose: "" });
+  const [f, setF] = useState({ checkIn: today, checkOut: "", roomId: "", adults: 1, children: 0, total: "", paid: "0", method: "Pix" as (typeof PAYMENT_METHODS)[number], status: "confirmada" as "confirmada" | "hospedado", notes: "", travelPurpose: "", breakfast: true });
   const [holder, setHolder] = useState(emptyHolder);
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [later, setLater] = useState(true);

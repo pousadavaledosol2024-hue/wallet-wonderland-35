@@ -44,7 +44,7 @@ export const createCounterReservation = createServerFn({ method: "POST" }).middl
       user_id: account, room_id: room.id, guest_name: data.holder.full_name, guest_document: data.holder.document,
       guest_phone: data.holder.phone || null, guest_email: data.holder.email || null, guests_count: data.adults + data.children,
       check_in: data.checkIn, check_out: data.checkOut, total_amount: data.total, paid_amount: 0, status: "confirmada",
-      source: COUNTER_SOURCE, travel_purpose: data.travelPurpose || null, notes: [data.notes, composition].filter(Boolean).join("\n"),
+      source: COUNTER_SOURCE, travel_purpose: data.travelPurpose || null, breakfast: data.breakfast, notes: [data.notes, composition].filter(Boolean).join("\n"),
     }).select("id, guest_id").single();
     if (error || !created) throw Error(error?.code === "23P01" ? "Este quarto já está reservado ou bloqueado nas datas selecionadas." : "Não foi possível registrar a reserva.");
 

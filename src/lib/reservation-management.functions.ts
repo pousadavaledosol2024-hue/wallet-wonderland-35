@@ -7,6 +7,7 @@ export const manageReservation = createServerFn({ method: "POST" }).middleware([
   z.object({ action: z.literal("edit"), id: z.string().uuid(), name: z.string().trim().min(1).max(120), phone: z.string().trim().max(30), email: z.union([z.string().email(), z.literal("")]), document: z.string().trim().max(60), notes: z.string().max(5000) }),
   z.object({ action: z.literal("cancel"), id: z.string().uuid() }),
   z.object({ action: z.literal("checkin"), id: z.string().uuid() }),
+  z.object({ action: z.literal("breakfast"), id: z.string().uuid(), breakfast: z.boolean() }),
   z.object({ action: z.literal("payment"), id: z.string().uuid(), kind: z.enum(["integral", "sinal"]), amount: z.number().finite().min(0), method: z.enum(["Dinheiro", "Pix", "Cartão de crédito", "Cartão de débito", "Transferência"]) }),
 ]).parse(input)).handler(async ({ context, data }) => {
   const { data: account } = await context.supabase.rpc("account_owner");

@@ -44,8 +44,8 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
   const room = free.find(r => r.id === f.roomId);
   const suggested = useMemo(() => {
     if (!room || dateProblem) return null;
-    try { const p = calculateStay(Number(room.daily_rate), f.checkIn, f.checkOut, { adults: f.adults, children: f.children, petSmall: 0, petMedium: 0, petLarge: 0 }, settings); return finalPrice(p.total, settings, p.breakfast).total; } catch { return null; }
-  }, [room, f.checkIn, f.checkOut, f.adults, f.children, settings, dateProblem]);
+    try { const p = calculateStay(Number(room.daily_rate), f.checkIn, f.checkOut, { adults: f.adults, children: f.children, petSmall: 0, petMedium: 0, petLarge: 0 }, settings, f.breakfast); return finalPrice(p.total, settings, p.breakfast).total; } catch { return null; }
+  }, [room, f.checkIn, f.checkOut, f.adults, f.children, f.breakfast, settings, dateProblem]);
   const total = f.total === "" ? suggested ?? 0 : Number(f.total.replace(",", "."));
   const paid = Number(f.paid.replace(",", ".") || 0);
 
@@ -92,6 +92,9 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
           <div className="space-y-1"><Label>Forma de pagamento</Label>
             <Select value={f.method} onValueChange={v => set({ method: v as typeof f.method })}><SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{PAYMENT_METHODS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-1"><Label>Café da manhã</Label>
+            <Select value={f.breakfast ? "com" : "sem"} onValueChange={v => set({ breakfast: v === "com" })}><SelectTrigger aria-label="Café da manhã"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="com">Com Café da Manhã</SelectItem><SelectItem value="sem">Sem Café da Manhã</SelectItem></SelectContent></Select></div>
           <div className="space-y-1"><Label>Motivo da viagem</Label>
             <Select value={f.travelPurpose} onValueChange={v => set({ travelPurpose: v })}><SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
               <SelectContent>{TRAVEL_PURPOSES.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>

@@ -888,6 +888,8 @@ export type Database = {
           notes: string | null
           paid_amount: number
           payment_proof_path: string | null
+          precheckin_completed_at: string | null
+          precheckin_token: string | null
           room_id: string
           source: string | null
           status: string
@@ -918,6 +920,8 @@ export type Database = {
           notes?: string | null
           paid_amount?: number
           payment_proof_path?: string | null
+          precheckin_completed_at?: string | null
+          precheckin_token?: string | null
           room_id: string
           source?: string | null
           status?: string
@@ -948,6 +952,8 @@ export type Database = {
           notes?: string | null
           paid_amount?: number
           payment_proof_path?: string | null
+          precheckin_completed_at?: string | null
+          precheckin_token?: string | null
           room_id?: string
           source?: string | null
           status?: string

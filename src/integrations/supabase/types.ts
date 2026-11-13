@@ -175,6 +175,50 @@ export type Database = {
         }
         Relationships: []
       }
+      fnrh_submissions: {
+        Row: {
+          created_at: string
+          http_status: number | null
+          id: string
+          message: string | null
+          protocol: string | null
+          reservation_id: string
+          status: string
+          trigger: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          http_status?: number | null
+          id?: string
+          message?: string | null
+          protocol?: string | null
+          reservation_id: string
+          status: string
+          trigger: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          http_status?: number | null
+          id?: string
+          message?: string | null
+          protocol?: string | null
+          reservation_id?: string
+          status?: string
+          trigger?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fnrh_submissions_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guests: {
         Row: {
           address: string | null
@@ -829,6 +873,10 @@ export type Database = {
           company_id: string | null
           created_at: string
           external_uid: string | null
+          fnrh_error: string | null
+          fnrh_protocol: string | null
+          fnrh_sent_at: string | null
+          fnrh_status: string
           guest_document: string | null
           guest_email: string | null
           guest_id: string | null
@@ -854,6 +902,10 @@ export type Database = {
           company_id?: string | null
           created_at?: string
           external_uid?: string | null
+          fnrh_error?: string | null
+          fnrh_protocol?: string | null
+          fnrh_sent_at?: string | null
+          fnrh_status?: string
           guest_document?: string | null
           guest_email?: string | null
           guest_id?: string | null
@@ -879,6 +931,10 @@ export type Database = {
           company_id?: string | null
           created_at?: string
           external_uid?: string | null
+          fnrh_error?: string | null
+          fnrh_protocol?: string | null
+          fnrh_sent_at?: string | null
+          fnrh_status?: string
           guest_document?: string | null
           guest_email?: string | null
           guest_id?: string | null

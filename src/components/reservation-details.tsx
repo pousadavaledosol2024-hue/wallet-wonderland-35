@@ -13,10 +13,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { FileText, LogIn, CreditCard } from "lucide-react";
+import { FileText, LogIn, CreditCard, UserPlus, X, Users } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { ManualBlockForm } from "@/components/manual-block-dialog";
+import { ageGroup, guestAge, reservationGuestsOptions } from "@/lib/reservation-guests";
+import type { Guest } from "@/lib/guests";
 
 export function ReservationDetails({ reservation, roomName, onClose }: { reservation: Reservation | null; roomName?: string | undefined; onClose: () => void }) {
   const { data: config } = useSuspenseQuery(configOptions);

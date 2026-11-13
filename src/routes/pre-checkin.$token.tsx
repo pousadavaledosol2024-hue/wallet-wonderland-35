@@ -32,7 +32,7 @@ function Precheckin() {
   const [error, setError] = useState(""), [ok, setOk] = useState(false), [busy, setBusy] = useState(false);
   useEffect(() => { get({ data: { token } }).then(res => {
     setInfo(res);
-    const list: Person[] = res.occupants.map(o => { const g = o as unknown as Record<string, unknown>; return { ...blank(Boolean(g.is_primary)), ...Object.fromEntries(Object.entries(g).filter(([, v]) => v != null && v !== "")), id: String(g.id) } as Person; });
+    const list: Person[] = res.occupants.map(o => { const g = o as unknown as Record<string, unknown>; return { ...blank(Boolean(g["is_primary"])), ...Object.fromEntries(Object.entries(g).filter(([, v]) => v != null && v !== "")), id: String(g["id"]) } as Person; });
     if (!list.some(p => p.is_primary)) list.unshift({ ...blank(true), full_name: res.guestName });
     while (list.length < res.guestsCount) list.push(blank());
     setPeople(list);

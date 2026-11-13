@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { COUNTER_SOURCE, PAYMENT_METHODS, counterPaymentKind, stayProblem } from "@/lib/counter-reservation";
 import { normalizeDocument, type Guest } from "@/lib/guests";
 import { buildFnrhPayload } from "@/lib/fnrh";
+import { todayISO } from "@/lib/management";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const optDate = z.union([date, z.literal("")]);
@@ -30,7 +31,7 @@ export const createCounterReservation = createServerFn({ method: "POST" }).middl
     const sb = context.supabase;
     const { data: account } = await sb.rpc("account_owner");
     if (!account) throw Error("Sem permissão.");
-    const today = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+    const today = todayISO();
     const problem = stayProblem(data.checkIn, data.checkOut, data.status, today);
     if (problem) throw Error(problem);
     const kind = counterPaymentKind(data.total, data.paid);

@@ -40,6 +40,7 @@ import { MonthlyOccupancy } from "@/components/monthly-occupancy";
 import { QuoteSimulator } from "@/components/quote-simulator";
 import { ManualBlockButton } from "@/components/manual-block-dialog";
 import { TariffControls } from "@/components/tariff-controls";
+import { CounterReservationButton } from "@/components/counter-reservation-dialog";
 import { paymentStatus } from "@/lib/reservation-flow";
 
 export const Route = createFileRoute("/_authenticated/hospedagem")({
@@ -125,6 +126,7 @@ function HospedagemPage() {
             <p className="text-sm text-muted-foreground">Ocupação, quartos e estadias</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <CounterReservationButton rooms={rooms} reservations={reservations} settings={config.settings as Record<string, string>} />
             <QuoteSimulator rooms={rooms} />
             <ManualBlockButton rooms={rooms} />
             <Button variant="outline" disabled={config.role !== "admin"} onClick={() => { setEditingRoom(null); setRoomDialog(true); }}>

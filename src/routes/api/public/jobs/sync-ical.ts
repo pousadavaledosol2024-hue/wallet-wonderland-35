@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
-/** Scheduled import of channel calendars. Handles the least recently attempted feeds per run so every feed rotates within the scheduler's time budget. */
-const PER_RUN = 3;
+/** Scheduled import of channel calendars. Handles up to PER_RUN least recently attempted feeds in parallel so every feed refreshes each run within the scheduler's time budget. */
+const PER_RUN = 8;
 export const Route = createFileRoute("/api/public/jobs/sync-ical")({ server: { handlers: {
   POST: async ({ request }) => {
     const authFailure = await authenticateCronRequest(request);
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/api/public/jobs/sync-ical")({ server: { h
     const ids = (feeds ?? []).map((f) => f.id);
     if (ids.length) await supabaseAdmin.from("ical_feeds").update({ last_attempted_at: new Date().toISOString() }).in("id", ids);
     const { syncFeed } = await import("@/lib/ical-sync.server");
-    const results = await Promise.all((feeds ?? []).map(async (feed) => ({ id: feed.id, ...(await syncFeed(supabaseAdmin, feed, undefined, 6_000)) })));
+    const results = await Promise.all((feeds ?? []).map(async (feed) => ({ id: feed.id, ...(await syncFeed(supabaseAdmin, feed, undefined, 5_000)) })));
     return Response.json({ synced: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length });
   },
 } } });

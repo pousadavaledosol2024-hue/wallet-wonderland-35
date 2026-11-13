@@ -12,5 +12,5 @@ export const Route = createFileRoute("/api/public/ical/$token")({ server: { hand
   if (sourceError) return new Response("Indisponível", { status: 503 });
   const excluded = new Set(own?.map((r) => r.id));
   const { exportCalendar } = await import("@/lib/ical");
-  return new Response(exportCalendar((data ?? []).filter((b) => !excluded.has(b.reservation_id))), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": "attachment; filename=disponibilidade.ics", "Cache-Control": "no-store" } });
+  return new Response(exportCalendar((data ?? []).filter((b) => !excluded.has(b.reservation_id))), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": "attachment; filename=disponibilidade.ics", "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", Pragma: "no-cache", Expires: "0", "CDN-Cache-Control": "no-store" } });
 } } } });

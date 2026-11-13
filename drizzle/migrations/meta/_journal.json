@@ -260,6 +260,27 @@
       "when": 1794580841161,
       "tag": "0036_reservation_breakfast_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794611350131,
+      "tag": "0037_ical_future_conflicts",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794611551090,
+      "tag": "0038_ical_upsert_guard_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794611578192,
+      "tag": "0039_ical_upsert_guard_fix_apply",
+      "breakpoints": true
     }
   ]
 }

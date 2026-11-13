@@ -13,6 +13,6 @@ export const Route = createFileRoute("/api/ical/$id")({ server: { handlers: {
     const { data, error } = await supabaseAdmin.from("availability_blocks").select("id,check_in,check_out").eq("room_id", room.id).order("check_in");
     if (error) return new Response("Indisponível", { status: 503 });
     const { exportCalendar } = await import("@/lib/ical");
-    return new Response(exportCalendar(data ?? []), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `inline; filename=acomodacao-${room.id}.ics`, "Cache-Control": "no-store" } });
+    return new Response(exportCalendar(data ?? []), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `inline; filename=acomodacao-${room.id}.ics`, "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", Pragma: "no-cache", Expires: "0", "CDN-Cache-Control": "no-store" } });
   },
 } } });

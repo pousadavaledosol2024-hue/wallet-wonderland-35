@@ -10,7 +10,7 @@ export type SyncResult = { ok: boolean; count: number; conflicts: number; messag
 export async function readCalendar(url: string, timeoutMs = 15_000) {
   let next = allowedFeedUrl(url);
   for (let redirects = 0; redirects <= 5; redirects++) {
-    const response = await fetch(next, { redirect: "manual", signal: AbortSignal.timeout(timeoutMs), headers: { Accept: "text/calendar", "User-Agent": "Mozilla/5.0 (compatible; PousadaValeDoSol-iCal/1.0)" } });
+    const response = await fetch(next, { redirect: "manual", signal: AbortSignal.timeout(timeoutMs), headers: { Accept: "text/calendar", "Cache-Control": "no-cache, no-store", Pragma: "no-cache", "User-Agent": "Mozilla/5.0 (compatible; PousadaValeDoSol-iCal/1.0)" } });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
       if (!location) throw Error("Redirecionamento sem destino.");
@@ -43,7 +43,7 @@ export async function syncFeed(client: Client, feed: { id: string; import_url: s
     if (error) throw Error(error.code === "42501" ? "Apenas administradores podem sincronizar calendários." : "Não foi possível aplicar o calendário.");
     const result = data as { imported: number; conflicts: unknown[] };
     const conflicts = result.conflicts.length;
-    return { ok: true, count: result.imported, conflicts, ...(conflicts ? { message: `${conflicts} reserva(s) externa(s) coincidem com reservas do painel. Verifique possível overbooking.` } : {}) };
+    return { ok: true, count: result.imported, conflicts, ...(conflicts ? { message: `${conflicts} reserva(s) externa(s) coincidem com reservas do painel. Resolva o alerta em Canais / iCal.` } : {}) };
   } catch (e) {
     const message = e instanceof Error && e.name !== "TimeoutError" ? e.message : "O provedor demorou para responder.";
     await client.from("ical_feeds").update({ last_error: message, last_attempted_at: new Date().toISOString() }).eq("id", feed.id);

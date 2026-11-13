@@ -45,7 +45,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
     <DialogContent className="max-h-[85vh] overflow-auto">
       <DialogHeader><DialogTitle className="break-words">{reservation?.guest_name}</DialogTitle><DialogDescription>{roomName} · Detalhes da reserva</DialogDescription></DialogHeader>
       {reservation && <div className="space-y-5">
-        <div className="flex flex-wrap gap-2"><Badge variant="secondary">{reservation.status === "hospedado" ? "Hospedado" : reservation.status === "pre_reserva" ? "Pré-reserva" : reservation.status === "finalizada" ? "Finalizada" : "Confirmada"}</Badge><Badge variant="outline">{origin(reservation)}</Badge><Badge variant="outline">{paymentStatus(Number(reservation.total_amount), Number(reservation.paid_amount))}</Badge></div>
+        <div className="flex flex-wrap gap-2"><Badge variant="secondary">{reservation.status === "hospedado" ? "Hospedado" : reservation.status === "pre_reserva" ? "Pré-reserva" : reservation.status === "finalizada" ? "Finalizada" : "Confirmada"}</Badge><Badge variant="outline">{origin(reservation)}</Badge><Badge variant="outline">{paymentStatus(Number(reservation.total_amount), Number(reservation.paid_amount))}</Badge><Badge variant={reservation.breakfast ? "secondary" : "outline"}>{reservation.breakfast ? "Com Café" : "Sem Café"}</Badge></div>
         <dl className="grid grid-cols-2 gap-4 text-sm">
           <div><dt className="text-muted-foreground">Entrada</dt><dd className="font-medium">{formatDate(reservation.check_in)}</dd></div>
           <div><dt className="text-muted-foreground">Saída</dt><dd className="font-medium">{formatDate(reservation.check_out)}</dd></div>
@@ -56,6 +56,13 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
           {reservation.guest_phone && <div className="col-span-2"><dt className="text-muted-foreground">Telefone</dt><dd>{reservation.guest_phone}</dd></div>}
         </dl>
         {reservation.notes && <p className="whitespace-pre-wrap break-words border-t pt-4 text-sm">{reservation.notes}</p>}
+        {!locked && <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+          <Label htmlFor="reservation-breakfast" className="text-sm font-medium">Café da manhã</Label>
+          <Select value={reservation.breakfast ? "com" : "sem"} disabled={busy} onValueChange={async v => { const next = v === "com"; if (next === reservation.breakfast) return; setBusy(true); try { await manage({ data: { action: "breakfast", id: reservation.id, breakfast: next } }); await qc.invalidateQueries({ queryKey: managementOptions.queryKey }); toast.success(next ? "Reserva marcada como Com Café." : "Reserva marcada como Sem Café."); } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível atualizar."); } finally { setBusy(false); } }}>
+            <SelectTrigger id="reservation-breakfast" className="w-52"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="com">Com Café da Manhã</SelectItem><SelectItem value="sem">Sem Café da Manhã</SelectItem></SelectContent>
+          </Select>
+        </div>}
         <ReservationGuests reservationId={reservation.id} />
         <PrecheckinLink reservation={reservation} />
         <FnrhStatusPanel reservation={reservation} />

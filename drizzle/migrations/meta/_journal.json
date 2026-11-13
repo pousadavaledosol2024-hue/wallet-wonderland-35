@@ -253,6 +253,13 @@
       "when": 1794579835020,
       "tag": "0035_reservation_precheckin_token",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794580841161,
+      "tag": "0036_reservation_breakfast_flag",
+      "breakpoints": true
     }
   ]
 }

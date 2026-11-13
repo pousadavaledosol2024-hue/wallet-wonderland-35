@@ -1,0 +1,70 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { normalizeDocument } from "@/lib/guests";
+import { occupantProblem } from "@/lib/precheckin";
+
+const token = z.string().regex(/^[a-f0-9]{64}$/);
+const OPEN = ["pre_reserva", "confirmada", "hospedado"];
+const GUEST_FIELDS = "id, full_name, document, document_type, birth_date, nationality, address, phone, email, rg, rg_issuer";
+
+async function load(t: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: r } = await supabaseAdmin.from("reservations").select("id, user_id, guest_id, guest_name, check_in, check_out, guests_count, status, room:rooms(name)").eq("precheckin_token", t).maybeSingle();
+  if (!r || !OPEN.includes(r.status)) throw Error("Link de pré-check-in inválido ou expirado.");
+  return { sb: supabaseAdmin, r };
+}
+
+/** Public: summary of the reservation and its current occupants, only for a valid token. */
+export const getPrecheckin = createServerFn({ method: "POST" })
+  .inputValidator(input => z.object({ token }).parse(input))
+  .handler(async ({ data }) => {
+    const { sb, r } = await load(data.token);
+    const { data: links } = await sb.from("reservation_guests").select(`is_primary, guest:guests(${GUEST_FIELDS})`).eq("reservation_id", r.id).order("is_primary", { ascending: false });
+    const room = r.room as { name: string } | null;
+    return {
+      guestName: r.guest_name, checkIn: r.check_in, checkOut: r.check_out, guestsCount: r.guests_count, room: room?.name ?? "",
+      occupants: (links ?? []).filter(l => l.guest).map(l => ({ ...(l.guest as unknown as Record<string, string | null>), is_primary: l.is_primary })),
+    };
+  });
+
+const person = z.object({
+  id: z.string().uuid().optional(), is_primary: z.boolean(),
+  full_name: z.string().trim().min(1).max(200), document: z.string().trim().max(60), document_type: z.enum(["cpf", "passaporte", "outro"]),
+  birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), nationality: z.string().trim().min(1).max(60),
+  address: z.string().trim().max(300), phone: z.string().trim().max(30), email: z.union([z.string().trim().email().max(254), z.literal("")]),
+  rg: z.string().trim().max(30), rg_issuer: z.string().trim().max(30),
+});
+
+/** Public: saves FNRH data for the holder and companions of the token's reservation only. */
+export const savePrecheckin = createServerFn({ method: "POST" })
+  .inputValidator(input => z.object({ token, people: z.array(person).min(1).max(30) }).parse(input))
+  .handler(async ({ data }) => {
+    const { sb, r } = await load(data.token);
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+    for (const p of data.people) { const e = occupantProblem(p, today); if (e) throw Error(e); }
+    const { data: links } = await sb.from("reservation_guests").select("guest_id").eq("reservation_id", r.id);
+    const linked = new Set((links ?? []).map(l => l.guest_id));
+    for (const p of data.people) {
+      const doc = normalizeDocument(p.document) || null;
+      const fields = { full_name: p.full_name, document: doc, document_type: p.document_type, birth_date: p.birth_date, nationality: p.nationality, address: p.address || null, phone: p.phone || null, email: p.email || null, rg: p.rg || null, rg_issuer: p.rg_issuer || null };
+      const targetId = p.is_primary ? r.guest_id : p.id && linked.has(p.id) ? p.id : null;
+      if (targetId) {
+        const { error } = await sb.from("guests").update(fields).eq("id", targetId).eq("user_id", r.user_id);
+        if (error) throw Error(error.code === "23505" ? `O documento de ${p.full_name} já pertence a outro cadastro.` : `Não foi possível salvar ${p.full_name}.`);
+        continue;
+      }
+      // New companion: reuse an existing record with the same document (without overwriting it) or create one.
+      let guestId = doc ? (await sb.from("guests").select("id").eq("user_id", r.user_id).eq("person_type", "pf").eq("document", doc).maybeSingle()).data?.id ?? null : null;
+      if (!guestId) {
+        const { data: g, error } = await sb.from("guests").insert({ user_id: r.user_id, ...fields }).select("id").single();
+        if (error || !g) throw Error(`Não foi possível salvar ${p.full_name}.`);
+        guestId = g.id;
+      }
+      if (!linked.has(guestId)) {
+        await sb.from("reservation_guests").insert({ user_id: r.user_id, reservation_id: r.id, guest_id: guestId, is_primary: false });
+        linked.add(guestId);
+      }
+    }
+    await sb.from("reservations").update({ precheckin_completed_at: new Date().toISOString() }).eq("id", r.id);
+    return { ok: true };
+  });

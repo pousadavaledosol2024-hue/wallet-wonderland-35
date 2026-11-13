@@ -2,10 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { Copy, Plus, RefreshCw, Upload, Link2, KeyRound } from "lucide-react";
+import { AlertTriangle, Copy, Plus, RefreshCw, Upload, Link2, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { configOptions } from "@/lib/admin-config";
-import { getFeeds, saveFeed, syncFeedNow, updateFeed } from "@/lib/ical.functions";
+import { getConflicts, getFeeds, resolveConflict, saveFeed, syncFeedNow, updateFeed } from "@/lib/ical.functions";
 import { ConfigShell, configHead } from "@/components/config-shell";
 import { CrudActions } from "@/components/crud-actions";
 import { Button } from "@/components/ui/button";
@@ -15,12 +15,16 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 const feedsOptions = queryOptions({ queryKey: ["ical-feeds"], queryFn: () => getFeeds(), refetchInterval: 60_000 });
-export const Route = createFileRoute("/_authenticated/ical")({ loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(configOptions), context.queryClient.ensureQueryData(feedsOptions)]); }, head: () => configHead("Canais / iCal", "Calendários do Airbnb, Booking.com e outros canais: importação automática e links de exportação por acomodação."), component: IcalPage });
+const conflictsOptions = queryOptions({ queryKey: ["ical-feeds", "conflicts"], queryFn: () => getConflicts(), refetchInterval: 60_000 });
+const br = (d: string) => d.split("-").reverse().join("/");
+export const Route = createFileRoute("/_authenticated/ical")({ loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(configOptions), context.queryClient.ensureQueryData(feedsOptions), context.queryClient.ensureQueryData(conflictsOptions)]); }, head: () => configHead("Canais / iCal", "Calendários do Airbnb, Booking.com e outros canais: importação automática e links de exportação por acomodação."), component: IcalPage });
 function CopyField({ label, value }: { label: string; value: string }) {
   return <div className="mt-1 flex gap-2"><Input readOnly aria-label={label} value={value} /><Button type="button" variant="outline" size="icon" title="Copiar link" aria-label={`Copiar ${label}`} onClick={() => void navigator.clipboard.writeText(value).then(() => toast.success("Link copiado"), () => toast.error("Não foi possível copiar"))}><Copy className="h-4 w-4" /></Button></div>;
 }
 function IcalPage() {
   const { data: config } = useSuspenseQuery(configOptions); const { data: feeds } = useSuspenseQuery(feedsOptions); const qc = useQueryClient();
+  const { data: conflicts } = useSuspenseQuery(conflictsOptions); const resolve = useServerFn(resolveConflict);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const save = useServerFn(saveFeed), update = useServerFn(updateFeed), sync = useServerFn(syncFeedNow);
   const [open, setOpen] = useState(false), [busy, setBusy] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | undefined>();
@@ -33,8 +37,26 @@ function IcalPage() {
     if (result.conflicts) toast.warning(result.message);
   }
   async function run(id: string, action: () => Promise<unknown>) { setBusy(id); try { await action(); await qc.invalidateQueries({ queryKey: ["ical-feeds"] }); await qc.invalidateQueries({ queryKey: ["management"] }); } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível concluir."); } finally { setBusy(null); } }
-  return <ConfigShell title="Canais / iCal" action={config.role === "admin" && <Button onClick={() => { setEditingId(undefined); setRoom(""); setProvider("Airbnb"); setUrl(""); setOpen(true); }}><Plus className="h-4 w-4" /> Novo calendário</Button>}>
-    <div className="flex flex-wrap gap-3"><Badge variant="outline">Importação automática periódica</Badge><Badge variant="outline">Exportação atualizada a cada reserva</Badge></div>
+  async function syncAll() {
+    const list = feeds.filter((f) => f.active && f.import_url);
+    if (!list.length) return void toast.info("Nenhum calendário ativo com link de importação.");
+    setBusy("all"); setProgress({ done: 0, total: list.length });
+    let ok = 0, imported = 0; const failed: string[] = [];
+    for (const [i, feed] of list.entries()) {
+      try { const r = await sync({ data: { id: feed.id } }); if (r.ok) { ok++; imported += r.count; } else failed.push(feed.provider); } catch { failed.push(feed.provider); }
+      setProgress({ done: i + 1, total: list.length });
+    }
+    await qc.invalidateQueries({ queryKey: ["ical-feeds"] }); await qc.invalidateQueries({ queryKey: ["management"] });
+    setBusy(null); setProgress(null);
+    if (failed.length) toast.error(`${ok} de ${list.length} calendários sincronizados. Falharam: ${failed.join(", ")}.`);
+    else toast.success(`Todos os ${list.length} calendários sincronizados (${imported} bloqueio(s) atualizados).`);
+  }
+  const roomName = (id: string) => config.rooms.find((r) => r.id === id)?.name ?? "Quarto";
+  const feedName = (id: string) => feeds.find((f) => f.id === id)?.provider ?? "Canal";
+  return <ConfigShell title="Canais / iCal" action={config.role === "admin" && <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={busy !== null} onClick={() => void syncAll()}><RefreshCw className={`h-4 w-4 ${busy === "all" ? "animate-spin" : ""}`} /> {progress ? `Sincronizando ${progress.done}/${progress.total}…` : "Sincronizar Todos os Calendários"}</Button><Button onClick={() => { setEditingId(undefined); setRoom(""); setProvider("Airbnb"); setUrl(""); setOpen(true); }}><Plus className="h-4 w-4" /> Novo calendário</Button></div>}>
+    <div className="flex flex-wrap gap-3"><Badge variant="outline">Importação automática a cada 5 minutos</Badge><Badge variant="outline">Exportação atualizada a cada reserva</Badge></div>
+    {progress && <div className="h-2 w-full overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={progress.done} aria-valuemax={progress.total}><div className="h-full bg-primary transition-all" style={{ width: `${(progress.done / progress.total) * 100}%` }} /></div>}
+    {config.role === "admin" && conflicts.length > 0 && <section className="rounded-lg border border-destructive/40 bg-card p-4"><h3 className="flex items-center gap-2 font-semibold text-destructive"><AlertTriangle className="h-4 w-4" /> Possível overbooking ({conflicts.length})</h3><p className="mt-1 text-sm text-muted-foreground">Somente datas de hoje em diante. Escolha como resolver cada conflito.</p><ul className="mt-3 space-y-3">{conflicts.map((c) => <li key={c.id} className="rounded-md border p-3"><p className="text-sm font-medium">{feedName(c.feed_id)} · {roomName(c.room_id)} · {br(c.check_in)} → {br(c.check_out)}</p><p className="mt-1 text-xs text-muted-foreground">Coincide com: {c.panel.length ? c.panel.map((r) => `${r.guest_name} (${r.source ?? "Painel"}, ${br(r.check_in)}–${br(r.check_out)})`).join("; ") : "reserva do painel"}</p><div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void run(c.id, async () => { await resolve({ data: { id: c.id, action: "manter" } }); toast.success("Reserva do painel mantida. Bloqueie as datas no canal."); })}>Manter reserva do painel</Button><Button size="sm" variant="destructive" disabled={busy !== null} onClick={() => { if (window.confirm("Aceitar o bloqueio do canal cancela as reservas do painel nessas datas. Continuar?")) void run(c.id, async () => { await resolve({ data: { id: c.id, action: "aceitar" } }); toast.success("Bloqueio do canal aplicado."); }); }}>Aceitar bloqueio do canal</Button><Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void run(c.id, async () => { await resolve({ data: { id: c.id, action: "dispensar" } }); toast.success("Alerta dispensado."); })}>Dispensar alerta</Button></div></li>)}</ul></section>}
     {config.role === "admin" && <section className="rounded-lg border bg-card p-4"><h3 className="font-semibold">Exportação por acomodação</h3><p className="mt-1 text-sm text-muted-foreground">Cole este link no Airbnb, Booking.com ou outro canal para que eles leiam as reservas e bloqueios da pousada. Contém só as datas ocupadas, sem dados de hóspedes.</p><div className="mt-3 grid gap-3 md:grid-cols-2">{config.rooms.map((r) => <div key={r.id}><Label>{r.name}</Label><CopyField label={`Exportação ${r.name}`} value={origin ? `${origin}/api/ical/${r.id}.ics` : ""} /></div>)}</div><p className="mt-3 text-xs text-muted-foreground">Este link inclui bloqueios de todos os canais. Para enviar a um canal sem repetir as reservas dele mesmo, use o link de exportação do cartão daquele canal.</p></section>}
     {config.role !== "admin" ? <p className="text-muted-foreground">Acesso restrito a administradores.</p> : !feeds.length ? <div className="border-y py-16 text-center"><Link2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p>Nenhum calendário conectado.</p></div> : <div className="space-y-4">{feeds.map((feed) => <article key={feed.id} className="rounded-lg border bg-card p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 w-full sm:w-auto sm:flex-1"><h3 className="font-semibold">{feed.provider} · {config.rooms.find((r) => r.id === feed.room_id)?.name}</h3><p className="mt-1 text-xs text-muted-foreground">{feed.last_synced_at ? `Última importação: ${new Date(feed.last_synced_at).toLocaleString("pt-BR")}` : "Ainda não importado"}</p></div><div className="flex flex-wrap items-center gap-2"><CrudActions name={`${feed.provider} · ${config.rooms.find(r => r.id === feed.room_id)?.name ?? "Quarto"}`} disabled={busy !== null} onEdit={() => { setEditingId(feed.id); setRoom(feed.room_id); setProvider(feed.provider); setUrl(feed.import_url); setOpen(true); }} deleteLabel="Excluir" description="O calendário será excluído e seus bloqueios ativos serão liberados. As reservas importadas permanecem no histórico, desvinculadas deste calendário." onDelete={async () => { setBusy(feed.id); try { await update({ data: { id: feed.id, remove: true } }); qc.setQueryData(feedsOptions.queryKey, (current) => current?.filter((item) => item.id !== feed.id)); await qc.invalidateQueries({ queryKey: ["ical-feeds"] }); await qc.invalidateQueries({ queryKey: ["management"] }); toast.success("Calendário excluído"); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível excluir"); throw e; } finally { setBusy(null); } }} /><Switch aria-label={`Ativar ${feed.provider}`} checked={feed.active} disabled={busy !== null} onCheckedChange={(active) => void run(feed.id, () => update({ data: { id: feed.id, active } }))} /></div></div>
       {feed.last_error && <p role="alert" className="mt-3 text-sm text-destructive">{feed.last_error}</p>}{feed.last_attempted_at && feed.last_error && <p className="text-xs text-muted-foreground">Última tentativa: {new Date(feed.last_attempted_at).toLocaleString("pt-BR")}</p>}

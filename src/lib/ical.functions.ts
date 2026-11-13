@@ -43,3 +43,17 @@ export const syncFeedNow = createServerFn({ method: "POST" }).middleware([requir
   const { syncFeed } = await import("@/lib/ical-sync.server");
   return syncFeed(context.supabase, feed, data.content);
 });
+
+export const getConflicts = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  const { data, error } = await context.supabase.from("ical_conflicts").select("id,feed_id,room_id,check_in,check_out,status,panel_reservation_ids").eq("status", "aberto").gt("check_out", today).order("check_in");
+  if (error) throw Error("Não foi possível carregar os alertas.");
+  const ids = [...new Set((data ?? []).flatMap((c) => c.panel_reservation_ids))];
+  const { data: stays } = ids.length ? await context.supabase.from("reservations").select("id,guest_name,source,check_in,check_out,status").in("id", ids) : { data: [] };
+  return (data ?? []).map((c) => ({ ...c, panel: (stays ?? []).filter((r) => c.panel_reservation_ids.includes(r.id)) }));
+});
+export const resolveConflict = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data) => z.object({ id: z.string().uuid(), action: z.enum(["manter", "aceitar", "dispensar"]) }).parse(data)).handler(async ({ data, context }) => {
+  const { error } = await context.supabase.rpc("resolve_ical_conflict", { _id: data.id, _action: data.action });
+  if (error) throw Error(error.code === "P0001" ? "Há hóspede em check-in nessas datas; não é possível aceitar o bloqueio do canal." : error.code === "42501" ? "Apenas administradores podem resolver alertas." : "Não foi possível resolver o alerta.");
+  return { ok: true };
+});

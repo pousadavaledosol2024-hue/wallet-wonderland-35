@@ -10,8 +10,7 @@ export type SyncResult = { ok: boolean; count: number; conflicts: number; messag
 export async function readCalendar(url: string, timeoutMs = 15_000) {
   let next = allowedFeedUrl(url);
   for (let redirects = 0; redirects <= 5; redirects++) {
-    const target = new URL(next); target.searchParams.set("_nocache", String(Date.now()));
-    const response = await fetch(next.includes("airbnb") || next.includes("booking.com") ? next : target.href, { redirect: "manual", signal: AbortSignal.timeout(timeoutMs), headers: { Accept: "text/calendar", "Cache-Control": "no-cache, no-store", Pragma: "no-cache", "User-Agent": "Mozilla/5.0 (compatible; PousadaValeDoSol-iCal/1.0)" } });
+    const response = await fetch(next, { redirect: "manual", signal: AbortSignal.timeout(timeoutMs), headers: { Accept: "text/calendar", "Cache-Control": "no-cache, no-store", Pragma: "no-cache", "User-Agent": "Mozilla/5.0 (compatible; PousadaValeDoSol-iCal/1.0)" } });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
       if (!location) throw Error("Redirecionamento sem destino.");

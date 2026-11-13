@@ -14,7 +14,7 @@ const person = z.object({
 const schema = z.object({
   roomId: z.string().uuid(), checkIn: date, checkOut: date, adults: z.number().int().min(1).max(50), children: z.number().int().min(0).max(50),
   total: z.number().finite().min(0).max(1_000_000), paid: z.number().finite().min(0), method: z.enum(PAYMENT_METHODS),
-  status: z.enum(["confirmada", "hospedado"]), notes: z.string().max(5000), travelPurpose: z.string().max(60),
+  status: z.enum(["confirmada", "hospedado"]), notes: z.string().max(5000), travelPurpose: z.string().max(60), breakfast: z.boolean(),
   holder: z.object({
     full_name: z.string().trim().min(1).max(200), document: z.string().trim().min(1).max(60), birth_date: optDate,
     phone: z.string().trim().max(30), email: z.union([z.string().trim().email().max(254), z.literal("")]),

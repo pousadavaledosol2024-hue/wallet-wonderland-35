@@ -1,0 +1,2 @@
+ALTER TABLE public.reservations ADD COLUMN breakfast boolean NOT NULL DEFAULT true;
+COMMENT ON COLUMN public.reservations.breakfast IS 'Whether the stay includes breakfast (true = com cafe, false = sem cafe). Defaults to true for existing rows.';

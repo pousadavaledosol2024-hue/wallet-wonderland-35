@@ -13,7 +13,7 @@ export function parseCalendar(text: string) {
   for (const tz of root.getAllSubcomponents("vtimezone")) { try { ICAL.TimezoneService.register(tz); } catch { /* keep default zone handling */ } }
   const events = root.getAllSubcomponents("vevent");
   if (events.length > 1000) throw Error("O calendário excede 1.000 eventos.");
-  const out: { uid: string; start: string; end: string }[] = [];
+  const out: { uid: string; start: string; end: string }[] = []; const seen = new Set<string>();
   for (const c of events) {
     try {
       if (String(c.getFirstPropertyValue("status") ?? "").toUpperCase() === "CANCELLED") continue;
@@ -22,7 +22,8 @@ export function parseCalendar(text: string) {
       const start = icalDay(event.startDate);
       let end = event.endDate ? icalDay(event.endDate) : start;
       if (end <= start) { const d = new Date(`${start}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); end = d.toISOString().slice(0, 10); }
-      out.push({ uid: event.uid.slice(0, 500), start, end });
+      const uid = event.uid.slice(0, 500); if (seen.has(uid)) continue; seen.add(uid);
+      out.push({ uid, start, end });
     } catch { /* skip malformed event */ }
   }
   return out;

@@ -225,6 +225,13 @@
       "when": 1794182506675,
       "tag": "0031_pre_reservation_payment_checkin",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794529097078,
+      "tag": "0032_reservation_guests_fnrh",
+      "breakpoints": true
     }
   ]
 }

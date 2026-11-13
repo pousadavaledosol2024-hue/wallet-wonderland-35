@@ -13,10 +13,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { FileText, LogIn, CreditCard } from "lucide-react";
+import { FileText, LogIn, CreditCard, UserPlus, X, Users } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { ManualBlockForm } from "@/components/manual-block-dialog";
+import { ageGroup, guestAge, reservationGuestsOptions } from "@/lib/reservation-guests";
+import type { Guest } from "@/lib/guests";
 
 export function ReservationDetails({ reservation, roomName, onClose }: { reservation: Reservation | null; roomName?: string | undefined; onClose: () => void }) {
   const { data: config } = useSuspenseQuery(configOptions);
@@ -50,6 +52,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
           {reservation.guest_phone && <div className="col-span-2"><dt className="text-muted-foreground">Telefone</dt><dd>{reservation.guest_phone}</dd></div>}
         </dl>
         {reservation.notes && <p className="whitespace-pre-wrap break-words border-t pt-4 text-sm">{reservation.notes}</p>}
+        <ReservationGuests reservationId={reservation.id} />
         {reservation.payment_proof_path && <Button type="button" variant="outline" size="sm" disabled={config.role !== "admin"} onClick={async () => { const { data, error } = await supabase.storage.from("booking-receipts").createSignedUrl(reservation.payment_proof_path ?? "", 60); if (error || !data) return void toast.error("Sem acesso ao comprovante."); window.open(data.signedUrl, "_blank", "noopener,noreferrer"); }}><FileText className="h-4 w-4" />Ver comprovante enviado</Button>}
         {["pre_reserva", "confirmada"].includes(reservation.status) && <section className="space-y-3 border-t pt-4">
           <div className="flex flex-wrap gap-2">
@@ -69,4 +72,71 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
       </div>}
     </DialogContent>
   </Dialog>;
+}
+
+/** Full FNRH list of every occupant (adults and children) linked to the reservation. */
+function ReservationGuests({ reservationId }: { reservationId: string }) {
+  const qc = useQueryClient();
+  const { data: linked } = useSuspenseQuery(reservationGuestsOptions(reservationId));
+  const { data: allGuests } = useSuspenseQuery({ queryKey: ["guests-pf"], queryFn: async () => { const { data, error } = await supabase.from("guests").select("*").neq("person_type", "pj").order("full_name"); if (error) throw error; return data as Guest[]; } });
+  const [adding, setAdding] = useState(false);
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(false);
+  const linkedIds = new Set(linked.map(l => l.guest_id));
+  const candidates = allGuests.filter(g => !linkedIds.has(g.id) && (!search || `${g.full_name} ${g.document ?? ""}`.toLowerCase().includes(search.toLowerCase())));
+  const refresh = () => qc.invalidateQueries({ queryKey: ["reservation-guests", reservationId] });
+  const add = async (guestId: string) => {
+    setBusy(true);
+    try {
+      const { data: account } = await supabase.rpc("account_owner");
+      const { error } = await supabase.from("reservation_guests").insert({ user_id: account as string, reservation_id: reservationId, guest_id: guestId });
+      if (error) throw error;
+      setSearch(""); setAdding(false); await refresh(); toast.success("Hóspede vinculado à reserva.");
+    } catch { toast.error("Não foi possível vincular o hóspede."); } finally { setBusy(false); }
+  };
+  const remove = async (id: string) => {
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("reservation_guests").delete().eq("id", id);
+      if (error) throw error;
+      await refresh(); toast.success("Hóspede removido da reserva.");
+    } catch { toast.error("Não foi possível remover o hóspede."); } finally { setBusy(false); }
+  };
+  const today = new Date();
+  return <section className="space-y-3 border-t pt-4">
+    <div className="flex items-center justify-between gap-2">
+      <h3 className="flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" />Hóspedes (FNRH)</h3>
+      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setAdding(!adding)}><UserPlus className="h-4 w-4" />Vincular hóspede</Button>
+    </div>
+    {linked.length === 0 && <p className="text-sm text-muted-foreground">Nenhum hóspede cadastrado vinculado a esta reserva.</p>}
+    <ul className="space-y-3">
+      {linked.map(l => { const g = l.guest; const age = guestAge(g.birth_date, today); const group = ageGroup(age); return <li key={l.id} className="rounded-md border p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium break-words">{g.full_name}</span>
+          <span className="flex items-center gap-2">
+            {l.is_primary && <Badge variant="secondary">Titular</Badge>}
+            {group && <Badge variant="outline">{group}{age !== null ? ` · ${age} anos` : ""}</Badge>}
+            {!l.is_primary && <Button type="button" variant="ghost" size="icon" aria-label={`Remover ${g.full_name}`} disabled={busy} onClick={() => void remove(l.id)}><X className="h-4 w-4" /></Button>}
+          </span>
+        </div>
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground">
+          <div><dt className="inline">Documento: </dt><dd className="inline text-foreground">{g.document ?? "—"}</dd></div>
+          <div><dt className="inline">Nascimento: </dt><dd className="inline text-foreground">{g.birth_date ? formatDate(g.birth_date) : "—"}</dd></div>
+          <div><dt className="inline">Nacionalidade: </dt><dd className="inline text-foreground">{g.nationality || "—"}</dd></div>
+          <div><dt className="inline">Telefone: </dt><dd className="inline text-foreground">{g.phone ?? "—"}</dd></div>
+          <div className="col-span-2"><dt className="inline">E-mail: </dt><dd className="inline break-words text-foreground">{g.email ?? "—"}</dd></div>
+          <div className="col-span-2"><dt className="inline">Endereço: </dt><dd className="inline break-words text-foreground">{g.address ?? "—"}</dd></div>
+          {g.rg && <div className="col-span-2"><dt className="inline">RG: </dt><dd className="inline text-foreground">{g.rg}{g.rg_issuer ? ` (${g.rg_issuer})` : ""}</dd></div>}
+        </dl>
+      </li>; })}
+    </ul>
+    {adding && <div className="space-y-2 rounded-md border p-3">
+      <Label htmlFor="reservation-guest-search">Buscar por nome ou CPF</Label>
+      <Input id="reservation-guest-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Nome ou CPF do hóspede" maxLength={120} />
+      <ul className="max-h-48 space-y-1 overflow-auto">
+        {candidates.length === 0 && <li className="text-sm text-muted-foreground">Nenhum cadastro encontrado. Cadastre em Clientes / FNRH.</li>}
+        {candidates.slice(0, 20).map(g => <li key={g.id}><Button type="button" variant="ghost" className="w-full justify-start" disabled={busy} onClick={() => void add(g.id)}>{g.full_name}{g.document ? ` · ${g.document}` : ""}</Button></li>)}
+      </ul>
+    </div>}
+  </section>;
 }

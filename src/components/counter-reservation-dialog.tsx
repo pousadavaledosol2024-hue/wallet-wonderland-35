@@ -50,10 +50,8 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
   const paid = Number(f.paid.replace(",", ".") || 0);
 
   async function submit() {
-    if (dateProblem) return toast.error(dateProblem);
-    if (!room) return toast.error("Escolha um quarto disponível no período.");
-    if (!holder.full_name.trim() || !holder.document.trim()) return toast.error("Informe nome completo e documento do titular.");
-    if (!(total >= 0) || !(paid >= 0) || paid > total) return toast.error("O valor pago deve estar entre zero e o total.");
+    const err = dateProblem ?? (!room ? "Escolha um quarto disponível no período." : !holder.full_name.trim() || !holder.document.trim() ? "Informe nome completo e documento do titular." : !(total >= 0) || !(paid >= 0) || paid > total ? "O valor pago deve estar entre zero e o total." : null);
+    if (err || !room) { toast.error(err ?? ""); return; }
     setBusy(true);
     try {
       const r = await save({ data: { ...f, roomId: room.id, total, paid, holder, companions: later ? [] : companions.filter(c => c.full_name.trim()) } });

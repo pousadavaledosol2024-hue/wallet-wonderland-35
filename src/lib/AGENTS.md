@@ -1,0 +1,1 @@
+- FNRH submission runs server-side at check-in/manual resend; layout lives only in the tested fnrh adapter and never blocks check-in.

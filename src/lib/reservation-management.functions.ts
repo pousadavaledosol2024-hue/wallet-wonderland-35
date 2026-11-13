@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { submitFnrh } from "@/lib/fnrh.server";
 
 export const manageReservation = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(input => z.discriminatedUnion("action", [
   z.object({ action: z.literal("edit"), id: z.string().uuid(), name: z.string().trim().min(1).max(120), phone: z.string().trim().max(30), email: z.union([z.string().email(), z.literal("")]), document: z.string().trim().max(60), notes: z.string().max(5000) }),
@@ -15,6 +16,7 @@ export const manageReservation = createServerFn({ method: "POST" }).middleware([
       ? await context.supabase.rpc("check_in_reservation", { _reservation: data.id })
       : await context.supabase.rpc("confirm_reservation_payment", { _reservation: data.id, _kind: data.kind, _amount: data.amount, _method: data.method });
     if (result.error) throw Error(result.error.message);
+    if (data.action === "checkin") await submitFnrh(context.supabase, account, data.id, "checkin").catch(() => null);
     return { ok: true };
   }
   const { data: reservation, error } = await context.supabase.from("reservations").select("*").eq("id", data.id).eq("user_id", account).single();

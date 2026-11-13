@@ -19,6 +19,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { ManualBlockForm } from "@/components/manual-block-dialog";
 import { ageGroup, guestAge, reservationGuestsOptions } from "@/lib/reservation-guests";
 import type { Guest } from "@/lib/guests";
+import { fnrhLabel, type FnrhStatus } from "@/lib/fnrh";
+import { resendFnrh } from "@/lib/fnrh.functions";
 
 export function ReservationDetails({ reservation, roomName, onClose }: { reservation: Reservation | null; roomName?: string | undefined; onClose: () => void }) {
   const { data: config } = useSuspenseQuery(configOptions);
@@ -53,6 +55,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
         </dl>
         {reservation.notes && <p className="whitespace-pre-wrap break-words border-t pt-4 text-sm">{reservation.notes}</p>}
         <ReservationGuests reservationId={reservation.id} />
+        <FnrhStatusPanel reservation={reservation} />
         {reservation.payment_proof_path && <Button type="button" variant="outline" size="sm" disabled={config.role !== "admin"} onClick={async () => { const { data, error } = await supabase.storage.from("booking-receipts").createSignedUrl(reservation.payment_proof_path ?? "", 60); if (error || !data) return void toast.error("Sem acesso ao comprovante."); window.open(data.signedUrl, "_blank", "noopener,noreferrer"); }}><FileText className="h-4 w-4" />Ver comprovante enviado</Button>}
         {["pre_reserva", "confirmada"].includes(reservation.status) && <section className="space-y-3 border-t pt-4">
           <div className="flex flex-wrap gap-2">
@@ -138,5 +141,19 @@ function ReservationGuests({ reservationId }: { reservationId: string }) {
         {candidates.slice(0, 20).map(g => <li key={g.id}><Button type="button" variant="ghost" className="w-full justify-start" disabled={busy} onClick={() => void add(g.id)}>{g.full_name}{g.document ? ` · ${g.document}` : ""}</Button></li>)}
       </ul>
     </div>}
+  </section>;
+}
+
+function FnrhStatusPanel({ reservation }: { reservation: Reservation }) {
+  const resend = useServerFn(resendFnrh); const qc = useQueryClient(); const [busy, setBusy] = useState(false);
+  const r = reservation as Reservation & { fnrh_status?: FnrhStatus; fnrh_protocol?: string | null; fnrh_error?: string | null; fnrh_sent_at?: string | null };
+  const status = r.fnrh_status ?? "pendente";
+  return <section className="space-y-2 border-t pt-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <Badge variant={status === "erro" ? "destructive" : status === "enviado" ? "default" : "outline"}>{fnrhLabel[status]}</Badge>
+      <Button size="sm" variant="outline" disabled={busy} onClick={async () => { setBusy(true); try { const res = await resend({ data: { id: reservation.id } }); await qc.invalidateQueries({ queryKey: managementOptions.queryKey }); res.status === "enviado" ? toast.success("FNRH enviada.") : toast.error(res.message ?? fnrhLabel[res.status]); } catch (e) { toast.error(e instanceof Error ? e.message : "Falha no envio."); } finally { setBusy(false); } }}>{status === "enviado" ? "Reenviar FNRH" : "Enviar FNRH"}</Button>
+    </div>
+    {r.fnrh_protocol && <p className="text-sm">Protocolo: <span className="font-medium">{r.fnrh_protocol}</span></p>}
+    {r.fnrh_error && status !== "enviado" && <p className="text-sm text-destructive break-words">{r.fnrh_error}</p>}
   </section>;
 }

@@ -34,14 +34,15 @@ export const registerCheckIn = createServerFn({ method: "POST" })
       total = companyDiscount(total, Number(company.discount_percent));
     }
     const composition = `${data.guests.adults} adulto(s), ${data.guests.children} criança(s); pets: ${data.guests.petSmall} pequeno(s), ${data.guests.petMedium} médio(s), ${data.guests.petLarge} grande(s).`;
-    const { error } = await context.supabase.from("reservations").insert({
+    const { data: created, error } = await context.supabase.from("reservations").insert({
       user_id: account, room_id: room.id, guest_name: data.guestName, guest_document: data.guestDocument,
       guest_phone: data.guestPhone || null, guest_email: data.guestEmail || null,
       guests_count: data.guests.adults + data.guests.children, check_in: data.checkIn, check_out: data.checkOut,
       total_amount: total, paid_amount: data.paid, status: "hospedado", company_id: data.companyId ?? null, source: data.source,
       notes: [data.notes, composition, `Café da manhã: ${price.breakfast ? "sim" : "não"}`].filter(Boolean).join("\n"),
-    });
+    }).select("id").single();
     if (error) throw Error("Não foi possível registrar o check-in. Confira a disponibilidade do período.");
     const { error: roomError } = await context.supabase.from("rooms").update({ status: "ocupado" }).eq("id", room.id);
+    if (created) { const { submitFnrh } = await import("@/lib/fnrh.server"); await submitFnrh(context.supabase, account, created.id, "checkin").catch(() => null); }
     return { total, roomStatusUpdated: !roomError };
   });

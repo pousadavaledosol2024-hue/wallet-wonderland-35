@@ -1,17 +1,31 @@
 import ICAL from "ical.js";
+const SP_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
+/** Calendar day of an iCal time: all-day and floating values keep their literal date, zoned/UTC times are read in America/Sao_Paulo. */
+export function icalDay(t: ICAL.Time) {
+  const literal = `${String(t.year).padStart(4, "0")}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
+  if (t.isDate || !t.zone || t.zone === ICAL.Timezone.localTimezone) return literal;
+  return SP_DATE.format(t.toJSDate());
+}
+/** Parses provider calendars event by event: invalid, recurring or cancelled events are skipped instead of failing the whole import. */
 export function parseCalendar(text: string) {
-  const root = new ICAL.Component(ICAL.parse(text));
+  const root = new ICAL.Component(ICAL.parse(text.replace(/^\uFEFF/, "")));
   if (root.name !== "vcalendar") throw Error("Arquivo iCal inválido.");
+  for (const tz of root.getAllSubcomponents("vtimezone")) { try { ICAL.TimezoneService.register(tz); } catch { /* keep default zone handling */ } }
   const events = root.getAllSubcomponents("vevent");
   if (events.length > 1000) throw Error("O calendário excede 1.000 eventos.");
-  return events.filter((c) => c.getFirstPropertyValue("status") !== "CANCELLED").map((c) => {
-    const event = new ICAL.Event(c);
-    if (event.isRecurring() || event.isRecurrenceException()) throw Error("Eventos recorrentes não são compatíveis. Exporte um calendário de reservas com datas individuais.");
-    if (!event.uid || !event.startDate || !event.endDate) throw Error("Evento sem identificação ou datas.");
-    const start = event.startDate.toString().slice(0, 10), end = event.endDate.toString().slice(0, 10);
-    if (end <= start) throw Error("A saída de um evento deve ser posterior à entrada.");
-    return { uid: event.uid.slice(0, 500), start, end };
-  });
+  const out: { uid: string; start: string; end: string }[] = [];
+  for (const c of events) {
+    try {
+      if (String(c.getFirstPropertyValue("status") ?? "").toUpperCase() === "CANCELLED") continue;
+      const event = new ICAL.Event(c);
+      if (event.isRecurring() || event.isRecurrenceException() || !event.uid || !event.startDate) continue;
+      const start = icalDay(event.startDate);
+      let end = event.endDate ? icalDay(event.endDate) : start;
+      if (end <= start) { const d = new Date(`${start}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); end = d.toISOString().slice(0, 10); }
+      out.push({ uid: event.uid.slice(0, 500), start, end });
+    } catch { /* skip malformed event */ }
+  }
+  return out;
 }
 export function exportCalendar(blocks: { id: string; check_in: string; check_out: string }[]) {
   const cal = new ICAL.Component(["vcalendar", [], []]);

@@ -10,7 +10,7 @@ export async function submitFnrh(supabase: SupabaseClient<Database>, account: st
   const { data: links } = await supabase.from("reservation_guests").select("is_primary, guest:guests(*)").eq("reservation_id", reservationId);
   const built = buildFnrhPayload(stay, (links ?? []) as unknown as { is_primary: boolean; guest: Guest }[], new Date());
   let status: FnrhStatus, message: string | null = null, protocol: string | null = null, http: number | null = null;
-  const url = process.env["FNRH_API_URL"], id = process.env["FNRH_CLIENT_ID"], secret = process.env["FNRH_CLIENT_SECRET"];
+  const url = process.env["FNRH_API_URL"], id = process.env["FNRH_USUARIO"], secret = process.env["FNRH_CHAVE"];
   if (!built.ok) { status = "erro"; message = built.problems.join(" "); }
   else if (!url || !id || !secret) { status = "aguardando_credenciais"; message = "Credenciais da FNRH Digital ainda não configuradas."; }
   else {

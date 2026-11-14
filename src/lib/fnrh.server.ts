@@ -14,7 +14,7 @@ async function lookupCep(cep: string): Promise<Place | null> {
 
 /** Sends the reservation's occupants to FNRH Digital (POST /hospedagem/registrar) and records the outcome. */
 export async function submitFnrh(supabase: SupabaseClient<Database>, account: string, reservationId: string, trigger: "checkin" | "manual") {
-  const { data: stay } = await supabase.from("reservations").select("id, check_in, check_out, fnrh_status, fnrh_protocol").eq("id", reservationId).eq("user_id", account).single();
+  const { data: stay } = await supabase.from("reservations").select("id, check_in, check_out, travel_purpose, notes, fnrh_status, fnrh_protocol").eq("id", reservationId).eq("user_id", account).single();
   if (!stay) throw Error("Reserva não encontrada.");
   if (stay.fnrh_status === "enviado" && stay.fnrh_protocol) return { status: "enviado" as FnrhStatus, message: null, protocol: stay.fnrh_protocol };
   const { data: links } = await supabase.from("reservation_guests").select("is_primary, guest:guests(*)").eq("reservation_id", reservationId);

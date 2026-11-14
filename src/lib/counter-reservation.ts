@@ -2,7 +2,7 @@
 export const OCCUPYING = ["pre_reserva", "confirmada", "hospedado", "bloqueio"];
 export const COUNTER_SOURCE = "Balcão";
 export const PAYMENT_METHODS = ["Dinheiro", "Pix", "Cartão de crédito", "Cartão de débito", "Transferência"] as const;
-export const TRAVEL_PURPOSES = ["Lazer/Férias", "Negócios/Trabalho", "Congresso/Feira", "Parentes/Amigos", "Estudos", "Saúde", "Religião", "Compras", "Outro"] as const;
+export { FNRH_PURPOSES as TRAVEL_PURPOSES } from "@/lib/fnrh";
 
 type Stay = { room_id: string; status: string; check_in: string; check_out: string };
 

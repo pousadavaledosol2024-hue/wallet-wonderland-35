@@ -70,13 +70,13 @@ export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; gues
 }
 
 /** FNRH base URL (accepts the portal root or the full /FNRH_API/rest/v2 base). */
-export const fnrhBase = (url: string) => { const u = url.trim().replace(/\/+$/, ""); return /\/FNRH_API\//i.test(u) ? u : `${u}/FNRH_API/rest/v2`; };
+export const fnrhBase = (url: string) => { const u = (url.match(/https?:\/\/[^\s\[\]()<>"']+/)?.[0] ?? url.trim()).replace(/\/+$/, ""); return /\/FNRH_API\//i.test(u) ? u : `${u}/FNRH_API/rest/v2`; };
 
 /** Turns an FNRH error body into a readable message for the panel. */
 export function fnrhErrorMessage(status: number, body: unknown): string {
   const b = (body ?? {}) as Record<string, unknown>;
   const parts: string[] = [];
-  for (const k of ["mensagem", "message", "erro", "detail"]) if (typeof b[k] === "string") parts.push(b[k] as string);
+  for (const k of ["mensagem", "message", "internal_message", "erro", "detail"]) if (typeof b[k] === "string") parts.push(b[k] as string);
   for (const k of ["erros", "errors", "detalhes", "violacoes"]) if (Array.isArray(b[k])) for (const e of b[k] as unknown[]) parts.push(typeof e === "string" ? e : Object.values(e as object).filter((v) => typeof v === "string").join(": "));
   const msg = [...new Set(parts.filter(Boolean))].join(" | ") || (body && typeof body === "object" && Object.keys(b).length ? JSON.stringify(body) : "");
   const prefix = status === 401 ? "Usuário/Chave da FNRH inválidos." : status === 403 ? "Acesso negado pela FNRH." : `Recusado pela FNRH (HTTP ${status}).`;

@@ -1,4 +1,4 @@
-- FNRH submission runs server-side at check-in/manual resend; layout lives only in the tested fnrh adapter and never blocks check-in.
+- FNRH submission runs server-side at check-in/manual resend via the official v2 POST /hospedagem/registrar (Basic auth + cpf_solicitante header); layout lives only in the tested fnrh adapter, CEP→IBGE comes from ViaCEP, and failures never block check-in.
 - Walk-in (Balcão) reservations insert into reservations as confirmada, then reuse the payment and check-in RPCs; FNRH is sent only when linked occupant records are complete.
 - Guest pre-check-in uses an unguessable per-reservation token; public server functions verify it before using the admin client and only touch that reservation's occupants.
 - Channel overlaps are stored per feed event in ical_conflicts only for future dates (America/Sao_Paulo) and resolved through resolve_ical_conflict; past events are never imported or alerted, so alerts stay actionable.

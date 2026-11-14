@@ -4,7 +4,41 @@ import type { Guest } from "@/lib/guests";
 export type FnrhStatus = "pendente" | "enviado" | "erro" | "aguardando_credenciais";
 export const fnrhLabel: Record<FnrhStatus, string> = { pendente: "FNRH pendente", enviado: "Enviado com Sucesso", erro: "Erro na Integração", aguardando_credenciais: "FNRH aguardando credenciais" };
 
-type Stay = { id: string; check_in: string; check_out: string };
+type Stay = { id: string; check_in: string; check_out: string; travel_purpose?: string | null; notes?: string | null };
+
+/** Official FNRH domain ids (GET /dominios/fnrh/motivos_viagem and /meios_transporte, API v2.4.2). */
+export const FNRH_PURPOSES = { LAZER_FERIAS: "Lazer/Férias", NEGOCIOS: "Negócios/Trabalho", CONGRESSO_FEIRA: "Congresso/Feira", PARENTES_AMIGOS: "Parentes/Amigos", ESTUDOS_CURSOS: "Estudos/Cursos", SAUDE: "Saúde", RELIGIAO: "Religião", COMPRAS: "Compras" } as const;
+export type FnrhPurpose = keyof typeof FNRH_PURPOSES;
+export const FNRH_TRANSPORTS = { AUTOMOVEL: "Automóvel", ONIBUS: "Ônibus", AVIAO: "Avião", MOTO: "Moto", NAVIO_BARCO: "Navio/Barco", PE: "A pé", TREM: "Trem", BICICLETA: "Bicicleta" } as const;
+export type FnrhTransport = keyof typeof FNRH_TRANSPORTS;
+const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Converts stored free text (or an id) to the FNRH motivo_viagem_id; unknown/empty → LAZER_FERIAS (FNRH has no "Outro"). */
+export function purposeId(v: string | null | undefined): FnrhPurpose {
+  const t = fold(v ?? "").trim(); const up = t.toUpperCase();
+  if (up in FNRH_PURPOSES) return up as FnrhPurpose;
+  if (/negoc|trabalh|empres|servic|corporat/.test(t)) return "NEGOCIOS";
+  if (/congress|feira|evento|conferen/.test(t)) return "CONGRESSO_FEIRA";
+  if (/parent|amig|famil|visita/.test(t)) return "PARENTES_AMIGOS";
+  if (/estud|curso|escola|faculd/.test(t)) return "ESTUDOS_CURSOS";
+  if (/saude|medic|hospital|tratament/.test(t)) return "SAUDE";
+  if (/relig|igreja|romari|fe\b/.test(t)) return "RELIGIAO";
+  if (/compra/.test(t)) return "COMPRAS";
+  return "LAZER_FERIAS";
+}
+/** Converts free text (or an id) to the FNRH meio_transporte_id; unknown/empty → AUTOMOVEL. */
+export function transportId(v: string | null | undefined): FnrhTransport {
+  const t = fold(v ?? "").trim(); const up = t.toUpperCase();
+  if (up in FNRH_TRANSPORTS) return up as FnrhTransport;
+  if (/onibus|bus/.test(t)) return "ONIBUS";
+  if (/aviao|aere|voo/.test(t)) return "AVIAO";
+  if (/moto/.test(t)) return "MOTO";
+  if (/navio|barco|lancha/.test(t)) return "NAVIO_BARCO";
+  if (/\bpe\b|a pe|caminh/.test(t)) return "PE";
+  if (/trem/.test(t)) return "TREM";
+  if (/bicic|bike/.test(t)) return "BICICLETA";
+  return "AUTOMOVEL";
+}
+const noteValue = (notes: string | null | undefined, key: string) => notes?.match(new RegExp(`${key}:\\s*([^\\n|]+)`, "i"))?.[1]?.trim() ?? null;
 /** Address data resolved from a CEP (ViaCEP), keyed by the 8-digit CEP. */
 export type Place = { ibge: number; uf: string; bairro: string; logradouro: string };
 
@@ -34,6 +68,7 @@ export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; gues
   const titularDoc = titular?.document?.replace(/\W/g, "").toUpperCase() ?? "";
   const titularType = titular?.document_type?.toUpperCase().startsWith("PASS") ? "PASSAPORTE" : "CPF";
   let adults = 0, minors = 0;
+  const motivo = purposeId(stay.travel_purpose || noteValue(stay.notes, "Motivo")), transporte = transportId(noteValue(stay.notes, "Transporte"));
   const checkIn = ref.toISOString().replace(/\.\d{3}Z$/, "Z");
   const dados_hospede = guests.map(({ guest: g, is_primary }) => {
     const age = guestAge(g.birth_date, ref), faixa = ageGroup(age);
@@ -62,7 +97,7 @@ export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; gues
         documento_id: { numero_documento: doc, tipo_documento_id: doc ? docType : "" }, contato,
       },
       responsavel: minor ? { numero_documento: titularDoc, tipo_documento_id: titularType } : { numero_documento: "", tipo_documento_id: "" },
-      dados_ficha: { motivo_viagem_id: "", meio_transporte_id: "" },
+      dados_ficha: { motivo_viagem_id: motivo, meio_transporte_id: transporte },
     };
   });
   if (problems.length) return { ok: false, problems };

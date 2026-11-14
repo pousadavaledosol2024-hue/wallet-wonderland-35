@@ -97,7 +97,7 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
               <SelectContent><SelectItem value="com">Com Café da Manhã</SelectItem><SelectItem value="sem">Sem Café da Manhã</SelectItem></SelectContent></Select></div>
           <div className="space-y-1"><Label>Motivo da viagem</Label>
             <Select value={f.travelPurpose} onValueChange={v => set({ travelPurpose: v })}><SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-              <SelectContent>{TRAVEL_PURPOSES.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
+              <SelectContent>{Object.entries(TRAVEL_PURPOSES).map(([id, label]) => <SelectItem key={id} value={id}>{label}</SelectItem>)}</SelectContent></Select></div>
           <div className="space-y-1 sm:col-span-2"><Label>Observações internas</Label><Textarea value={f.notes} onChange={e => set({ notes: e.target.value })} /></div>
         </section>
         <section className="grid gap-3 border-t pt-4 sm:grid-cols-2">

@@ -1,27 +1,44 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { buildFnrhPayload, type FnrhStatus } from "@/lib/fnrh";
+import { buildFnrhPayload, cepOf, fnrhBase, fnrhErrorMessage, type FnrhStatus, type Place } from "@/lib/fnrh";
 import type { Guest } from "@/lib/guests";
 
-/** Sends the reservation's occupants to FNRH Digital and records the outcome on the reservation and in the log. */
+async function lookupCep(cep: string): Promise<Place | null> {
+  try {
+    const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal: AbortSignal.timeout(6000) });
+    const j = await r.json() as Record<string, string>;
+    if (!r.ok || j["erro"] || !j["ibge"]) return null;
+    return { ibge: Number(j["ibge"]), uf: j["uf"] ?? "", bairro: j["bairro"] ?? "", logradouro: j["logradouro"] ?? "" };
+  } catch { return null; }
+}
+
+/** Sends the reservation's occupants to FNRH Digital (POST /hospedagem/registrar) and records the outcome. */
 export async function submitFnrh(supabase: SupabaseClient<Database>, account: string, reservationId: string, trigger: "checkin" | "manual") {
-  const { data: stay } = await supabase.from("reservations").select("id, check_in, check_out").eq("id", reservationId).eq("user_id", account).single();
+  const { data: stay } = await supabase.from("reservations").select("id, check_in, check_out, fnrh_status, fnrh_protocol").eq("id", reservationId).eq("user_id", account).single();
   if (!stay) throw Error("Reserva não encontrada.");
+  if (stay.fnrh_status === "enviado" && stay.fnrh_protocol) return { status: "enviado" as FnrhStatus, message: null, protocol: stay.fnrh_protocol };
   const { data: links } = await supabase.from("reservation_guests").select("is_primary, guest:guests(*)").eq("reservation_id", reservationId);
-  const built = buildFnrhPayload(stay, (links ?? []) as unknown as { is_primary: boolean; guest: Guest }[], new Date());
+  const rows = (links ?? []) as unknown as { is_primary: boolean; guest: Guest }[];
+  const places: Record<string, Place> = {};
+  for (const cep of new Set(rows.map((r) => cepOf(r.guest?.address)).filter(Boolean) as string[])) { const p = await lookupCep(cep); if (p) places[cep] = p; }
+  const built = buildFnrhPayload(stay, rows, new Date(), places);
   let status: FnrhStatus, message: string | null = null, protocol: string | null = null, http: number | null = null;
-  const url = process.env["FNRH_API_URL"], id = process.env["FNRH_USUARIO"], secret = process.env["FNRH_CHAVE"];
+  const url = process.env["FNRH_API_URL"], user = process.env["FNRH_USUARIO"], key = process.env["FNRH_CHAVE"], cpf = process.env["FNRH_CPF_SOLICITANTE"]?.replace(/\D/g, "");
   if (!built.ok) { status = "erro"; message = built.problems.join(" "); }
-  else if (!url || !id || !secret) { status = "aguardando_credenciais"; message = "Credenciais da FNRH Digital ainda não configuradas."; }
+  else if (!url || !user || !key) { status = "aguardando_credenciais"; message = "Credenciais da FNRH Digital ainda não configuradas."; }
+  else if (!cpf || cpf.length !== 11) { status = "aguardando_credenciais"; message = "Falta o CPF do responsável pelo envio (FNRH_CPF_SOLICITANTE)."; }
   else {
     try {
-      const res = await fetch(url, { method: "POST", signal: AbortSignal.timeout(15000), headers: { "Content-Type": "application/json", Authorization: `Basic ${btoa(`${id}:${secret}`)}` }, body: JSON.stringify(built.payload) });
+      const res = await fetch(`${fnrhBase(url)}/hospedagem/registrar`, { method: "POST", signal: AbortSignal.timeout(20000), headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Basic ${btoa(`${user}:${key}`)}`, cpf_solicitante: cpf }, body: JSON.stringify(built.payload) });
       http = res.status;
-      const body = await res.json().catch(() => ({})) as Record<string, unknown>;
-      protocol = String(body["protocolo"] ?? body["protocol"] ?? body["recibo"] ?? "") || null;
-      if (res.ok) status = "enviado";
-      else { status = "erro"; message = String(body["mensagem"] ?? body["message"] ?? `Recusado pela FNRH (HTTP ${res.status}).`).slice(0, 1000); }
-    } catch { status = "erro"; message = "Não foi possível contatar a FNRH Digital."; }
+      const text = await res.text();
+      let body: unknown = {}; try { body = JSON.parse(text); } catch { body = text ? { mensagem: text.slice(0, 500) } : {}; }
+      if (res.ok) {
+        const r = ((body as { dados?: { reserva?: Record<string, unknown> } }).dados?.reserva) ?? {};
+        protocol = String(r["reserva_id"] ?? r["numero_reserva"] ?? reservationId);
+        status = "enviado";
+      } else { status = "erro"; message = fnrhErrorMessage(res.status, body); console.error("FNRH rejected", res.status, message); }
+    } catch (e) { status = "erro"; message = "Não foi possível contatar a FNRH Digital."; console.error("FNRH fetch failed", e); }
   }
   await supabase.from("reservations").update({ fnrh_status: status, fnrh_error: message, ...(status === "enviado" ? { fnrh_protocol: protocol, fnrh_sent_at: new Date().toISOString() } : {}) }).eq("id", reservationId).eq("user_id", account);
   await supabase.from("fnrh_submissions").insert({ user_id: account, reservation_id: reservationId, status, trigger, protocol, message, http_status: http });

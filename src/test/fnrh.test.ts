@@ -20,6 +20,7 @@ describe("FNRH v2 /hospedagem/registrar", () => {
   it("sem hóspedes bloqueia envio", () => { expect(buildFnrhPayload(stay, [], ref).ok).toBe(false); });
   it("URL do portal vira base da API de produção", () => {
     expect(fnrhBase("https://fnrh.turismo.serpro.gov.br")).toBe("https://fnrh.turismo.serpro.gov.br/FNRH_API/rest/v2");
+    expect(fnrhBase("[https://fnrh.turismo.serpro.gov.br](https://fnrh.turismo.serpro.gov.br)")).toBe("https://fnrh.turismo.serpro.gov.br/FNRH_API/rest/v2");
     expect(countryCode("Argentina")).toBe("AR");
   });
 });

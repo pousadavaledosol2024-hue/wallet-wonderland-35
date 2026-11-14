@@ -70,7 +70,7 @@ export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; gues
 }
 
 /** FNRH base URL (accepts the portal root or the full /FNRH_API/rest/v2 base). */
-export const fnrhBase = (url: string) => { const u = url.trim().replace(/\/+$/, ""); return /\/FNRH_API\//i.test(u) ? u : `${u}/FNRH_API/rest/v2`; };
+export const fnrhBase = (url: string) => { const u = (url.match(/https?:\/\/[^\s\[\]()<>"']+/)?.[0] ?? url.trim()).replace(/\/+$/, ""); return /\/FNRH_API\//i.test(u) ? u : `${u}/FNRH_API/rest/v2`; };
 
 /** Turns an FNRH error body into a readable message for the panel. */
 export function fnrhErrorMessage(status: number, body: unknown): string {

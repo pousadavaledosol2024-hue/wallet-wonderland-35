@@ -2,27 +2,83 @@ import { guestAge, ageGroup } from "@/lib/reservation-guests";
 import type { Guest } from "@/lib/guests";
 
 export type FnrhStatus = "pendente" | "enviado" | "erro" | "aguardando_credenciais";
-export const fnrhLabel: Record<FnrhStatus, string> = { pendente: "FNRH pendente", enviado: "FNRH enviada", erro: "Erro na FNRH", aguardando_credenciais: "FNRH aguardando credenciais" };
+export const fnrhLabel: Record<FnrhStatus, string> = { pendente: "FNRH pendente", enviado: "Enviado com Sucesso", erro: "Erro na Integração", aguardando_credenciais: "FNRH aguardando credenciais" };
 
 type Stay = { id: string; check_in: string; check_out: string };
-export type FnrhGuest = { nome: string; documento: string | null; tipo_documento: string; data_nascimento: string; nacionalidade: string; faixa: "Adulto" | "Criança"; titular: boolean; telefone: string | null; email: string | null; endereco: string | null };
-export type FnrhPayload = { reserva: string; entrada: string; saida: string; hospedes: FnrhGuest[] };
+/** Address data resolved from a CEP (ViaCEP), keyed by the 8-digit CEP. */
+export type Place = { ibge: number; uf: string; bairro: string; logradouro: string };
+
+/** Layout of POST /hospedagem/registrar, FNRH API v2.4.2 (Ministério do Turismo). */
+export type FnrhPayload = {
+  reserva: { numero_reserva: string; numero_reserva_ota: string; data_entrada: string; data_saida: string; quantidade_hospede_adulto: number; quantidade_hospede_menor: number; origem_reserva_id: "MEIOHOSPEDAGEM" };
+  dados_hospede: Record<string, unknown>[];
+};
+
+const COUNTRIES: Record<string, string> = { brasil: "BR", brasileira: "BR", brasileiro: "BR", br: "BR", argentina: "AR", argentino: "AR", uruguai: "UY", uruguaia: "UY", uruguaio: "UY", paraguai: "PY", paraguaia: "PY", paraguaio: "PY", chile: "CL", chilena: "CL", chileno: "CL", "estados unidos": "US", americana: "US", americano: "US", "norte-americana": "US", "norte-americano": "US", portugal: "PT", portuguesa: "PT", "português": "PT", portugues: "PT", "itália": "IT", italia: "IT", italiana: "IT", italiano: "IT", "alemanha": "DE", "alemã": "DE", "alemão": "DE", "frança": "FR", francesa: "FR", "francês": "FR", "espanha": "ES", espanhola: "ES", espanhol: "ES", "colômbia": "CO", colombiana: "CO", colombiano: "CO", peru: "PE", peruana: "PE", peruano: "PE", "bolívia": "BO", boliviana: "BO", boliviano: "BO", venezuela: "VE", venezuelana: "VE", venezuelano: "VE" };
+export function countryCode(v: string | null | undefined): string | null {
+  const t = (v ?? "").trim(); if (!t) return null;
+  if (/^[A-Za-z]{2}$/.test(t)) return t.toUpperCase();
+  return COUNTRIES[t.toLowerCase()] ?? null;
+}
+export const cepOf = (address: string | null | undefined) => address?.match(/\b(\d{5})-?(\d{3})\b/)?.slice(1, 3).join("") ?? null;
+const houseNumber = (address: string) => address.replace(/\b\d{5}-?\d{3}\b/, "").match(/,\s*(?:n[ºo°.]?\s*)?(\d+[A-Za-z]?)/i)?.[1] ?? "S/N";
 
 /**
- * Builds the submission from linked occupants. Field names are provisional until
- * the official FNRH Digital technical layout is available; adjust only here.
+ * Builds the FNRH v2 /hospedagem/registrar body from linked occupants (all with check-in done).
+ * The layout lives only here; problems are reported per guest so the panel can show what to fix.
  */
-export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; guest: Guest }[], ref: Date): { ok: true; payload: FnrhPayload } | { ok: false; problems: string[] } {
+export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; guest: Guest }[], ref: Date, places: Record<string, Place> = {}): { ok: true; payload: FnrhPayload } | { ok: false; problems: string[] } {
   const problems: string[] = [];
   if (!guests.length) problems.push("Nenhum hóspede vinculado à reserva.");
-  const hospedes = guests.map(({ guest: g, is_primary }) => {
+  const titular = guests.find((x) => x.is_primary)?.guest ?? guests[0]?.guest;
+  const titularDoc = titular?.document?.replace(/\W/g, "").toUpperCase() ?? "";
+  const titularType = titular?.document_type?.toUpperCase().startsWith("PASS") ? "PASSAPORTE" : "CPF";
+  let adults = 0, minors = 0;
+  const checkIn = ref.toISOString().replace(/\.\d{3}Z$/, "Z");
+  const dados_hospede = guests.map(({ guest: g, is_primary }) => {
     const age = guestAge(g.birth_date, ref), faixa = ageGroup(age);
-    const label = g.full_name || "Hóspede sem nome";
+    const label = g.full_name?.trim() || "Hóspede sem nome";
     if (!g.full_name?.trim()) problems.push("Hóspede sem nome completo.");
     if (!g.birth_date || faixa === null) problems.push(`${label}: data de nascimento ausente.`);
-    if (!g.nationality?.trim()) problems.push(`${label}: nacionalidade ausente.`);
-    if (faixa === "Adulto" && !g.document?.trim()) problems.push(`${label}: documento obrigatório para adultos.`);
-    return { nome: g.full_name.trim(), documento: g.document?.replace(/\D/g, "") || g.document || null, tipo_documento: g.document_type, data_nascimento: g.birth_date ?? "", nacionalidade: g.nationality, faixa: faixa ?? "Adulto", titular: is_primary, telefone: g.phone, email: g.email, endereco: g.address };
+    const nat = countryCode(g.nationality);
+    if (!nat) problems.push(`${label}: nacionalidade "${g.nationality || "vazia"}" não reconhecida (use o país, ex.: Brasileira, Argentina ou a sigla AR).`);
+    const doc = g.document?.replace(/\W/g, "").toUpperCase() ?? "";
+    const docType = g.document_type?.toUpperCase().startsWith("PASS") ? "PASSAPORTE" : "CPF";
+    const minor = age !== null && age < 18;
+    if (minor) minors++; else adults++;
+    if (!minor && !doc) problems.push(`${label}: CPF ou passaporte obrigatório para adultos.`);
+    if (doc && docType === "CPF" && doc.length !== 11) problems.push(`${label}: CPF deve ter 11 dígitos.`);
+    if (minor && !titularDoc) problems.push(`${label}: menor de idade exige documento do titular responsável.`);
+    const residence = nat ?? "BR";
+    const cep = cepOf(g.address), place = cep ? places[cep] : undefined;
+    if (residence === "BR" && !minor && !place) problems.push(cep ? `${label}: CEP ${cep} não encontrado.` : `${label}: informe o CEP no endereço (ex.: "Rua X, 123, Bairro - 37000-000").`);
+    const contato: Record<string, unknown> = { email: g.email?.trim() ?? "", telefone: g.phone?.replace(/\D/g, "") ?? "", PaisResidencia_id: residence };
+    if (place && cep) Object.assign(contato, { cep, logradouro: place.logradouro || (g.address ?? "").split(",")[0]!.trim(), numero: houseNumber(g.address ?? ""), complemento: "", bairro: place.bairro || "Centro", cidade_id: place.ibge, estado_id: place.uf });
+    return {
+      is_principal: is_primary, situacao_hospede: "CHECKIN_REALIZADO", check_in_em: checkIn, check_out_em: "",
+      dados_pessoais: {
+        nome: label.toUpperCase(), nome_social: "", PaisNacionalidade_id: nat ?? "", genero_id: "NAOINFORMADO", GeneroDescricao: "", data_nascimento: g.birth_date ?? "",
+        raca_id: "NAOINFORMAR", deficiencia_id: "NAOINFORMAR", tipo_deficiencia_id: "",
+        documento_id: { numero_documento: doc, tipo_documento_id: doc ? docType : "" }, contato,
+      },
+      responsavel: minor ? { numero_documento: titularDoc, tipo_documento_id: titularType } : { numero_documento: "", tipo_documento_id: "" },
+      dados_ficha: { motivo_viagem_id: "", meio_transporte_id: "" },
+    };
   });
-  return problems.length ? { ok: false, problems } : { ok: true, payload: { reserva: stay.id, entrada: stay.check_in, saida: stay.check_out, hospedes } };
+  if (problems.length) return { ok: false, problems };
+  return { ok: true, payload: { reserva: { numero_reserva: stay.id, numero_reserva_ota: "", data_entrada: stay.check_in, data_saida: stay.check_out, quantidade_hospede_adulto: adults, quantidade_hospede_menor: minors, origem_reserva_id: "MEIOHOSPEDAGEM" }, dados_hospede } };
+}
+
+/** FNRH base URL (accepts the portal root or the full /FNRH_API/rest/v2 base). */
+export const fnrhBase = (url: string) => { const u = url.trim().replace(/\/+$/, ""); return /\/FNRH_API\//i.test(u) ? u : `${u}/FNRH_API/rest/v2`; };
+
+/** Turns an FNRH error body into a readable message for the panel. */
+export function fnrhErrorMessage(status: number, body: unknown): string {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const parts: string[] = [];
+  for (const k of ["mensagem", "message", "erro", "detail"]) if (typeof b[k] === "string") parts.push(b[k] as string);
+  for (const k of ["erros", "errors", "detalhes", "violacoes"]) if (Array.isArray(b[k])) for (const e of b[k] as unknown[]) parts.push(typeof e === "string" ? e : Object.values(e as object).filter((v) => typeof v === "string").join(": "));
+  const msg = [...new Set(parts.filter(Boolean))].join(" | ") || (body && typeof body === "object" && Object.keys(b).length ? JSON.stringify(body) : "");
+  const prefix = status === 401 ? "Usuário/Chave da FNRH inválidos." : status === 403 ? "Acesso negado pela FNRH." : `Recusado pela FNRH (HTTP ${status}).`;
+  return `${prefix}${msg ? " " + msg : ""}`.slice(0, 1000);
 }

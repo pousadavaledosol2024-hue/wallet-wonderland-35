@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { normalizeDocument } from "@/lib/guests";
 import { occupantProblem } from "@/lib/precheckin";
+import { FNRH_PURPOSES, purposeId } from "@/lib/fnrh";
 
 const token = z.string().regex(/^[a-f0-9]{64}$/);
 const OPEN = ["pre_reserva", "confirmada", "hospedado"];
@@ -9,7 +10,7 @@ const GUEST_FIELDS = "id, full_name, document, document_type, birth_date, nation
 
 async function load(t: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: r } = await supabaseAdmin.from("reservations").select("id, user_id, guest_id, guest_name, check_in, check_out, guests_count, status, room:rooms(name)").eq("precheckin_token", t).maybeSingle();
+  const { data: r } = await supabaseAdmin.from("reservations").select("id, user_id, guest_id, guest_name, check_in, check_out, guests_count, status, travel_purpose, room:rooms(name)").eq("precheckin_token", t).maybeSingle();
   if (!r || !OPEN.includes(r.status)) throw Error("Link de pré-check-in inválido ou expirado.");
   return { sb: supabaseAdmin, r };
 }
@@ -22,7 +23,7 @@ export const getPrecheckin = createServerFn({ method: "POST" })
     const { data: links } = await sb.from("reservation_guests").select(`is_primary, guest:guests(${GUEST_FIELDS})`).eq("reservation_id", r.id).order("is_primary", { ascending: false });
     const room = r.room as { name: string } | null;
     return {
-      guestName: r.guest_name, checkIn: r.check_in, checkOut: r.check_out, guestsCount: r.guests_count, room: room?.name ?? "",
+      guestName: r.guest_name, checkIn: r.check_in, checkOut: r.check_out, guestsCount: r.guests_count, room: room?.name ?? "", travelPurpose: r.travel_purpose ? purposeId(r.travel_purpose) : "",
       occupants: (links ?? []).filter(l => l.guest).map(l => ({ ...(l.guest as unknown as Record<string, string | null>), is_primary: l.is_primary })),
     };
   });
@@ -37,7 +38,7 @@ const person = z.object({
 
 /** Public: saves FNRH data for the holder and companions of the token's reservation only. */
 export const savePrecheckin = createServerFn({ method: "POST" })
-  .inputValidator(input => z.object({ token, people: z.array(person).min(1).max(30) }).parse(input))
+  .inputValidator(input => z.object({ token, travelPurpose: z.enum(Object.keys(FNRH_PURPOSES) as [keyof typeof FNRH_PURPOSES, ...(keyof typeof FNRH_PURPOSES)[]], { message: "Selecione o motivo da viagem." }), people: z.array(person).min(1).max(30) }).parse(input))
   .handler(async ({ data }) => {
     const { sb, r } = await load(data.token);
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -66,6 +67,6 @@ export const savePrecheckin = createServerFn({ method: "POST" })
         linked.add(guestId);
       }
     }
-    await sb.from("reservations").update({ precheckin_completed_at: new Date().toISOString() }).eq("id", r.id);
+    await sb.from("reservations").update({ precheckin_completed_at: new Date().toISOString(), travel_purpose: data.travelPurpose }).eq("id", r.id);
     return { ok: true };
   });

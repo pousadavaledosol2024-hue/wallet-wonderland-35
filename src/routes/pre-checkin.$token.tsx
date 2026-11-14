@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { PublicShell } from "@/components/public-shell";
 import { getPrecheckin, savePrecheckin } from "@/lib/precheckin.functions";
 import { occupantProblem } from "@/lib/precheckin";
+import { FNRH_PURPOSES, type FnrhPurpose } from "@/lib/fnrh";
 
 export const Route = createFileRoute("/pre-checkin/$token")({
   head: () => ({ meta: [
@@ -29,9 +30,10 @@ function Precheckin() {
   const get = useServerFn(getPrecheckin), save = useServerFn(savePrecheckin);
   const [info, setInfo] = useState<Awaited<ReturnType<typeof getPrecheckin>> | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
+  const [purpose, setPurpose] = useState<FnrhPurpose | "">("");
   const [error, setError] = useState(""), [ok, setOk] = useState(false), [busy, setBusy] = useState(false);
   useEffect(() => { get({ data: { token } }).then(res => {
-    setInfo(res);
+    setInfo(res); setPurpose(res.travelPurpose as FnrhPurpose | "");
     const list: Person[] = res.occupants.map(o => { const g = o as unknown as Record<string, unknown>; return { ...blank(Boolean(g["is_primary"])), ...Object.fromEntries(Object.entries(g).filter(([, v]) => v != null && v !== "")), id: String(g["id"]) } as Person; });
     if (!list.some(p => p.is_primary)) list.unshift({ ...blank(true), full_name: res.guestName });
     while (list.length < res.guestsCount) list.push(blank());
@@ -44,8 +46,9 @@ function Precheckin() {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
     const problem = people.map(p => occupantProblem(p, today)).find(Boolean);
     if (problem) return setError(problem);
+    if (!purpose) return setError("Selecione o motivo da viagem.");
     setBusy(true);
-    try { await save({ data: { token, people } }); setOk(true); window.scrollTo(0, 0); }
+    try { await save({ data: { token, travelPurpose: purpose, people } }); setOk(true); window.scrollTo(0, 0); }
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar."); } finally { setBusy(false); }
   }
 
@@ -57,6 +60,9 @@ function Precheckin() {
     </section>
     {ok && <p role="status" className="mb-4 rounded-lg border bg-card p-4 text-sm font-medium">Fichas salvas com sucesso! Obrigado — sua chegada será mais rápida. Você pode voltar a este link para corrigir os dados.</p>}
     <form className="space-y-6" onSubmit={submit}>
+      <div className="space-y-1 rounded-lg border bg-card p-4"><Label htmlFor="travel-purpose">Motivo da viagem *</Label>
+        <select id="travel-purpose" required className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={purpose} onChange={e => setPurpose(e.target.value as FnrhPurpose)}>
+          <option value="" disabled>Selecione</option>{Object.entries(FNRH_PURPOSES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div>
       {people.map((p, i) => <fieldset key={p.id ?? i} className="space-y-3 rounded-lg border bg-card p-4">
         <div className="flex items-center justify-between"><legend className="font-medium">{p.is_primary ? "Titular" : `Acompanhante ${i}`}</legend>
           {!p.is_primary && !p.id && <Button type="button" size="sm" variant="ghost" onClick={() => setPeople(l => l.filter((_, j) => j !== i))}>Remover</Button>}</div>

@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { calculateStay, companyDiscount, finalPrice } from "@/lib/pricing";
+import { calculateStay, finalPrice } from "@/lib/pricing";
+import { applyPartnerDiscount } from "@/lib/partner-discount";
 
 const count = z.number().int().min(0).max(100);
 export const registerCheckIn = createServerFn({ method: "POST" })
@@ -31,7 +32,7 @@ export const registerCheckIn = createServerFn({ method: "POST" })
     if (data.companyId) {
       const { data: company } = await context.supabase.from("guests").select("discount_percent, person_type").eq("id", data.companyId).eq("user_id", account).maybeSingle();
       if (!company || company.person_type !== "pj") throw Error("Empresa pagadora inválida.");
-      total = companyDiscount(total, Number(company.discount_percent));
+      total = applyPartnerDiscount(total, price.breakfast).net;
     }
     const composition = `${data.guests.adults} adulto(s), ${data.guests.children} criança(s); pets: ${data.guests.petSmall} pequeno(s), ${data.guests.petMedium} médio(s), ${data.guests.petLarge} grande(s).`;
     const { data: created, error } = await context.supabase.from("reservations").insert({

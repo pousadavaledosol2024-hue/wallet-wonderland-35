@@ -14,7 +14,7 @@ const person = z.object({
 const schema = z.object({
   roomId: z.string().uuid(), checkIn: date, checkOut: date, adults: z.number().int().min(1).max(50), children: z.number().int().min(0).max(50),
   total: z.number().finite().min(0).max(1_000_000), paid: z.number().finite().min(0), method: z.enum(PAYMENT_METHODS),
-  status: z.enum(["confirmada", "hospedado"]), notes: z.string().max(5000), travelPurpose: z.string().max(60), breakfast: z.boolean(),
+  status: z.enum(["confirmada", "hospedado"]), notes: z.string().max(5000), travelPurpose: z.string().max(60), breakfast: z.boolean(), companyId: z.union([z.string().uuid(), z.literal("")]).optional(),
   holder: z.object({
     full_name: z.string().trim().min(1).max(200), document: z.string().trim().min(1).max(60), birth_date: optDate,
     phone: z.string().trim().max(30), email: z.union([z.string().trim().email().max(254), z.literal("")]),
@@ -39,12 +39,13 @@ export const createCounterReservation = createServerFn({ method: "POST" }).middl
     if (data.adults + data.children > room.capacity) throw Error("A quantidade de hóspedes excede a capacidade do quarto.");
     if (data.status === "hospedado" && room.status !== "disponivel") throw Error("O quarto não está disponível para check-in agora.");
 
+    if (data.companyId) { const { data: c } = await sb.from("guests").select("id").eq("id", data.companyId).eq("user_id", account).eq("person_type", "pj").maybeSingle(); if (!c) throw Error("Empresa parceira inválida."); }
     const composition = `${data.adults} adulto(s), ${data.children} criança(s).`;
     const { data: created, error } = await sb.from("reservations").insert({
       user_id: account, room_id: room.id, guest_name: data.holder.full_name, guest_document: data.holder.document,
       guest_phone: data.holder.phone || null, guest_email: data.holder.email || null, guests_count: data.adults + data.children,
       check_in: data.checkIn, check_out: data.checkOut, total_amount: data.total, paid_amount: 0, status: "confirmada",
-      source: COUNTER_SOURCE, travel_purpose: data.travelPurpose || null, breakfast: data.breakfast, notes: [data.notes, composition].filter(Boolean).join("\n"),
+      source: COUNTER_SOURCE, travel_purpose: data.travelPurpose || null, breakfast: data.breakfast, company_id: data.companyId || null, notes: [data.notes, composition].filter(Boolean).join("\n"),
     }).select("id, guest_id").single();
     if (error || !created) throw Error(error?.code === "23P01" ? "Este quarto já está reservado ou bloqueado nas datas selecionadas." : "Não foi possível registrar a reserva.");
 

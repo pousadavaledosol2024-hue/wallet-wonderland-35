@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { applyPartnerDiscount } from "@/lib/partner-discount";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Plus, Trash2 } from "lucide-react";
@@ -32,7 +34,9 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
   const qc = useQueryClient();
   const save = useServerFn(createCounterReservation);
   const today = todayISO();
-  const [f, setF] = useState({ checkIn: today, checkOut: "", roomId: "", adults: 1, children: 0, total: "", paid: "0", method: "Pix" as (typeof PAYMENT_METHODS)[number], status: "confirmada" as "confirmada" | "hospedado", notes: "", travelPurpose: "", breakfast: true });
+  const [f, setF] = useState({ checkIn: today, checkOut: "", roomId: "", adults: 1, children: 0, total: "", paid: "0", method: "Pix" as (typeof PAYMENT_METHODS)[number], status: "confirmada" as "confirmada" | "hospedado", notes: "", travelPurpose: "", breakfast: true, companyId: "" });
+  const [companies, setCompanies] = useState<{ id: string; full_name: string; trade_name: string | null }[]>([]);
+  useEffect(() => { void supabase.from("guests").select("id, full_name, trade_name").eq("person_type", "pj").eq("partner_status", "ativa").order("full_name").then(({ data }) => setCompanies(data ?? [])); }, []);
   const [holder, setHolder] = useState(emptyHolder);
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [later, setLater] = useState(true);
@@ -42,10 +46,11 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
   const dateProblem = stayProblem(f.checkIn, f.checkOut, f.status, today);
   const free = useMemo(() => dateProblem ? [] : rooms.filter(r => isRoomFree(r.id, reservations, f.checkIn, f.checkOut) && r.capacity >= f.adults + f.children && (f.status !== "hospedado" || r.status === "disponivel")), [rooms, reservations, f.checkIn, f.checkOut, f.adults, f.children, f.status, dateProblem]);
   const room = free.find(r => r.id === f.roomId);
-  const suggested = useMemo(() => {
+  const quote = useMemo(() => {
     if (!room || dateProblem) return null;
-    try { const p = calculateStay(Number(room.daily_rate), f.checkIn, f.checkOut, { adults: f.adults, children: f.children, petSmall: 0, petMedium: 0, petLarge: 0 }, settings, f.breakfast); return finalPrice(p.total, settings, p.breakfast).total; } catch { return null; }
-  }, [room, f.checkIn, f.checkOut, f.adults, f.children, f.breakfast, settings, dateProblem]);
+    try { const p = calculateStay(Number(room.daily_rate), f.checkIn, f.checkOut, { adults: f.adults, children: f.children, petSmall: 0, petMedium: 0, petLarge: 0 }, settings, f.breakfast); const base = finalPrice(p.total, settings, p.breakfast).total; return f.companyId ? applyPartnerDiscount(base, p.breakfast) : { gross: base, discount: 0, net: base }; } catch { return null; }
+  }, [room, f.checkIn, f.checkOut, f.adults, f.children, f.breakfast, f.companyId, settings, dateProblem]);
+  const suggested = quote?.net ?? null;
   const total = f.total === "" ? suggested ?? 0 : Number(f.total.replace(",", "."));
   const paid = Number(f.paid.replace(",", ".") || 0);
 
@@ -87,7 +92,12 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
             {dateProblem && f.checkOut && <p className="text-xs text-destructive">{dateProblem}</p>}
           </div>
           <div className="space-y-1"><Label>Valor total (R$)</Label><Input inputMode="decimal" placeholder={suggested != null ? String(suggested) : "0"} value={f.total} onChange={e => set({ total: e.target.value })} />
-            {suggested != null && <p className="text-xs text-muted-foreground">Pela tarifa: {brl(suggested)}{f.total === "" ? " (usado se ficar vazio)" : ""}</p>}</div>
+            {suggested != null && <p className="text-xs text-muted-foreground">Pela tarifa: {brl(suggested)}{f.total === "" ? " (usado se ficar vazio)" : ""}</p>}
+            {quote && quote.discount > 0 && <p className="text-xs text-muted-foreground">Bruto {brl(quote.gross)} − Empresa Parceira (5%) {brl(quote.discount)}. Você pode ajustar o valor.</p>}</div>
+          <div className="space-y-1"><Label>Empresa parceira</Label>
+            <Select value={f.companyId || "none"} onValueChange={v => set({ companyId: v === "none" ? "" : v })}><SelectTrigger aria-label="Empresa parceira"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="none">Nenhuma</SelectItem>{companies.map(c => <SelectItem key={c.id} value={c.id}>{c.trade_name || c.full_name} (−5% com café)</SelectItem>)}</SelectContent></Select>
+            {f.companyId && !f.breakfast && <p className="text-xs text-muted-foreground">Sem café: o desconto de parceiro não se aplica.</p>}</div>
           <div className="space-y-1"><Label>Valor recebido agora (R$)</Label><Input inputMode="decimal" value={f.paid} onChange={e => set({ paid: e.target.value })} /></div>
           <div className="space-y-1"><Label>Forma de pagamento</Label>
             <Select value={f.method} onValueChange={v => set({ method: v as typeof f.method })}><SelectTrigger><SelectValue /></SelectTrigger>

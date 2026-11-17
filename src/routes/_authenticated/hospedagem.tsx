@@ -30,7 +30,8 @@ import { toast } from "sonner";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { configOptions, useConfigRefresh } from "@/lib/admin-config";
-import { calculateStay, configuredBaseRate, defaultBreakfast, finalPrice, companyDiscount } from "@/lib/pricing";
+import { calculateStay, configuredBaseRate, defaultBreakfast, finalPrice } from "@/lib/pricing";
+import { applyPartnerDiscount } from "@/lib/partner-discount";
 import { registerCheckIn } from "@/lib/check-in.functions";
 import { managementOptions, useManagementRealtime, todayISO } from "@/lib/management";
 import { CrudActions } from "@/components/crud-actions";
@@ -437,7 +438,7 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
   if (room) {
     try {
       price = calculateStay(Number(room.daily_rate), today, f.check_out, guests, config.settings, breakfast);
-      price = { ...price, total: companyDiscount(finalPrice(price.total, config.settings, breakfast).total, Number(companies.find(c => c.id === companyId)?.discount_percent ?? 0)) };
+      price = { ...price, total: (companyId ? applyPartnerDiscount(finalPrice(price.total, config.settings, breakfast).total, breakfast).net : finalPrice(price.total, config.settings, breakfast).total) };
       if (guests.adults + guests.children > room.capacity) priceError = "A quantidade de hóspedes excede a capacidade do quarto.";
     } catch (e) { priceError = e instanceof Error ? e.message : "Confira as tarifas."; }
   }
@@ -490,9 +491,9 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
             <Label htmlFor="gcompany">Empresa pagadora (PJ)</Label>
             <select id="gcompany" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
               <option value="">Nenhuma — o próprio hóspede paga</option>
-              {companies.map((c) => <option key={c.id} value={c.id}>{c.full_name}{c.document ? ` — ${c.document}` : ""}{Number(c.discount_percent) > 0 ? ` (−${Number(c.discount_percent).toLocaleString("pt-BR")}%)` : ""}</option>)}
+              {companies.map((c) => <option key={c.id} value={c.id}>{c.full_name}{c.document ? ` — ${c.document}` : ""} (−5% com café)</option>)}
             </select>
-            <p className="text-xs text-muted-foreground">Cadastre empresas em Empresas Parceiras. O desconto da empresa é aplicado sozinho ao salvar o check-in. A estadia fica no histórico do hóspede e do CNPJ.</p>
+            <p className="text-xs text-muted-foreground">Cadastre empresas em Empresas Parceiras. Empresa parceira tem 5% de desconto em estadias com café, aplicado sozinho ao salvar o check-in. A estadia fica no histórico do hóspede e do CNPJ.</p>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-1.5">

@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/empresas")({
 const empty = { full_name: "", trade_name: "", document: "", contact_name: "", email: "", phone: "", address: "", state_registration: "", discount_percent: "0", partner_status: "ativa" as "ativa" | "inativa" };
 const origin = () => typeof window !== "undefined" ? window.location.origin : "";
 const linkFor = (c: Company) => `${origin()}/cadastro-empresa/${c.signup_token}`;
-const message = (c: Company) => `Olá${c.contact_name ? `, ${c.contact_name.split(" ")[0]}` : ""}! A ${c.trade_name || c.full_name} é parceira da Pousada Vale do Sol${Number(c.discount_percent) > 0 ? `, com ${Number(c.discount_percent).toLocaleString("pt-BR")}% de desconto nas hospedagens` : ""}. Peça aos colaboradores que preencham a ficha de hóspede neste link: ${linkFor(c)}`;
+const message = (c: Company) => `Olá${c.contact_name ? `, ${c.contact_name.split(" ")[0]}` : ""}! A ${c.trade_name || c.full_name} é parceira da Pousada Vale do Sol${true ? `, com 5% de desconto nas hospedagens com café da manhã` : ""}. Peça aos colaboradores que preencham a ficha de hóspede neste link: ${linkFor(c)}`;
 
 function EmpresasPage() {
   const qc = useQueryClient();
@@ -62,14 +62,14 @@ function EmpresasPage() {
     <p className="text-sm text-muted-foreground">Visível só para administradores. Empresas que se cadastram pelo link público começam inativas. O desconto é aplicado sozinho no check-in quando a empresa é escolhida como pagadora.</p>
     <section className="overflow-x-auto rounded-lg border bg-card">
       <table className="w-full min-w-[900px] text-sm">
-        <thead className="border-b text-left text-muted-foreground"><tr>{["Nome", "CNPJ", "Contato", "E-mail", "Telefone", "% Desconto", "Status", "Ações"].map(h => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+        <thead className="border-b text-left text-muted-foreground"><tr>{["Nome", "CNPJ", "Contato", "E-mail", "Telefone", "Benefício", "Status", "Ações"].map(h => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
         <tbody>
           {data.companies.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">Nenhuma empresa cadastrada.</td></tr>}
           {data.companies.map(c => <tr key={c.id} className="border-b align-top last:border-0">
             <td className="px-3 py-2"><p className="font-medium">{c.trade_name || c.full_name}</p>{c.trade_name && <p className="text-xs text-muted-foreground">{c.full_name}</p>}<p className="text-xs text-muted-foreground">{data.employees.filter(e => e.employer_id === c.id).length} colaborador(es)</p></td>
             <td className="px-3 py-2 whitespace-nowrap">{c.document ? formatCnpj(c.document) : "—"}</td>
             <td className="px-3 py-2">{c.contact_name || "—"}</td><td className="px-3 py-2">{c.email || "—"}</td><td className="px-3 py-2 whitespace-nowrap">{c.phone || "—"}</td>
-            <td className="px-3 py-2">{Number(c.discount_percent).toLocaleString("pt-BR")}%</td>
+            <td className="px-3 py-2"><Badge variant={c.partner_status === "ativa" ? "secondary" : "outline"}>{c.partner_status === "ativa" ? "Benefício ativo: 5% com café" : "Benefício inativo"}</Badge></td>
             <td className="px-3 py-2"><Badge variant={c.partner_status === "ativa" ? "default" : "outline"}>{c.partner_status === "ativa" ? "Ativa" : "Inativa"}</Badge></td>
             <td className="space-y-1 px-3 py-2">
               <div className="flex flex-wrap gap-1">
@@ -85,7 +85,7 @@ function EmpresasPage() {
     </section>
     <Dialog open={!!form} onOpenChange={o => !o && setForm(null)}><DialogContent className="max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{form?.id ? "Editar empresa" : "Nova Empresa"}</DialogTitle></DialogHeader>
       {form && <div className="space-y-3">
-        {([["full_name", "Razão social"], ["trade_name", "Nome fantasia"], ["document", "CNPJ"], ["state_registration", "Inscrição estadual / Isento"], ["contact_name", "Contato / responsável"], ["email", "E-mail"], ["phone", "Telefone/WhatsApp"], ["address", "Endereço completo"], ["discount_percent", "% de desconto"]] as const).map(([k, label]) => <div key={k} className="grid gap-1.5"><Label htmlFor={`e-${k}`}>{label}</Label><Input id={`e-${k}`} inputMode={k === "discount_percent" ? "decimal" : undefined} value={form[k]} onChange={e => setForm({ ...form, [k]: k === "document" ? formatCnpj(e.target.value) : e.target.value })} /></div>)}
+        {([["full_name", "Razão social"], ["trade_name", "Nome fantasia"], ["document", "CNPJ"], ["state_registration", "Inscrição estadual / Isento"], ["contact_name", "Contato / responsável"], ["email", "E-mail"], ["phone", "Telefone/WhatsApp"], ["address", "Endereço completo"]] as const).map(([k, label]) => <div key={k} className="grid gap-1.5"><Label htmlFor={`e-${k}`}>{label}</Label><Input id={`e-${k}`} value={form[k]} onChange={e => setForm({ ...form, [k]: k === "document" ? formatCnpj(e.target.value) : e.target.value })} /></div>)}
         <div className="grid gap-1.5"><Label htmlFor="e-status">Status</Label><select id="e-status" className="h-10 rounded-md border bg-background px-3 text-sm" value={form.partner_status} onChange={e => setForm({ ...form, partner_status: e.target.value as "ativa" | "inativa" })}><option value="ativa">Ativa</option><option value="inativa">Inativa</option></select></div>
         <Button className="w-full" onClick={() => void save()}>Salvar</Button>
       </div>}

@@ -31,6 +31,7 @@ export const Route = createFileRoute("/_authenticated/empresas")({
 
 const empty = { full_name: "", trade_name: "", document: "", contact_name: "", email: "", phone: "", address: "", state_registration: "", discount_percent: "0", partner_status: "ativa" as "ativa" | "inativa" };
 const origin = () => typeof window !== "undefined" ? window.location.origin : "";
+const bookingLinkFor = (c: Company) => `https://pousadavaledosol2024.com.br/?empresa=${c.signup_token}`;
 const linkFor = (c: Company) => `${origin()}/cadastro-empresa/${c.signup_token}`;
 const message = (c: Company) => `Olá${c.contact_name ? `, ${c.contact_name.split(" ")[0]}` : ""}! A ${c.trade_name || c.full_name} é parceira da Pousada Vale do Sol${true ? `, com 5% de desconto nas hospedagens com café da manhã` : ""}. Peça aos colaboradores que preencham a ficha de hóspede neste link: ${linkFor(c)}`;
 
@@ -73,6 +74,7 @@ function EmpresasPage() {
             <td className="px-3 py-2"><Badge variant={c.partner_status === "ativa" ? "default" : "outline"}>{c.partner_status === "ativa" ? "Ativa" : "Inativa"}</Badge></td>
             <td className="space-y-1 px-3 py-2">
               <div className="flex flex-wrap gap-1">
+                <Button size="sm" disabled={c.partner_status !== "ativa"} title={c.partner_status !== "ativa" ? "Ative a empresa para liberar o link" : undefined} onClick={() => copy(bookingLinkFor(c), "Link de reserva com desconto copiado.")}><Copy className="h-3.5 w-3.5" />Copiar Link de Reserva com Desconto</Button>
                 <Button size="sm" variant="outline" disabled={c.partner_status !== "ativa"} title={c.partner_status !== "ativa" ? "Ative a empresa para liberar o link" : undefined} onClick={() => copy(linkFor(c), "Link de cadastro copiado.")}><Copy className="h-3.5 w-3.5" />Copiar Link de Cadastro</Button>
                 <Button size="sm" variant="outline" disabled={c.partner_status !== "ativa" || !c.phone} onClick={() => window.open(whatsappLink(c.phone ?? "", message(c)), "_blank", "noopener")}><MessageCircle className="h-3.5 w-3.5" />Enviar via WhatsApp</Button>
                 <Button size="sm" variant="outline" disabled={c.partner_status !== "ativa" || !c.email} onClick={() => { window.location.href = `mailto:${c.email}?subject=${encodeURIComponent("Parceria Pousada Vale do Sol — ficha dos colaboradores")}&body=${encodeURIComponent(message(c))}`; }}><Mail className="h-3.5 w-3.5" />Enviar por E-mail</Button>

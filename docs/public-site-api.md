@@ -88,3 +88,7 @@ A cotação assinada autoriza somente sua estadia/preço. Reenvie **a mesma cota
 - A API pública não verifica identidade do visitante nem implementa proteção anti-robô. Para exposição com tráfego alto, planeje proteção antiabuso adicional antes de divulgar o formulário.
 - O banco permanece protegido: leituras públicas passam por função com projeção estrita e conta fixa; a função de gravação só é executável pelo serviço interno, depois da verificação da cotação. Não use chaves privadas no código do GitHub.
 - A prévia local intercepta OPTIONS antes dos handlers; os handlers CORS foram testados diretamente, mas a pré-verificação cross-origin na hospedagem publicada precisa ser validada após publicação.
+
+## Link de reserva da Empresa Parceira
+
+O painel (Empresas Parceiras → "Copiar Link de Reserva com Desconto") gera `https://pousadavaledosol2024.com.br/?empresa=<token>`. O site deve ler `empresa` da URL, chamar `GET /api/empresa/<token>` para obter `{empresa}` (só empresas ativas; 404/403 caso contrário), guardar o token na sessão e preencher/travar a empresa no formulário de reserva, sem o cliente colar nada.

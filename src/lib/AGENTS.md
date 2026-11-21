@@ -3,3 +3,4 @@
 - Guest pre-check-in uses an unguessable per-reservation token; public server functions verify it before using the admin client and only touch that reservation's occupants.
 - Channel overlaps are stored per feed event in ical_conflicts only for future dates (America/Sao_Paulo) and resolved through resolve_ical_conflict; past events are never imported or alerted, so alerts stay actionable.
 - Partner companies get 5% off breakfast stays via partner-discount; reservation-amount displays stored net totals without inferring a gross amount or applying discounts again.
+- Cash reopening and corrections use admin/account-authorized row-locked RPCs; closures and original corrected/deleted movements remain in register JSON audit, linked finance entries follow corrections, and sale/reservation receipts remain unchanged.

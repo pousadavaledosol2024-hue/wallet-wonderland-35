@@ -1,9 +1,9 @@
 # Roadmap
 
-- [ ] Reabrir caixa fechado como gestor com motivo e fechamento anterior preservado.
-- [ ] Liberar correções auditadas de movimentações e nova apuração com totais atualizados.
-- [ ] Validar reabertura, correção e novo fechamento com sessão autenticada.
-- [ ] Conectar GitHub API no workspace atual conforme novo pedido.
+- [x] Reabrir caixa fechado como gestor com motivo e fechamento anterior preservado.
+- [x] Liberar correções auditadas de movimentações e nova apuração com totais atualizados.
+- [x] Validar reabertura, correção e novo fechamento com sessão autenticada: lançamento 80 → 70, apurado 170, exclusão auditada e fechamento final 100; três fechamentos preservados, tela móvel conferida e dados temporários removidos.
+- [x] Conectar GitHub API no workspace atual conforme novo pedido; chamada de teste aceita.
 
 - [x] Preservar o líquido enviado pelo site e destacar descontos; 35 testes aprovados e reserva de R$ 287,90 recebida, aberta, editada e recarregada sem alteração do total; dados de teste removidos.
 - [x] Conectar GitHub API no novo workspace, sem reutilizar referências anteriores.

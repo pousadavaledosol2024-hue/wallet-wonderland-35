@@ -1,0 +1,10 @@
+import { cashAuditSchema, closingHistorySchema } from "@/lib/cash-corrections";
+import { money } from "@/lib/operations";
+export function CashHistory({ history, audit }: { history: unknown; audit: unknown }) {
+  const closures = closingHistorySchema.safeParse(history);
+  const events = cashAuditSchema.safeParse(audit);
+  return <section className="space-y-3 border-y py-5"><h3 className="text-lg font-semibold">Histórico e auditoria do turno</h3>
+    {events.success && events.data.map((e, i) => <div key={`event-${i}`} className="border-b pb-3 text-sm"><p className="font-semibold">{e.action === "reabertura" ? "Reabertura" : e.action === "exclusao" ? "Exclusão de movimentação" : "Correção de movimentação"} · {new Date(e.at).toLocaleString("pt-BR")}</p><p>{e.actor_name}</p><p className="text-muted-foreground">Motivo: {e.reason}</p>{e.before && <p>{e.before.description} · Anterior: {money(e.before.amount)} ({e.before.payment_method}){e.after ? ` → ${money(e.after.amount)} (${e.after.payment_method})` : " · Excluído dos totais"}</p>}</div>)}
+    {closures.success && closures.data.map((c, i) => <details key={`close-${i}`} className="border-b pb-3 text-sm"><summary className="cursor-pointer font-medium">Fechamento {i + 1} · {c.closed_at ? new Date(c.closed_at).toLocaleString("pt-BR") : "Data não informada"} · Apurado {money(c.report.counted)}</summary><div className="mt-3 overflow-x-auto"><table className="w-full text-left"><thead><tr><th>Pagamento</th><th>Esperado</th><th>Apurado</th><th>Divergência</th></tr></thead><tbody>{Object.entries(c.report.methods).map(([method, values]) => <tr key={method}><td className="py-2 pr-3">{method}</td><td>{money(values.expected)}</td><td>{money(values.counted)}</td><td>{money(values.difference)}</td></tr>)}<tr className="font-semibold"><td>Total</td><td>{money(c.report.expected)}</td><td>{money(c.report.counted)}</td><td>{money(c.report.difference)}</td></tr></tbody></table></div>{c.notes && <p className="mt-2">{c.notes}</p>}</details>)}
+  </section>;
+}

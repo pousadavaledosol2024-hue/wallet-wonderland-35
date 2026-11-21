@@ -2,13 +2,15 @@ import { createFileRoute } from '@tanstack/react-router';
 import { ApiError, respond, preflight, readBody, snapshot, today } from '@/lib/public-api/http.server';
 import { bookingSchema, bookingNotes, petCounts, receiptName, siteQuote } from '@/lib/public-api/site-compat';
 import { accountSettings, notifyOwner, PUBLIC_ACCOUNT } from '@/lib/public-api/site.server';
+import { submittedReservationTotal } from '@/lib/reservation-amount';
 export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
   OPTIONS: ({ request }) => preflight(request),
   POST: ({ request }) => respond(request, async () => {
     const body = bookingSchema.parse(await readBody(request));
     if (body.checkin < today()) throw new ApiError(400, 'Informe datas atuais ou futuras.');
     const data = await snapshot(body.checkin, body.checkout);
-    // Prices, discounts and availability are recalculated here; caller-supplied amounts are ignored.
+    // Validate stay/availability, but preserve a net quote already supplied by the site.
+    // This creates a pending reservation, never a payment or settled revenue.
     // The room is matched by id or, when the id differs, by name; the panel's own id is what gets saved.
     const quote = siteQuote({ ...body, ...petCounts(body.pets) }, data, today());
     if (!quote) throw new ApiError(404, 'Acomodação não encontrada.');
@@ -16,7 +18,7 @@ export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
     if (quote.capacidade_excedida) throw new ApiError(400, 'Capacidade da acomodação excedida.');
     if (!quote.disponivel) throw new ApiError(409, 'Datas indisponíveis');
     const discount = body.cafe_da_manha ? 0 : quote.desconto_sem_cafe;
-    const total = body.cafe_da_manha ? quote.total : quote.total_sem_cafe;
+    const total = submittedReservationTotal(body) ?? (body.cafe_da_manha ? quote.total : quote.total_sem_cafe);
     let proof: string | null = null;
     if (body.comprovante_url) {
       // Accept the reference returned by /api/uploads on any of the panel's hostnames; the file must exist in our private bucket.
@@ -35,7 +37,7 @@ export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
       if (error.code === '22023') throw new ApiError(400, 'Reserva inválida.');
       throw new ApiError(503, 'Não foi possível salvar a reserva. Tente novamente.');
     }
-    const { error: detailError } = await supabaseAdmin.from('reservations').update({ guest_document: body.hospede.cpf.replace(/\D/g, '') || null, payment_proof_path: proof }).eq('id', id).eq('user_id', PUBLIC_ACCOUNT);
+    const { error: detailError } = await supabaseAdmin.from('reservations').update({ guest_document: body.hospede.cpf.replace(/\D/g, '') || null, payment_proof_path: proof, breakfast: body.cafe_da_manha }).eq('id', id).eq('user_id', PUBLIC_ACCOUNT);
     if (detailError) console.error('Reservation details not saved', detailError.message);
     // The database links the reservation to a client by CPF/e-mail; here we enrich that client with the FNRH fields from the site.
     const { data: linked } = await supabaseAdmin.from('reservations').select('guest_id').eq('id', id).maybeSingle();

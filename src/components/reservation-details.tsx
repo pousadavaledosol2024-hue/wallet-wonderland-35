@@ -23,7 +23,7 @@ import { fnrhLabel, type FnrhStatus } from "@/lib/fnrh";
 import { resendFnrh } from "@/lib/fnrh.functions";
 import { precheckinPath, precheckinWhatsApp } from "@/lib/precheckin";
 import { Copy, MessageCircle } from "lucide-react";
-import { partnerBreakdown } from "@/lib/partner-discount";
+import { reservationFinancialSummary } from "@/lib/reservation-amount";
 
 export function ReservationDetails({ reservation, roomName, onClose }: { reservation: Reservation | null; roomName?: string | undefined; onClose: () => void }) {
   const { data: config } = useSuspenseQuery(configOptions);
@@ -41,14 +41,14 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
   useEffect(() => { setEditing(false); if (reservation) setFields({ name: reservation.guest_name, phone: reservation.guest_phone ?? "", email: reservation.guest_email ?? "", document: reservation.guest_document ?? "", notes: reservation.notes ?? "" }); }, [reservation]);
   useEffect(() => { setPaymentOpen(false); setAmount(""); setKind("integral"); }, [reservation?.id]);
   if (reservation?.status === "bloqueio") return <ManualBlockForm rooms={config.rooms} block={reservation} open onOpenChange={(open) => { if (!open) onClose(); }} />;
-  const partner = reservation ? partnerBreakdown(Number(reservation.total_amount), reservation.company_id, reservation.breakfast) : null;
+  const financial = reservation ? reservationFinancialSummary(reservation) : null;
   const locked = Boolean(reservation?.import_feed_id) || !["pre_reserva", "confirmada", "hospedado"].includes(reservation?.status ?? "");
   return <Dialog open={Boolean(reservation)} onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="max-h-[85vh] overflow-auto">
       <DialogHeader><DialogTitle className="break-words">{reservation?.guest_name}</DialogTitle><DialogDescription>{roomName} · Detalhes da reserva</DialogDescription></DialogHeader>
       {reservation && <div className="space-y-5">
-        <div className="flex flex-wrap gap-2"><Badge variant="secondary">{reservation.status === "hospedado" ? "Hospedado" : reservation.status === "pre_reserva" ? "Pré-reserva" : reservation.status === "finalizada" ? "Finalizada" : "Confirmada"}</Badge><Badge variant="outline">{origin(reservation)}</Badge><Badge variant="outline">{paymentStatus(Number(reservation.total_amount), Number(reservation.paid_amount))}</Badge><Badge variant={reservation.breakfast ? "secondary" : "outline"}>{reservation.breakfast ? "Com Café" : "Sem Café"}</Badge>{partner && <Badge>Empresa Parceira (-5%)</Badge>}</div>
-        {partner && <dl className="grid gap-1 rounded-md border p-3 text-sm"><div className="flex justify-between"><dt className="text-muted-foreground">Valor bruto original</dt><dd>{money.format(partner.gross)}</dd></div><div className="flex justify-between"><dt className="text-muted-foreground">Desconto Empresa Parceira (5%)</dt><dd>− {money.format(partner.discount)}</dd></div><div className="flex justify-between font-semibold"><dt>Valor líquido cobrado</dt><dd>{money.format(partner.net)}</dd></div></dl>}
+        <div className="flex flex-wrap gap-2"><Badge variant="secondary">{reservation.status === "hospedado" ? "Hospedado" : reservation.status === "pre_reserva" ? "Pré-reserva" : reservation.status === "finalizada" ? "Finalizada" : "Confirmada"}</Badge><Badge variant="outline">{origin(reservation)}</Badge><Badge variant="outline">{paymentStatus(Number(reservation.total_amount), Number(reservation.paid_amount))}</Badge><Badge variant={reservation.breakfast ? "secondary" : "outline"}>{reservation.breakfast ? "Com Café" : "Sem Café"}</Badge>{financial?.partner && <Badge>Empresa Parceira (-5%)</Badge>}{financial?.discountApplied && !financial.partner && <Badge variant="secondary">Desconto aplicado</Badge>}</div>
+        {financial && <section className="space-y-2 border-y py-3 text-sm"><dl className="flex flex-wrap items-baseline justify-between gap-2 font-semibold"><dt>Valor líquido cobrado (vale este)</dt><dd className="text-lg">{money.format(financial.net)}</dd></dl>{financial.partner && <p className="text-muted-foreground">Desconto Empresa Parceira de 5% incluído no total.</p>}{financial.siteTotal && <Badge variant="outline">Valor enviado pelo site</Badge>}</section>}
         <dl className="grid grid-cols-2 gap-4 text-sm">
           <div><dt className="text-muted-foreground">Entrada</dt><dd className="font-medium">{formatDate(reservation.check_in)}</dd></div>
           <div><dt className="text-muted-foreground">Saída</dt><dd className="font-medium">{formatDate(reservation.check_out)}</dd></div>

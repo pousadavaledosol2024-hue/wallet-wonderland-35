@@ -2,4 +2,4 @@
 - Walk-in (Balcão) reservations insert into reservations as confirmada, then reuse the payment and check-in RPCs; FNRH is sent only when linked occupant records are complete.
 - Guest pre-check-in uses an unguessable per-reservation token; public server functions verify it before using the admin client and only touch that reservation's occupants.
 - Channel overlaps are stored per feed event in ical_conflicts only for future dates (America/Sao_Paulo) and resolved through resolve_ical_conflict; past events are never imported or alerted, so alerts stay actionable.
-- Partner companies get a fixed 5% off only on breakfast stays via the tested partner-discount module; stored totals are net and the details breakdown is derived from company_id + breakfast.
+- Partner companies get 5% off breakfast stays via partner-discount; reservation-amount displays stored net totals without inferring a gross amount or applying discounts again.

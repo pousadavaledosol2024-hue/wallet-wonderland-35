@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { calculateStay, decimalNumber, defaultBreakfast, finalPrice } from '@/lib/pricing';
 import { dateBlocked, dateSchema, findRoom, maintenanceToday, type Snapshot } from './contract';
+import { parseReservationAmount, submittedReservationTotal } from '@/lib/reservation-amount';
 
 /** Free text: null/undefined become empty, numbers become strings, long values are truncated instead of rejected. */
 const text = (max: number) => z.preprocess(v => v === null || v === undefined ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : v, z.string()).transform(s => s.trim().slice(0, max));
@@ -34,6 +35,7 @@ export const petSize = (v: unknown) => sizes[String(v ?? '').trim().toLowerCase(
 const pet = z.preprocess(v => v && typeof v === 'object' ? v : {}, z.object({ tipo: text(40), raca: text(80), porte: z.unknown().transform(petSize) }));
 const arrival = text(20).transform(v => { const m = /^(\d{1,2})[:h](\d{2})?/.exec(v); return m && Number(m[1]) < 24 && Number(m[2] ?? 0) < 60 ? `${(m[1] ?? '').padStart(2, '0')}:${m[2] ?? '00'}` : ''; });
 const birth = z.unknown().transform(v => { const d = normalizeDate(v); return typeof d === 'string' && dateSchema.safeParse(d).success ? d : ''; });
+const submittedAmount = z.preprocess(v => v === null || v === undefined || v === '' ? undefined : parseReservationAmount(v) ?? NaN, z.number().finite().min(0).max(1_000_000).optional());
 export const bookingSchema = z.object({
   ...stayFields,
   origem: text(80),
@@ -48,6 +50,7 @@ export const bookingSchema = z.object({
   cafe_da_manha: bool(true),
   horario_chegada: arrival,
   observacoes: text(800), comprovante_url: text(1000),
+  total: submittedAmount, valor_total: submittedAmount, valor_liquido: submittedAmount, valor_liquido_cobrado: submittedAmount,
   aceite_termos: bool(false).refine(v => v === true, 'É necessário aceitar os termos.'),
 }).superRefine(period);
 export type QuoteInput = z.infer<typeof quoteSchema>;
@@ -93,7 +96,7 @@ export function bookingNotes(b: BookingInput, total: number, discount: number) {
     `${b.adultos} adulto(s); ${b.criancas_4_10} criança(s) 4-10; ${b.criancas_0_3} criança(s) 0-3`,
     b.pets.length ? `Pets: ${b.pets.map(p => [p.tipo, p.raca, p.porte].filter(Boolean).join(' / ')).join('; ')}` : 'Pets: nenhum',
     `Café da manhã: ${b.cafe_da_manha ? 'sim' : `não (desconto R$ ${discount.toFixed(2).replace('.', ',')})`}`,
-    `Total recalculado pelo painel: R$ ${total.toFixed(2).replace('.', ',')}`,
+    `${submittedReservationTotal(b) !== null ? 'Valor líquido enviado pelo site' : 'Total da reserva'}: R$ ${total.toFixed(2).replace('.', ',')}`,
     b.hospede.data_nascimento && `Nascimento: ${b.hospede.data_nascimento}`,
     b.hospede.endereco && `Endereço: ${b.hospede.endereco}`,
     b.hospede.motivo_viagem && `Motivo: ${b.hospede.motivo_viagem}`,

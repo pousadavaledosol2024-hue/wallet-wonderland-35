@@ -1,6 +1,7 @@
 # Roadmap
 
 - [ ] Preservar o valor líquido enviado pelo site e destacar descontos nos detalhes; validar recebimento, abertura e edição sem recálculo.
+- [ ] Conectar GitHub API no novo workspace, sem reutilizar referências anteriores.
 
 - [x] Habilitar pagamento e check-in de pré-reservas do site em Hospedagem, preservando a reserva original.
 - [x] Validar com sessão autenticada: sinal de 100, saldo de 170, quarto ocupado e bloqueio único preservado; 24 testes aprovados.

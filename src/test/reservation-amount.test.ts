@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseReservationAmount, reservationFinancialSummary, submittedReservationTotal } from "@/lib/reservation-amount";
+import { bookingSchema, bookingNotes } from "@/lib/public-api/site-compat";
 
 describe("valor líquido da reserva", () => {
   it("preserva R$ 287,90 enviado pelo site sem reaplicar os 5%", () => {
@@ -33,5 +34,13 @@ describe("valor líquido da reserva", () => {
     expect(parseReservationAmount("R$ 1.287,90")).toBe(1287.90);
     expect(parseReservationAmount("287.90")).toBe(287.90);
     for (const value of [-1, Infinity, "287,90 errado", "", "1e9"]) expect(parseReservationAmount(value)).toBeNull();
+  });
+  it("recebe o total líquido pelo contrato do site e registra sem substituição", () => {
+    const body = { acomodacao_nome: "Suíte", checkin: "2027-01-10", checkout: "2027-01-12", adultos: 2, hospede: { nome: "Teste", telefone: "11999990000" }, aceite_termos: true, total: "287,90", observacoes: "Empresa Parceira (-5%)" };
+    const parsed = bookingSchema.parse(body);
+    expect(submittedReservationTotal(parsed)).toBe(287.90);
+    expect(bookingNotes(parsed, submittedReservationTotal(parsed) ?? 0, 0)).toContain("Valor líquido enviado pelo site: R$ 287,90");
+    expect(bookingSchema.safeParse({ ...body, total: -1 }).success).toBe(false);
+    expect(bookingSchema.safeParse({ ...body, total: "não é valor" }).success).toBe(false);
   });
 });

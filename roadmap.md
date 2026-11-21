@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Preservar o valor líquido enviado pelo site e destacar descontos nos detalhes; validar recebimento, abertura e edição sem recálculo.
-- [ ] Conectar GitHub API no novo workspace, sem reutilizar referências anteriores.
+- [x] Preservar o líquido enviado pelo site e destacar descontos; 35 testes aprovados e reserva de R$ 287,90 recebida, aberta, editada e recarregada sem alteração do total; dados de teste removidos.
+- [x] Conectar GitHub API no novo workspace, sem reutilizar referências anteriores.
 
 - [x] Habilitar pagamento e check-in de pré-reservas do site em Hospedagem, preservando a reserva original.
 - [x] Validar com sessão autenticada: sinal de 100, saldo de 170, quarto ocupado e bloqueio único preservado; 24 testes aprovados.

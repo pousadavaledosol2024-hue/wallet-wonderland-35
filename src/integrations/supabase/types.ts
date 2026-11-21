@@ -66,6 +66,7 @@ export type Database = {
           payment_method: string | null
           transaction_id: string | null
           user_id: string
+          voided_at: string | null
         }
         Insert: {
           amount: number
@@ -79,6 +80,7 @@ export type Database = {
           payment_method?: string | null
           transaction_id?: string | null
           user_id: string
+          voided_at?: string | null
         }
         Update: {
           amount?: number
@@ -92,6 +94,7 @@ export type Database = {
           payment_method?: string | null
           transaction_id?: string | null
           user_id?: string
+          voided_at?: string | null
         }
         Relationships: [
           {
@@ -128,7 +131,9 @@ export type Database = {
         Row: {
           closed_at: string | null
           closing_amount: number | null
+          closing_history: Json
           closing_report: Json | null
+          correction_audit: Json
           created_at: string
           expected_amount: number | null
           id: string
@@ -137,6 +142,8 @@ export type Database = {
           opening_amount: number
           operator_id: string | null
           operator_name: string
+          reopened_at: string | null
+          reopened_by: string | null
           status: string
           updated_at: string
           user_id: string
@@ -144,7 +151,9 @@ export type Database = {
         Insert: {
           closed_at?: string | null
           closing_amount?: number | null
+          closing_history?: Json
           closing_report?: Json | null
+          correction_audit?: Json
           created_at?: string
           expected_amount?: number | null
           id?: string
@@ -153,6 +162,8 @@ export type Database = {
           opening_amount?: number
           operator_id?: string | null
           operator_name?: string
+          reopened_at?: string | null
+          reopened_by?: string | null
           status?: string
           updated_at?: string
           user_id: string
@@ -160,7 +171,9 @@ export type Database = {
         Update: {
           closed_at?: string | null
           closing_amount?: number | null
+          closing_history?: Json
           closing_report?: Json | null
+          correction_audit?: Json
           created_at?: string
           expected_amount?: number | null
           id?: string
@@ -169,6 +182,8 @@ export type Database = {
           opening_amount?: number
           operator_id?: string | null
           operator_name?: string
+          reopened_at?: string | null
+          reopened_by?: string | null
           status?: string
           updated_at?: string
           user_id?: string
@@ -1395,6 +1410,17 @@ export type Database = {
         }
         Returns: Json
       }
+      correct_cash_movement: {
+        Args: {
+          _amount: number
+          _delete: boolean
+          _description: string
+          _method: string
+          _movement: string
+          _reason: string
+        }
+        Returns: undefined
+      }
       create_public_pre_reservation: {
         Args: {
           _email: string
@@ -1464,6 +1490,10 @@ export type Database = {
       public_site_snapshot: {
         Args: { _from: string; _to: string }
         Returns: Json
+      }
+      reopen_cash: {
+        Args: { _reason: string; _register: string }
+        Returns: undefined
       }
       resolve_ical_conflict: {
         Args: { _action: string; _id: string }

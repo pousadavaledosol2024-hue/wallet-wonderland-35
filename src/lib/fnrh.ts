@@ -38,7 +38,7 @@ export function transportId(v: string | null | undefined): FnrhTransport {
   if (/bicic|bike/.test(t)) return "BICICLETA";
   return "AUTOMOVEL";
 }
-const noteValue = (notes: string | null | undefined, key: string) => notes?.match(new RegExp(`${key}:\\s*([^\\n|]+)`, "i"))?.[1]?.trim() ?? null;
+const noteValue = (notes: string | null | undefined, key: string) => [...(notes ?? "").matchAll(new RegExp(`${key}:\\s*([^\\n|]+)`, "ig"))].at(-1)?.[1]?.trim() ?? null;
 /** Address data resolved from a CEP (ViaCEP), keyed by the 8-digit CEP. */
 export type Place = { ibge: number; uf: string; bairro: string; logradouro: string };
 

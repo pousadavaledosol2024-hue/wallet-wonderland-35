@@ -1,9 +1,9 @@
 # Roadmap
 
-- [ ] Criar link público FNRH para Booking, Airbnb e demais parceiros, com formulário completo e validações.
-- [ ] Integrar recebimento às reservas sem duplicar ocupação; conferir vínculos e acomodação quando necessário.
-- [ ] Usar o envio FNRH existente e validar preenchimento, releitura, vínculo e exibição no painel.
-- [ ] Reconectar e testar GitHub API após a nova mudança de workspace informada em 24/11 às 19:29 UTC.
+- [x] Criar link público FNRH para Booking, Airbnb e demais parceiros, com formulário completo e validações.
+- [x] Integrar recebimento às reservas sem duplicar ocupação; vínculo iCal validado com reserva original e R$ 287,90 preservados, sem alterar cadastro de outra estadia.
+- [x] Usar o envio FNRH existente; 228 testes aprovados, adulto/criança recebidos e relidos sem login, aviso ao vivo, telas móveis e check-in/ressincronização conferidos; localizador com datas divergentes e motivo Outros também validados. Dados temporários removidos, sem registros fictícios no governo.
+- [x] Reconectar e testar GitHub API após a nova mudança de workspace informada em 24/11 às 19:29 UTC; consulta aceita.
 
 - [x] Reabrir caixa fechado como gestor com motivo e fechamento anterior preservado.
 - [x] Liberar correções auditadas de movimentações e nova apuração com totais atualizados.

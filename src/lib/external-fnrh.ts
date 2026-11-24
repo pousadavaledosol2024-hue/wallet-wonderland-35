@@ -74,5 +74,5 @@ export function fillFnrhCep(person: ExternalPerson, cep: string, place: { city: 
 }
 export function externalCandidates<T extends { status: string; check_in: string; check_out: string; room_id: string; guest_name: string; ota_locator?: string | null; external_uid?: string | null }>(rows: T[], s: ExternalStay): T[] {
   const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-  return rows.filter(r => ["pre_reserva", "confirmada", "hospedado"].includes(r.status) && r.check_in === s.checkIn && r.check_out === s.checkOut && (!s.roomId || r.room_id === s.roomId) && Boolean((s.locator && [r.ota_locator, r.external_uid].includes(s.locator)) || fold(r.guest_name) === fold(s.people[0]?.full_name ?? "") || (s.roomId && r.room_id === s.roomId)));
+  return rows.filter(r => ["pre_reserva", "confirmada", "hospedado"].includes(r.status) && Boolean((s.locator && [r.ota_locator, r.external_uid].includes(s.locator)) || (r.check_in === s.checkIn && r.check_out === s.checkOut && (fold(r.guest_name) === fold(s.people[0]?.full_name ?? "") || (s.roomId && r.room_id === s.roomId)))));
 }

@@ -1522,6 +1522,7 @@ export type Database = {
         }
         Returns: string
       }
+      external_fnrh_name: { Args: { _name: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

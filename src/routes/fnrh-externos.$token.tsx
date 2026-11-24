@@ -32,6 +32,7 @@ function ExternalFnrhPage() {
   const [form, setForm] = useState<ExternalStay>(initial);
   const [receipt, setReceipt] = useState("");
   const [purpose, setPurpose] = useState<FnrhPurpose | "OUTROS" | "">("");
+  const [otherCategory, setOtherCategory] = useState<FnrhPurpose | "">("");
   const [channel, setChannel] = useState<ExternalStay["channel"] | "">("");
   const [error, setError] = useState(""); const [status, setStatus] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -42,7 +43,7 @@ function ExternalFnrhPage() {
     setReceipt(id);
     void get({ data: { token, receipt: id } }).then(result => {
       if (!active) return; setInfo(result);
-      if (result.saved) { setForm(result.saved.form); setChannel(result.saved.form.channel); setPurpose(result.saved.form.purposeOther ? "OUTROS" : result.saved.form.travelPurpose); setStatus(result.saved.status); }
+      if (result.saved) { setForm(result.saved.form); setChannel(result.saved.form.channel); setPurpose(result.saved.form.purposeOther ? "OUTROS" : result.saved.form.travelPurpose); setOtherCategory(result.saved.form.travelPurpose); setStatus(result.saved.status); }
     }).catch(e => { if (active) setError(e instanceof Error ? e.message : "Link inválido."); });
     return () => { active = false; };
   }, [token]);
@@ -57,7 +58,8 @@ function ExternalFnrhPage() {
     if (!channel) return setError("Selecione o canal da reserva.");
     if (!purpose) return setError("Selecione o motivo da viagem.");
     if (purpose === "OUTROS" && !form.purposeOther.trim()) return setError("Descreva o motivo da viagem.");
-    const candidate = { ...form, channel, travelPurpose: purpose === "OUTROS" ? form.travelPurpose : purpose, purposeOther: purpose === "OUTROS" ? form.purposeOther : "" };
+    if (purpose === "OUTROS" && !otherCategory) return setError("Selecione a categoria oficial correspondente ao motivo.");
+    const candidate = { ...form, channel, travelPurpose: purpose === "OUTROS" ? otherCategory : purpose, purposeOther: purpose === "OUTROS" ? form.purposeOther : "" };
     const parsed = externalStaySchema.safeParse(candidate);
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Confira as fichas.");
     setBusy(true);
@@ -78,7 +80,7 @@ function ExternalFnrhPage() {
       <div className="space-y-1"><Label htmlFor="external-breakfast">Café da manhã *</Label><select id="external-breakfast" className={selectClass} value={form.breakfast ? "com" : "sem"} onChange={e => change("breakfast", e.target.value === "com")}><option value="com">Com Café da Manhã</option><option value="sem">Sem Café da Manhã</option></select></div>
     </div></section>
     <section className="space-y-3 border-t pt-5"><h2 className="text-xl font-semibold">Sua viagem</h2><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label htmlFor="external-purpose">Motivo da viagem *</Label><select id="external-purpose" required className={selectClass} value={purpose} onChange={e => setPurpose(e.target.value as typeof purpose)}><option value="" disabled>Selecione</option>{Object.entries(FNRH_PURPOSES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}<option value="OUTROS">Outros</option></select></div><div className="space-y-1"><Label htmlFor="external-transport">Meio de transporte *</Label><select id="external-transport" className={selectClass} value={form.transport} onChange={e => change("transport", e.target.value as ExternalStay["transport"])}>{Object.entries(FNRH_TRANSPORTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div></div>
-      {purpose === "OUTROS" && <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label htmlFor="external-purpose-other">Descreva o motivo *</Label><Input id="external-purpose-other" required maxLength={200} value={form.purposeOther} onChange={e => change("purposeOther", e.target.value)} /></div><div className="space-y-1"><Label htmlFor="external-purpose-category">Categoria oficial correspondente *</Label><select id="external-purpose-category" className={selectClass} value={form.travelPurpose} onChange={e => change("travelPurpose", e.target.value as FnrhPurpose)}>{Object.entries(FNRH_PURPOSES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div></div>}
+      {purpose === "OUTROS" && <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label htmlFor="external-purpose-other">Descreva o motivo *</Label><Input id="external-purpose-other" required maxLength={200} value={form.purposeOther} onChange={e => change("purposeOther", e.target.value)} /></div><div className="space-y-1"><Label htmlFor="external-purpose-category">Categoria oficial correspondente *</Label><select id="external-purpose-category" required className={selectClass} value={otherCategory} onChange={e => setOtherCategory(e.target.value as FnrhPurpose)}><option value="" disabled>Selecione a categoria</option>{Object.entries(FNRH_PURPOSES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div></div>}
     </section>
     {form.people.map((person, index) => <FnrhPersonFields key={index} person={person} index={index} token={token} disabled={busy} onChange={p => setForm(s => ({ ...s, people: s.people.map((current, i) => i === index ? typeof p === "function" ? p(current) : p : current) }))} {...(index > 0 ? { onRemove: () => setForm(s => ({ ...s, people: s.people.filter((_, i) => i !== index), guestsCount: Math.max(1, s.guestsCount - 1) })) } : {})} />)}
     <div className="flex flex-wrap items-center justify-between gap-3"><Button type="button" variant="outline" disabled={busy || form.people.length >= 30} onClick={addPerson}><UserPlus className="h-4 w-4" />Adicionar acompanhante</Button><span className="text-sm text-muted-foreground">{form.people.length} de {form.guestsCount} fichas</span></div>

@@ -6,6 +6,7 @@
 - O link não exige login. Ele permite enviar fichas novas, mas não consultar reservas ou cadastros existentes.
 - Uma acomodação livre gera uma pré-reserva no mesmo cadastro operacional, sem inventar o valor cobrado pela OTA. O valor aparece como **a conferir**.
 - Coincidências por período/nome/localizador e quartos ocupados entram em **FNRH de parceiros — conferir vínculo**. A equipe confere as fichas e confirma o vínculo ou escolhe outra acomodação livre. Nenhum segundo bloqueio é criado quando o vínculo usa a reserva existente.
+- O localizador conhecido é reconhecido mesmo com datas ou suíte divergentes; a conferência destaca a diferença e mantém o período original ao confirmar. Nomes com e sem acentos também são reconhecidos.
 - Quando a suíte não é informada, a recepção faz a atribuição. Datas, preço, pagamentos e identificadores iCal da reserva existente são preservados.
 
 ## Fichas e validações

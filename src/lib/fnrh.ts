@@ -4,7 +4,7 @@ import type { Guest } from "@/lib/guests";
 export type FnrhStatus = "pendente" | "enviado" | "erro" | "aguardando_credenciais";
 export const fnrhLabel: Record<FnrhStatus, string> = { pendente: "FNRH pendente", enviado: "Enviado com Sucesso", erro: "Erro na Integração", aguardando_credenciais: "FNRH aguardando credenciais" };
 
-type Stay = { id: string; check_in: string; check_out: string; travel_purpose?: string | null; notes?: string | null };
+type Stay = { id: string; check_in: string; check_out: string; status?: string; travel_purpose?: string | null; notes?: string | null; source?: string | null; ota_locator?: string | null; import_feed_id?: string | null };
 
 /** Official FNRH domain ids (GET /dominios/fnrh/motivos_viagem and /meios_transporte, API v2.4.2). */
 export const FNRH_PURPOSES = { LAZER_FERIAS: "Lazer/Férias", NEGOCIOS: "Negócios/Trabalho", CONGRESSO_FEIRA: "Congresso/Feira", PARENTES_AMIGOS: "Parentes/Amigos", ESTUDOS_CURSOS: "Estudos/Cursos", SAUDE: "Saúde", RELIGIAO: "Religião", COMPRAS: "Compras" } as const;
@@ -44,7 +44,7 @@ export type Place = { ibge: number; uf: string; bairro: string; logradouro: stri
 
 /** Layout of POST /hospedagem/registrar, FNRH API v2.4.2 (Ministério do Turismo). */
 export type FnrhPayload = {
-  reserva: { numero_reserva: string; numero_reserva_ota: string; data_entrada: string; data_saida: string; quantidade_hospede_adulto: number; quantidade_hospede_menor: number; origem_reserva_id: "MEIOHOSPEDAGEM" };
+  reserva: { numero_reserva: string; numero_reserva_ota: string; data_entrada: string; data_saida: string; quantidade_hospede_adulto: number; quantidade_hospede_menor: number; origem_reserva_id: "MEIOHOSPEDAGEM" | "OTA" };
   dados_hospede: Record<string, unknown>[];
 };
 
@@ -70,6 +70,7 @@ export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; gues
   let adults = 0, minors = 0;
   const motivo = purposeId(stay.travel_purpose || noteValue(stay.notes, "Motivo")), transporte = transportId(noteValue(stay.notes, "Transporte"));
   const checkIn = ref.toISOString().replace(/\.\d{3}Z$/, "Z");
+  const checkedIn = stay.status === undefined || stay.status === "hospedado";
   const dados_hospede = guests.map(({ guest: g, is_primary }) => {
     const age = guestAge(g.birth_date, ref), faixa = ageGroup(age);
     const label = g.full_name?.trim() || "Hóspede sem nome";
@@ -84,13 +85,15 @@ export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; gues
     if (!minor && !doc) problems.push(`${label}: CPF ou passaporte obrigatório para adultos.`);
     if (doc && docType === "CPF" && doc.length !== 11) problems.push(`${label}: CPF deve ter 11 dígitos.`);
     if (minor && !titularDoc) problems.push(`${label}: menor de idade exige documento do titular responsável.`);
-    const residence = nat ?? "BR";
+    const detailedAddress = g.fnrh_data?.address;
+    const residence = detailedAddress?.country ?? nat ?? "BR";
     const cep = cepOf(g.address), place = cep ? places[cep] : undefined;
     if (residence === "BR" && !minor && !place) problems.push(cep ? `${label}: CEP ${cep} não encontrado.` : `${label}: informe o CEP no endereço (ex.: "Rua X, 123, Bairro - 37000-000").`);
     const contato: Record<string, unknown> = { email: g.email?.trim() ?? "", telefone: g.phone?.replace(/\D/g, "") ?? "", PaisResidencia_id: residence };
-    if (place && cep) Object.assign(contato, { cep, logradouro: place.logradouro || (g.address ?? "").split(",")[0]!.trim(), numero: houseNumber(g.address ?? ""), complemento: "", bairro: place.bairro || "Centro", cidade_id: place.ibge, estado_id: place.uf });
+    if (place && cep) Object.assign(contato, { cep, logradouro: detailedAddress?.street || place.logradouro || ((g.address ?? "").split(",")[0] ?? "").trim(), numero: detailedAddress?.number || houseNumber(g.address ?? ""), complemento: detailedAddress?.complement ?? "", bairro: detailedAddress?.district || place.bairro || "Centro", cidade_id: place.ibge, estado_id: place.uf });
+    if (residence !== "BR" && detailedAddress) Object.assign(contato, { logradouro: detailedAddress.street, numero: detailedAddress.number, complemento: detailedAddress.complement, bairro: detailedAddress.district });
     return {
-      is_principal: is_primary, situacao_hospede: "CHECKIN_REALIZADO", check_in_em: checkIn, check_out_em: "",
+      is_principal: is_primary, situacao_hospede: checkedIn ? "CHECKIN_REALIZADO" : "PRECHECKIN_PENDENTE", check_in_em: checkedIn ? checkIn : "", check_out_em: "",
       dados_pessoais: {
         nome: label.toUpperCase(), nome_social: "", PaisNacionalidade_id: nat ?? "", genero_id: "NAOINFORMADO", GeneroDescricao: "", data_nascimento: g.birth_date ?? "",
         raca_id: "NAOINFORMAR", deficiencia_id: "NAOINFORMAR", tipo_deficiencia_id: "",
@@ -101,7 +104,8 @@ export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; gues
     };
   });
   if (problems.length) return { ok: false, problems };
-  return { ok: true, payload: { reserva: { numero_reserva: stay.id, numero_reserva_ota: "", data_entrada: stay.check_in, data_saida: stay.check_out, quantidade_hospede_adulto: adults, quantidade_hospede_menor: minors, origem_reserva_id: "MEIOHOSPEDAGEM" }, dados_hospede } };
+  const ota = Boolean(stay.import_feed_id || stay.ota_locator || /booking|airbnb|tripadvisor|expedia|vrbo|decolar/i.test(stay.source ?? "") || guests.some(g => g.guest.fnrh_data));
+  return { ok: true, payload: { reserva: { numero_reserva: stay.id, numero_reserva_ota: stay.ota_locator ?? "", data_entrada: stay.check_in, data_saida: stay.check_out, quantidade_hospede_adulto: adults, quantidade_hospede_menor: minors, origem_reserva_id: ota ? "OTA" : "MEIOHOSPEDAGEM" }, dados_hospede } };
 }
 
 /** FNRH base URL (accepts the portal root or the full /FNRH_API/rest/v2 base). */

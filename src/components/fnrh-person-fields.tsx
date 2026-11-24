@@ -4,10 +4,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { findFnrhCep } from "@/lib/external-fnrh.functions";
-import type { ExternalPerson } from "@/lib/external-fnrh";
+import { fillFnrhCep, type ExternalPerson } from "@/lib/external-fnrh";
 import { Search, Trash2 } from "lucide-react";
 
-export function FnrhPersonFields({ person, index, token, onChange, onRemove, disabled }: { person: ExternalPerson; index: number; token: string; onChange: (p: ExternalPerson) => void; onRemove?: () => void; disabled?: boolean }) {
+export function FnrhPersonFields({ person, index, token, onChange, onRemove, disabled }: { person: ExternalPerson; index: number; token: string; onChange: (p: ExternalPerson | ((current: ExternalPerson) => ExternalPerson)) => void; onRemove?: () => void; disabled?: boolean }) {
   const lookup = useServerFn(findFnrhCep);
   const [cepError, setCepError] = useState("");
   const [looking, setLooking] = useState(false);
@@ -17,7 +17,7 @@ export function FnrhPersonFields({ person, index, token, onChange, onRemove, dis
     const cep = person.address.cep.replace(/\D/g, "");
     if (cep.length !== 8) return setCepError("Informe os oito dígitos do CEP.");
     setLooking(true); setCepError("");
-    try { const result = await lookup({ data: { token, cep } }); onChange({ ...person, address: { ...person.address, city: result.city, state: result.state, street: result.street || person.address.street, district: result.district || person.address.district, country: "BR" } }); }
+    try { const result = await lookup({ data: { token, cep } }); onChange(current => fillFnrhCep(current, cep, result)); }
     catch (e) { setCepError(e instanceof Error ? e.message : "CEP não encontrado."); } finally { setLooking(false); }
   }
   const field = (key: "full_name" | "document" | "birth_date" | "nationality" | "rg" | "rg_issuer" | "phone" | "email", label: string, type = "text", required = true) => <div className="space-y-1"><Label htmlFor={`${prefix}-${key}`}>{label}</Label><Input id={`${prefix}-${key}`} type={type} required={required} maxLength={key === "full_name" ? 200 : key === "email" ? 254 : 60} value={person[key]} onChange={e => set(key, e.target.value)} /></div>;

@@ -43,9 +43,11 @@ import { ManualBlockButton } from "@/components/manual-block-dialog";
 import { TariffControls } from "@/components/tariff-controls";
 import { CounterReservationButton } from "@/components/counter-reservation-dialog";
 import { paymentStatus } from "@/lib/reservation-flow";
+import { ExternalFnrhTools, ExternalFnrhInbox } from "@/components/external-fnrh-inbox";
+import { externalInboxOptions } from "@/lib/external-fnrh-client";
 
 export const Route = createFileRoute("/_authenticated/hospedagem")({
-  loader: async ({ context }) => { await Promise.all([context.queryClient.fetchQuery({ ...configOptions, staleTime: 0 }), context.queryClient.ensureQueryData(managementOptions)]); },
+  loader: async ({ context }) => { await Promise.all([context.queryClient.fetchQuery({ ...configOptions, staleTime: 0 }), context.queryClient.ensureQueryData(managementOptions), context.queryClient.ensureQueryData(externalInboxOptions)]); },
   head: () => ({
     meta: [
       { title: "Hospedagem — Pousada Vale do Sol" },
@@ -83,7 +85,7 @@ function HospedagemPage() {
   const removeCatalog = useServerFn(deleteCatalogItem);
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const { rooms, reservations } = data;
-  const arrivals = reservations.filter(r => !r.import_feed_id && ["pre_reserva", "confirmada"].includes(r.status) && r.check_out > todayISO());
+  const arrivals = reservations.filter(r => ["pre_reserva", "confirmada"].includes(r.status) && r.check_out > todayISO());
   const qc = useQueryClient();
   const connection = useManagementRealtime();
   const loading = false;
@@ -137,13 +139,15 @@ function HospedagemPage() {
         </div>
 
         <Badge variant="outline" className="gap-2"><span className={`h-2 w-2 rounded-full ${connection === "Ao vivo" ? "bg-success" : "bg-warning"}`} />{connection}</Badge>
+        <ExternalFnrhTools />
+        <ExternalFnrhInbox rooms={rooms} reservations={reservations} />
         <TariffControls settings={config.settings} fallback={Number(rooms[0]?.daily_rate ?? 145)} admin={config.role === "admin"} />
         <MonthlyOccupancy rooms={rooms} reservations={reservations} />
         <section className="space-y-3">
           <h3 className="text-xl font-semibold">Pré-reservas e chegadas</h3>
           {arrivals.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma chegada pendente.</p> : <div className="divide-y rounded-lg border bg-card">
             {arrivals.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="min-w-0 space-y-1"><p className="break-words font-semibold">{r.guest_name}</p><p className="text-sm text-muted-foreground">{rooms.find(room => room.id === r.room_id)?.name} · {fmt(r.check_in)} → {fmt(r.check_out)}</p><div className="flex flex-wrap gap-2"><Badge variant="secondary">{r.status === "pre_reserva" ? "Pré-reserva" : "Confirmada"}</Badge><Badge variant="outline">{paymentStatus(Number(r.total_amount), Number(r.paid_amount))}</Badge><Badge variant="outline">{r.source || "Direto"}</Badge><Badge variant={r.breakfast ? "secondary" : "outline"}>{r.breakfast ? "Com Café" : "Sem Café"}</Badge></div></div>
+              <div className="min-w-0 space-y-1"><p className="break-words font-semibold">{r.guest_name}</p><p className="text-sm text-muted-foreground">{rooms.find(room => room.id === r.room_id)?.name} · {fmt(r.check_in)} → {fmt(r.check_out)}{r.ota_locator ? ` · ${r.ota_locator}` : ""}</p><div className="flex flex-wrap gap-2"><Badge variant="secondary">{r.status === "pre_reserva" ? "Pré-reserva" : "Confirmada"}</Badge><Badge variant="outline">{paymentStatus(Number(r.total_amount), Number(r.paid_amount))}</Badge><Badge variant="outline">{r.source || "Direto"}</Badge><Badge variant={r.breakfast ? "secondary" : "outline"}>{r.breakfast ? "Com Café" : "Sem Café"}</Badge>{r.precheckin_completed_at && <Badge variant="secondary">FNRH Preenchida</Badge>}{Number(r.total_amount) === 0 && r.precheckin_completed_at && <Badge variant="outline">Valor da OTA a conferir</Badge>}</div></div>
               <Button size="sm" variant="outline" onClick={() => setSelectedReservation(r)}>Gerenciar reserva</Button>
             </div>)}
           </div>}
@@ -195,6 +199,7 @@ function HospedagemPage() {
                       {active && (
                         <div className="rounded-md bg-card p-2 text-sm">
                           <p className="font-medium">{active.guest_name}</p><Button size="sm" variant="outline" onClick={() => setSelectedReservation(active)}>Gerenciar reserva</Button>
+                          <div className="mt-2 flex flex-wrap gap-2"><Badge variant="outline">{active.source || "Direto"}</Badge>{active.precheckin_completed_at && <Badge variant="secondary">FNRH Preenchida</Badge>}</div>
                           <p className="text-xs text-muted-foreground">
                             {fmt(active.check_in)} → {fmt(active.check_out)} · {active.guests_count} hóspede(s)
                           </p>

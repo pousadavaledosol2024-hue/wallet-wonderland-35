@@ -47,13 +47,15 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
     <DialogContent className="max-h-[85vh] overflow-auto">
       <DialogHeader><DialogTitle className="break-words">{reservation?.guest_name}</DialogTitle><DialogDescription>{roomName} · Detalhes da reserva</DialogDescription></DialogHeader>
       {reservation && <div className="space-y-5">
-        <div className="flex flex-wrap gap-2"><Badge variant="secondary">{reservation.status === "hospedado" ? "Hospedado" : reservation.status === "pre_reserva" ? "Pré-reserva" : reservation.status === "finalizada" ? "Finalizada" : "Confirmada"}</Badge><Badge variant="outline">{origin(reservation)}</Badge><Badge variant="outline">{paymentStatus(Number(reservation.total_amount), Number(reservation.paid_amount))}</Badge><Badge variant={reservation.breakfast ? "secondary" : "outline"}>{reservation.breakfast ? "Com Café" : "Sem Café"}</Badge>{financial?.partner && <Badge>Empresa Parceira (-5%)</Badge>}{financial?.discountApplied && !financial.partner && <Badge variant="secondary">Desconto aplicado</Badge>}</div>
+        <div className="flex flex-wrap gap-2"><Badge variant="secondary">{reservation.status === "hospedado" ? "Hospedado" : reservation.status === "pre_reserva" ? "Pré-reserva" : reservation.status === "finalizada" ? "Finalizada" : "Confirmada"}</Badge><Badge variant="outline">{origin(reservation)}</Badge><Badge variant="outline">{paymentStatus(Number(reservation.total_amount), Number(reservation.paid_amount))}</Badge><Badge variant={reservation.breakfast ? "secondary" : "outline"}>{reservation.breakfast ? "Com Café" : "Sem Café"}</Badge>{reservation.precheckin_completed_at && <Badge variant="secondary">FNRH Preenchida</Badge>}{financial?.partner && <Badge>Empresa Parceira (-5%)</Badge>}{financial?.discountApplied && !financial.partner && <Badge variant="secondary">Desconto aplicado</Badge>}</div>
         {financial && <section className="space-y-2 border-y py-3 text-sm"><dl className="flex flex-wrap items-baseline justify-between gap-2 font-semibold"><dt>Valor líquido cobrado (vale este)</dt><dd className="text-lg">{money.format(financial.net)}</dd></dl>{financial.partner && <p className="text-muted-foreground">Desconto Empresa Parceira de 5% incluído no total.</p>}{financial.siteTotal && <Badge variant="outline">Valor enviado pelo site</Badge>}</section>}
+        {reservation.precheckin_completed_at && Number(reservation.total_amount) === 0 && <p className="text-sm text-warning">Valor da OTA a conferir na recepção; o formulário FNRH não informa o preço da hospedagem.</p>}
         <dl className="grid grid-cols-2 gap-4 text-sm">
           <div><dt className="text-muted-foreground">Entrada</dt><dd className="font-medium">{formatDate(reservation.check_in)}</dd></div>
           <div><dt className="text-muted-foreground">Saída</dt><dd className="font-medium">{formatDate(reservation.check_out)}</dd></div>
           <div><dt className="text-muted-foreground">Hóspedes</dt><dd>{reservation.guests_count}</dd></div>
           <div><dt className="text-muted-foreground">Origem</dt><dd className="break-words">{origin(reservation)}</dd></div>
+          {reservation.ota_locator && <div className="col-span-2"><dt className="text-muted-foreground">Localizador da OTA</dt><dd className="break-words">{reservation.ota_locator}</dd></div>}
           <div><dt className="text-muted-foreground">Total</dt><dd>{money.format(Number(reservation.total_amount))}</dd></div>
           <div><dt className="text-muted-foreground">Pago</dt><dd>{money.format(Number(reservation.paid_amount))}</dd></div>
           {reservation.guest_phone && <div className="col-span-2"><dt className="text-muted-foreground">Telefone</dt><dd>{reservation.guest_phone}</dd></div>}
@@ -143,6 +145,7 @@ function ReservationGuests({ reservationId }: { reservationId: string }) {
           <div className="col-span-2"><dt className="inline">E-mail: </dt><dd className="inline break-words text-foreground">{g.email ?? "—"}</dd></div>
           <div className="col-span-2"><dt className="inline">Endereço: </dt><dd className="inline break-words text-foreground">{g.address ?? "—"}</dd></div>
           {g.rg && <div className="col-span-2"><dt className="inline">RG: </dt><dd className="inline text-foreground">{g.rg}{g.rg_issuer ? ` (${g.rg_issuer})` : ""}</dd></div>}
+          {g.fnrh_data && <><div className="col-span-2"><dt className="inline">Última procedência: </dt><dd className="inline text-foreground">{g.fnrh_data.previous.city}/{g.fnrh_data.previous.state} · {g.fnrh_data.previous.country}</dd></div><div className="col-span-2"><dt className="inline">Próximo destino: </dt><dd className="inline text-foreground">{g.fnrh_data.next.city}/{g.fnrh_data.next.state} · {g.fnrh_data.next.country}</dd></div></>}
         </dl>
       </li>; })}
     </ul>
@@ -164,7 +167,7 @@ function FnrhStatusPanel({ reservation }: { reservation: Reservation }) {
   return <section className="space-y-2 border-t pt-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <Badge variant={status === "erro" ? "destructive" : status === "enviado" ? "default" : "outline"}>{fnrhLabel[status]}</Badge>
-      <Button size="sm" variant="outline" disabled={busy} onClick={async () => { setBusy(true); try { const res = await resend({ data: { id: reservation.id } }); await qc.invalidateQueries({ queryKey: managementOptions.queryKey }); res.status === "enviado" ? toast.success("FNRH enviada.") : toast.error(res.message ?? fnrhLabel[res.status]); } catch (e) { toast.error(e instanceof Error ? e.message : "Falha no envio."); } finally { setBusy(false); } }}>{status === "enviado" ? "Reenviar FNRH" : "Enviar FNRH"}</Button>
+      <Button size="sm" variant="outline" disabled={busy || reservation.status !== "hospedado"} onClick={async () => { setBusy(true); try { const res = await resend({ data: { id: reservation.id } }); await qc.invalidateQueries({ queryKey: managementOptions.queryKey }); res.status === "enviado" ? toast.success("FNRH enviada.") : toast.error(res.message ?? fnrhLabel[res.status]); } catch (e) { toast.error(e instanceof Error ? e.message : "Falha no envio."); } finally { setBusy(false); } }}>{reservation.status !== "hospedado" ? "Envio automático no check-in" : status === "enviado" ? "Reenviar FNRH" : "Enviar FNRH"}</Button>
     </div>
     {r.fnrh_protocol && <p className="text-sm">Protocolo: <span className="font-medium">{r.fnrh_protocol}</span></p>}
     {r.fnrh_error && status !== "enviado" && <p className="text-sm text-destructive break-words">{r.fnrh_error}</p>}
@@ -178,7 +181,7 @@ function PrecheckinLink({ reservation }: { reservation: Reservation }) {
   return <section className="space-y-2 border-t pt-4">
     <p className="text-sm font-medium">Pré-check-in do hóspede {r.precheckin_completed_at && <Badge variant="secondary" className="ml-1">Fichas enviadas em {new Date(r.precheckin_completed_at).toLocaleDateString("pt-BR")}</Badge>}</p>
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(url); toast.success("Link copiado."); } catch { toast.error("Não foi possível copiar."); } }}><Copy className="h-4 w-4" />Copiar Link de Pré-Check-in</Button>
+      <Button size="sm" variant="outline" className="h-auto max-w-full whitespace-normal py-2" onClick={async () => { try { await navigator.clipboard.writeText(url); toast.success("Link copiado."); } catch { toast.error("Não foi possível copiar."); } }}><Copy className="h-4 w-4 shrink-0" />{r.import_feed_id ? "Copiar Link FNRH desta reserva (Booking / Airbnb)" : "Copiar Link de Pré-Check-in"}</Button>
       <Button size="sm" variant="outline" disabled={!r.guest_phone} onClick={() => window.open(precheckinWhatsApp(r.guest_phone, url, r.guest_name), "_blank", "noopener,noreferrer")}><MessageCircle className="h-4 w-4" />Enviar no WhatsApp</Button>
     </div>
   </section>;

@@ -67,6 +67,11 @@ export type ExternalStay = z.infer<typeof externalStaySchema>;
 export const blankExternalPerson = (): ExternalPerson => ({ full_name: "", document: "", document_type: "cpf", birth_date: "", nationality: "Brasileira", rg: "", rg_issuer: "", phone: "", email: "", address: { cep: "", street: "", number: "", district: "", complement: "", city: "", state: "", country: "BR" }, previous: { city: "", state: "", country: "BR" }, next: { city: "", state: "", country: "BR" } });
 export const formattedAddress = (a: ExternalPerson["address"]) => `${a.street}, ${a.number}${a.complement ? `, ${a.complement}` : ""}, ${a.district} — ${a.city}/${a.state}, ${a.country}${a.cep ? ` — ${a.cep}` : ""}`;
 export const externalChannel = (s: Pick<ExternalStay, "channel" | "otherChannel">) => s.channel === "Outros" ? s.otherChannel : s.channel;
+/** A delayed CEP response must never discard fields typed while the lookup was running. */
+export function fillFnrhCep(person: ExternalPerson, cep: string, place: { city: string; state: string; street: string; district: string }): ExternalPerson {
+  if (person.address.cep.replace(/\D/g, "") !== cep || person.address.country !== "BR") return person;
+  return { ...person, address: { ...person.address, city: place.city, state: place.state, street: place.street || person.address.street, district: place.district || person.address.district } };
+}
 export function externalCandidates<T extends { status: string; check_in: string; check_out: string; room_id: string; guest_name: string; ota_locator?: string | null; external_uid?: string | null }>(rows: T[], s: ExternalStay): T[] {
   const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
   return rows.filter(r => ["pre_reserva", "confirmada", "hospedado"].includes(r.status) && r.check_in === s.checkIn && r.check_out === s.checkOut && (!s.roomId || r.room_id === s.roomId) && Boolean((s.locator && [r.ota_locator, r.external_uid].includes(s.locator)) || fold(r.guest_name) === fold(s.people[0]?.full_name ?? "") || (s.roomId && r.room_id === s.roomId)));

@@ -81,7 +81,7 @@ export const saveExternalFnrh = createServerFn({ method: "POST" })
 export const resolveExternalFnrh = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator(input => z.object({ id: z.string().uuid(), reservationId: z.string().uuid().nullable(), roomId: z.string().uuid().nullable(), dismiss: z.boolean() }).strict().parse(input))
   .handler(async ({ context, data }) => {
-    const { data: id, error } = await context.supabase.rpc("resolve_external_fnrh", { _submission: data.id, _reservation: data.reservationId, _room: data.roomId, _dismiss: data.dismiss });
+    const { data: id, error } = await context.supabase.rpc("resolve_external_fnrh", { _submission: data.id, ...(data.reservationId ? { _reservation: data.reservationId } : {}), ...(data.roomId ? { _room: data.roomId } : {}), _dismiss: data.dismiss });
     if (error) throw Error(error.message);
     if (id) {
       const { data: r } = await context.supabase.from("reservations").select("user_id, status").eq("id", id).single();

@@ -41,6 +41,7 @@ import { Route as ApiGaleriaRouteImport } from './routes/api/galeria'
 import { Route as ApiReservasRouteImport } from './routes/api/reservas'
 import { Route as ApiUploadsRouteImport } from './routes/api/uploads'
 import { Route as CadastroEmpresaTokenRouteImport } from './routes/cadastro-empresa_.$token'
+import { Route as FnrhExternosTokenRouteImport } from './routes/fnrh-externos.$token'
 import { Route as PreCheckinTokenRouteImport } from './routes/pre-checkin.$token'
 import { Route as ApiEmpresaTokenRouteImport } from './routes/api/empresa.$token'
 import { Route as ApiIcalIdRouteImport } from './routes/api/ical/$id'
@@ -214,6 +215,11 @@ const CadastroEmpresaTokenRoute = CadastroEmpresaTokenRouteImport.update({
   path: '/cadastro-empresa/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FnrhExternosTokenRoute = FnrhExternosTokenRouteImport.update({
+  id: '/fnrh-externos/$token',
+  path: '/fnrh-externos/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PreCheckinTokenRoute = PreCheckinTokenRouteImport.update({
   id: '/pre-checkin/$token',
   path: '/pre-checkin/$token',
@@ -302,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/cadastro-empresa/$token': typeof CadastroEmpresaTokenRoute
+  '/fnrh-externos/$token': typeof FnrhExternosTokenRoute
   '/pre-checkin/$token': typeof PreCheckinTokenRoute
   '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
@@ -346,6 +353,7 @@ export interface FileRoutesByTo {
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/cadastro-empresa/$token': typeof CadastroEmpresaTokenRoute
+  '/fnrh-externos/$token': typeof FnrhExternosTokenRoute
   '/pre-checkin/$token': typeof PreCheckinTokenRoute
   '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
@@ -392,6 +400,7 @@ export interface FileRoutesById {
   '/api/reservas': typeof ApiReservasRoute
   '/api/uploads': typeof ApiUploadsRoute
   '/cadastro-empresa_/$token': typeof CadastroEmpresaTokenRoute
+  '/fnrh-externos/$token': typeof FnrhExternosTokenRoute
   '/pre-checkin/$token': typeof PreCheckinTokenRoute
   '/api/empresa/$token': typeof ApiEmpresaTokenRoute
   '/api/ical/$id': typeof ApiIcalIdRoute
@@ -438,6 +447,7 @@ export interface FileRouteTypes {
     | '/api/reservas'
     | '/api/uploads'
     | '/cadastro-empresa/$token'
+    | '/fnrh-externos/$token'
     | '/pre-checkin/$token'
     | '/api/empresa/$token'
     | '/api/ical/$id'
@@ -482,6 +492,7 @@ export interface FileRouteTypes {
     | '/api/reservas'
     | '/api/uploads'
     | '/cadastro-empresa/$token'
+    | '/fnrh-externos/$token'
     | '/pre-checkin/$token'
     | '/api/empresa/$token'
     | '/api/ical/$id'
@@ -527,6 +538,7 @@ export interface FileRouteTypes {
     | '/api/reservas'
     | '/api/uploads'
     | '/cadastro-empresa_/$token'
+    | '/fnrh-externos/$token'
     | '/pre-checkin/$token'
     | '/api/empresa/$token'
     | '/api/ical/$id'
@@ -556,6 +568,7 @@ export interface RootRouteChildren {
   ApiReservasRoute: typeof ApiReservasRoute
   ApiUploadsRoute: typeof ApiUploadsRoute
   CadastroEmpresaTokenRoute: typeof CadastroEmpresaTokenRoute
+  FnrhExternosTokenRoute: typeof FnrhExternosTokenRoute
   PreCheckinTokenRoute: typeof PreCheckinTokenRoute
   ApiEmpresaTokenRoute: typeof ApiEmpresaTokenRoute
   ApiIcalIdRoute: typeof ApiIcalIdRoute
@@ -795,6 +808,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CadastroEmpresaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fnrh-externos/$token': {
+      id: '/fnrh-externos/$token'
+      path: '/fnrh-externos/$token'
+      fullPath: '/fnrh-externos/$token'
+      preLoaderRoute: typeof FnrhExternosTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pre-checkin/$token': {
       id: '/pre-checkin/$token'
       path: '/pre-checkin/$token'
@@ -934,6 +954,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiReservasRoute: ApiReservasRoute,
   ApiUploadsRoute: ApiUploadsRoute,
   CadastroEmpresaTokenRoute: CadastroEmpresaTokenRoute,
+  FnrhExternosTokenRoute: FnrhExternosTokenRoute,
   PreCheckinTokenRoute: PreCheckinTokenRoute,
   ApiEmpresaTokenRoute: ApiEmpresaTokenRoute,
   ApiIcalIdRoute: ApiIcalIdRoute,

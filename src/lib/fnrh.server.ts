@@ -14,14 +14,16 @@ async function lookupCep(cep: string): Promise<Place | null> {
 
 /** Sends the reservation's occupants to FNRH Digital (POST /hospedagem/registrar) and records the outcome. */
 export async function submitFnrh(supabase: SupabaseClient<Database>, account: string, reservationId: string, trigger: "checkin" | "manual") {
-  const { data: stay } = await supabase.from("reservations").select("id, check_in, check_out, travel_purpose, notes, fnrh_status, fnrh_protocol").eq("id", reservationId).eq("user_id", account).single();
+  const { data: stay } = await supabase.from("reservations").select("id, check_in, check_out, status, guests_count, travel_purpose, notes, source, import_feed_id, ota_locator, fnrh_status, fnrh_protocol").eq("id", reservationId).eq("user_id", account).single();
   if (!stay) throw Error("Reserva não encontrada.");
+  if (stay.status !== "hospedado") return { status: "pendente" as FnrhStatus, message: "Fichas recebidas. O envio à FNRH Digital ocorre no check-in.", protocol: null };
   if (stay.fnrh_status === "enviado" && stay.fnrh_protocol) return { status: "enviado" as FnrhStatus, message: null, protocol: stay.fnrh_protocol };
-  const { data: links } = await supabase.from("reservation_guests").select("is_primary, guest:guests(*)").eq("reservation_id", reservationId);
-  const rows = (links ?? []) as unknown as { is_primary: boolean; guest: Guest }[];
+  const { data: links, error: linkError } = await supabase.from("reservation_guests").select("is_primary, fnrh_snapshot, guest:guests(*)").eq("reservation_id", reservationId);
+  if (linkError) throw Error("Não foi possível carregar as fichas FNRH.");
+  const rows = (links ?? []).filter(row => row.guest).map(row => ({ is_primary: row.is_primary, guest: { ...row.guest, ...(row.fnrh_snapshot as unknown as Partial<Guest> ?? {}) } })) as { is_primary: boolean; guest: Guest }[];
   const places: Record<string, Place> = {};
   for (const cep of new Set(rows.map((r) => cepOf(r.guest?.address)).filter(Boolean) as string[])) { const p = await lookupCep(cep); if (p) places[cep] = p; }
-  const built = buildFnrhPayload(stay, rows, new Date(), places);
+  const built = rows.length !== stay.guests_count ? { ok: false as const, problems: [`Fichas incompletas: ${rows.length} de ${stay.guests_count} hóspedes cadastrados.`] } : buildFnrhPayload(stay, rows, new Date(), places);
   let status: FnrhStatus, message: string | null = null, protocol: string | null = null, http: number | null = null;
   const url = process.env["FNRH_API_URL"], user = process.env["FNRH_USUARIO"], key = process.env["FNRH_CHAVE"], cpf = process.env["FNRH_CPF_SOLICITANTE"]?.replace(/\D/g, "");
   if (!built.ok) { status = "erro"; message = built.problems.join(" "); }
@@ -35,8 +37,9 @@ export async function submitFnrh(supabase: SupabaseClient<Database>, account: st
       let body: unknown = {}; try { body = JSON.parse(text); } catch { body = text ? { mensagem: text.slice(0, 500) } : {}; }
       if (res.ok) {
         const r = ((body as { dados?: { reserva?: Record<string, unknown> } }).dados?.reserva) ?? {};
-        protocol = String(r["reserva_id"] ?? r["numero_reserva"] ?? reservationId);
-        status = "enviado";
+        const receipt = r["reserva_id"] ?? r["numero_reserva"];
+        if (typeof receipt === "string" && receipt) { protocol = receipt; status = "enviado"; }
+        else { status = "erro"; message = "A FNRH respondeu sem recibo da reserva. Confira o envio antes de tentar novamente."; }
       } else { status = "erro"; message = fnrhErrorMessage(res.status, body); console.error("FNRH rejected", res.status, message); }
     } catch (e) { status = "erro"; message = "Não foi possível contatar a FNRH Digital."; console.error("FNRH fetch failed", e); }
   }

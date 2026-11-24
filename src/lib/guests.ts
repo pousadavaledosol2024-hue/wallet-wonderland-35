@@ -1,4 +1,5 @@
-export type Guest = { id: string; full_name: string; document: string | null; document_type: string; birth_date: string | null; nationality: string; address: string | null; phone: string | null; email: string | null; rg: string | null; rg_issuer: string | null; marketing_opt_in: boolean; notes: string | null; person_type?: string; trade_name?: string | null; state_registration?: string | null; contact_name?: string | null };
+import type { FnrhDetails } from "@/lib/external-fnrh";
+export type Guest = { id: string; full_name: string; document: string | null; document_type: string; birth_date: string | null; nationality: string; address: string | null; phone: string | null; email: string | null; rg: string | null; rg_issuer: string | null; marketing_opt_in: boolean; notes: string | null; person_type?: string; trade_name?: string | null; state_registration?: string | null; contact_name?: string | null; fnrh_data?: FnrhDetails };
 export type GuestStay = { guest_id: string | null; company_id?: string | null; check_in: string; check_out: string; status: string };
 export type Audience = "todos" | "recentes" | "aniversariantes" | "manual";
 

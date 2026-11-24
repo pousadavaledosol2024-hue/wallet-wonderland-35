@@ -9,9 +9,10 @@ export const reservationGuestsOptions = (reservationId: string | undefined) => q
   queryKey: ["reservation-guests", reservationId],
   enabled: Boolean(reservationId),
   queryFn: async () => {
-    const { data, error } = await supabase.from("reservation_guests").select("id, reservation_id, guest_id, is_primary, guest:guests(*)").eq("reservation_id", reservationId!).order("is_primary", { ascending: false }).order("created_at");
+    if (!reservationId) return [];
+    const { data, error } = await supabase.from("reservation_guests").select("id, reservation_id, guest_id, is_primary, fnrh_snapshot, guest:guests(*)").eq("reservation_id", reservationId).order("is_primary", { ascending: false }).order("created_at");
     if (error) throw error;
-    return data as unknown as ReservationGuest[];
+    return (data ?? []).map(row => ({ ...row, guest: { ...row.guest, ...(row.fnrh_snapshot as unknown as Partial<Guest> ?? {}) } })) as unknown as ReservationGuest[];
   },
 });
 

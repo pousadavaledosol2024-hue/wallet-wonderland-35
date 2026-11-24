@@ -20,11 +20,11 @@ export const getPrecheckin = createServerFn({ method: "POST" })
   .inputValidator(input => z.object({ token }).parse(input))
   .handler(async ({ data }) => {
     const { sb, r } = await load(data.token);
-    const { data: links } = await sb.from("reservation_guests").select(`is_primary, guest:guests(${GUEST_FIELDS})`).eq("reservation_id", r.id).order("is_primary", { ascending: false });
+    const { data: links } = await sb.from("reservation_guests").select(`is_primary, fnrh_snapshot, guest:guests(${GUEST_FIELDS})`).eq("reservation_id", r.id).order("is_primary", { ascending: false });
     const room = r.room as { name: string } | null;
     return {
       guestName: r.guest_name, checkIn: r.check_in, checkOut: r.check_out, guestsCount: r.guests_count, room: room?.name ?? "", travelPurpose: r.travel_purpose ? purposeId(r.travel_purpose) : "",
-      occupants: (links ?? []).filter(l => l.guest).map(l => ({ ...(l.guest as unknown as Record<string, string | null>), is_primary: l.is_primary })),
+      occupants: (links ?? []).filter(l => l.guest).map(l => ({ ...(l.guest as unknown as Record<string, string | null>), ...(l.fnrh_snapshot as unknown as Record<string, string | null> ?? {}), is_primary: l.is_primary })),
     };
   });
 
@@ -43,12 +43,21 @@ export const savePrecheckin = createServerFn({ method: "POST" })
     const { sb, r } = await load(data.token);
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
     for (const p of data.people) { const e = occupantProblem(p, today); if (e) throw Error(e); }
-    const { data: links } = await sb.from("reservation_guests").select("guest_id").eq("reservation_id", r.id);
+    if (data.people.length !== r.guests_count || data.people.filter(p => p.is_primary).length !== 1) throw Error("Preencha uma ficha por hóspede e informe um único titular.");
+    const { data: links } = await sb.from("reservation_guests").select("guest_id, fnrh_snapshot").eq("reservation_id", r.id);
     const linked = new Set((links ?? []).map(l => l.guest_id));
     for (const p of data.people) {
       const doc = normalizeDocument(p.document) || null;
       const fields = { full_name: p.full_name, document: doc, document_type: p.document_type, birth_date: p.birth_date, nationality: p.nationality, address: p.address || null, phone: p.phone || null, email: p.email || null, rg: p.rg || null, rg_issuer: p.rg_issuer || null };
       const targetId = p.is_primary ? r.guest_id : p.id && linked.has(p.id) ? p.id : null;
+      const snapshot = links?.find(l => l.guest_id === targetId)?.fnrh_snapshot;
+      if (targetId && snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)) {
+        const details = snapshot["fnrh_data"];
+        const retained = details && typeof details === "object" && !Array.isArray(details) ? { previous: details["previous"], next: details["next"] } : {};
+        const { error } = await sb.from("reservation_guests").update({ fnrh_snapshot: { ...snapshot, ...fields, fnrh_data: retained } }).eq("reservation_id", r.id).eq("guest_id", targetId);
+        if (error) throw Error(`Não foi possível salvar ${p.full_name}.`);
+        continue;
+      }
       if (targetId) {
         const { error } = await sb.from("guests").update(fields).eq("id", targetId).eq("user_id", r.user_id);
         if (error) throw Error(error.code === "23505" ? `O documento de ${p.full_name} já pertence a outro cadastro.` : `Não foi possível salvar ${p.full_name}.`);
@@ -67,6 +76,8 @@ export const savePrecheckin = createServerFn({ method: "POST" })
         linked.add(guestId);
       }
     }
-    await sb.from("reservations").update({ precheckin_completed_at: new Date().toISOString(), travel_purpose: data.travelPurpose }).eq("id", r.id);
+    const primary = data.people.find(p => p.is_primary);
+    const { error: saveError } = await sb.from("reservations").update({ precheckin_completed_at: new Date().toISOString(), travel_purpose: data.travelPurpose, ...(primary ? { guest_name: primary.full_name, guest_phone: primary.phone || null, guest_email: primary.email || null, guest_document: normalizeDocument(primary.document) || null } : {}) }).eq("id", r.id);
+    if (saveError) throw Error("Não foi possível finalizar as fichas.");
     return { ok: true };
   });

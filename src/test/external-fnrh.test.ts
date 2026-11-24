@@ -1,0 +1,41 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { blankExternalPerson, externalCandidates, externalStaySchema, fillFnrhCep, formattedAddress, OTA_CHANNELS, validCpf, type ExternalStay } from "@/lib/external-fnrh";
+import { buildFnrhPayload } from "@/lib/fnrh";
+import type { Guest } from "@/lib/guests";
+
+const form = (): ExternalStay => ({ channel: "Booking.com", otherChannel: "", locator: "BOOK-123", checkIn: "2026-12-10", checkOut: "2026-12-12", roomId: "00000000-0000-4000-8000-000000000001", guestsCount: 1, breakfast: true, travelPurpose: "NEGOCIOS", purposeOther: "", transport: "AVIAO", people: [{ ...blankExternalPerson(), full_name: "Ana Teste", document: "529.982.247-25", birth_date: "1990-01-01", rg: "12345", rg_issuer: "SSP/MG", phone: "35999990000", email: "fnrh@example.com", address: { cep: "30130-010", street: "Rua Teste", number: "42", complement: "Apto 5", district: "Centro", city: "Belo Horizonte", state: "MG", country: "BR" }, previous: { city: "São Paulo", state: "SP", country: "BR" }, next: { city: "Rio de Janeiro", state: "RJ", country: "BR" } }] });
+describe("FNRH externa — regras do formulário", () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-24T19:10:00Z")); });
+  afterEach(() => vi.useRealTimers());
+  it("aceita os sete parceiros solicitados", () => { expect(OTA_CHANNELS).toEqual(["Booking.com", "Airbnb", "Tripadvisor", "Expedia", "Vrbo", "Decolar", "Outros"]); for (const channel of OTA_CHANNELS) expect(externalStaySchema.safeParse({ ...form(), channel, otherChannel: "Parceiro Teste" }).success).toBe(true); });
+  it("Outros exige o nome do site", () => expect(externalStaySchema.safeParse({ ...form(), channel: "Outros", otherChannel: "" }).success).toBe(false));
+  it("valida os dois dígitos verificadores do CPF", () => { expect(validCpf("529.982.247-25")).toBe(true); expect(validCpf("529.982.247-26")).toBe(false); expect(validCpf("11111111111")).toBe(false); });
+  it("rejeita CPF inválido no formulário", () => { const s = form(); const p = s.people[0]; if (!p) throw Error(); p.document = "11111111111"; expect(externalStaySchema.safeParse(s).success).toBe(false); });
+  it("aceita estrangeiro com passaporte", () => { const s = form(); const p = s.people[0]; if (!p) throw Error(); p.document_type = "passaporte"; p.document = "AR123456"; p.nationality = "Argentina"; p.rg = ""; p.rg_issuer = ""; expect(externalStaySchema.safeParse(s).success).toBe(true); });
+  it("exige uma ficha por hóspede", () => expect(externalStaySchema.safeParse({ ...form(), guestsCount: 2 }).success).toBe(false));
+  it("titular menor de idade é recusado", () => { const s = form(); const p = s.people[0]; if (!p) throw Error(); p.birth_date = "2018-01-01"; expect(externalStaySchema.safeParse(s).success).toBe(false); });
+  it("criança vinculada ao adulto pode não possuir documento próprio", () => { const s = form(); const p = s.people[0]; if (!p) throw Error(); s.people.push({ ...p, full_name: "Bia Teste", document: "", birth_date: "2020-03-01", rg: "", rg_issuer: "" }); s.guestsCount = 2; expect(externalStaySchema.safeParse(s).success).toBe(true); });
+  it("rejeita datas impossíveis e saída anterior à entrada", () => { expect(externalStaySchema.safeParse({ ...form(), checkIn: "2026-02-30" }).success).toBe(false); expect(externalStaySchema.safeParse({ ...form(), checkOut: "2026-12-09" }).success).toBe(false); });
+  it("endereço, procedência e destino são preservados nas fichas", () => { const s = externalStaySchema.parse(form()); expect(s.people[0]?.previous).toEqual({ city: "São Paulo", state: "SP", country: "BR" }); expect(s.people[0]?.next.city).toBe("Rio de Janeiro"); expect(s.people[0]?.address.number).toBe("42"); });
+  it("consulta CEP atrasada preserva telefone e número digitados", () => { const p = form().people[0]; if (!p) throw Error(); const filled = fillFnrhCep({ ...p, phone: "35988887777", address: { ...p.address, number: "99" } }, "30130010", { city: "Belo Horizonte", state: "MG", street: "Rua CEP", district: "Centro" }); expect(filled.phone).toBe("35988887777"); expect(filled.address.number).toBe("99"); expect(filled.previous.city).toBe("São Paulo"); });
+  it("resposta de um CEP antigo não substitui endereço atual", () => { const p = form().people[0]; if (!p) throw Error(); expect(fillFnrhCep(p, "37000000", { city: "Outra cidade", state: "MG", street: "Outra rua", district: "Centro" }).address.city).toBe("Belo Horizonte"); });
+  it("identifica o localizador no mesmo período sem recalcular valor", () => { const s = form(); const row = { id: "r", status: "confirmada", check_in: s.checkIn, check_out: s.checkOut, room_id: s.roomId, guest_name: "Bloqueio externo", external_uid: "BOOK-123", total_amount: 287.9 }; expect(externalCandidates([row], s)).toEqual([row]); expect(row.total_amount).toBe(287.9); expect(externalCandidates([{ ...row, check_out: "2026-12-13" }], s)).toEqual([]); });
+  it("reconhece nome no período mesmo sem acomodação informada", () => { const s = { ...form(), roomId: "", locator: "" }; const row = { status: "confirmada", check_in: s.checkIn, check_out: s.checkOut, room_id: "room", guest_name: "Ána Teste" }; expect(externalCandidates([row], s)).toEqual([row]); });
+});
+
+describe("mesmo adaptador oficial MTur", () => {
+  const p = form().people[0];
+  if (!p) throw Error();
+  const guest: Guest = { id: "g", ...p, address: formattedAddress(p.address), marketing_opt_in: false, notes: null, fnrh_data: { address: { ...p.address, ibge: 3106200 }, previous: p.previous, next: p.next } };
+  const places = { "30130010": { ibge: 3106200, uf: "MG", bairro: "ViaCEP", logradouro: "ViaCEP" } };
+  it("transmite origem OTA, localizador e motivo oficial", () => {
+    const result = buildFnrhPayload({ id: "r", check_in: "2026-12-10", check_out: "2026-12-12", source: "Booking.com", ota_locator: "BOOK-123", travel_purpose: "NEGOCIOS" }, [{ is_primary: true, guest }], new Date("2026-12-10T17:00:00Z"), places);
+    if (!result.ok) throw Error(result.problems.join());
+    expect(result.payload.reserva).toMatchObject({ numero_reserva_ota: "BOOK-123", origem_reserva_id: "OTA" });
+    expect(result.payload.dados_hospede[0]?.["dados_ficha"]).toMatchObject({ motivo_viagem_id: "NEGOCIOS" });
+    expect(result.payload.dados_hospede[0]?.["dados_pessoais"]).toMatchObject({ contato: { numero: "42", complemento: "Apto 5", logradouro: "Rua Teste", bairro: "Centro", cidade_id: 3106200 } });
+  });
+  it("pré-check-in não é transmitido como entrada já realizada", () => { const result = buildFnrhPayload({ id: "r", check_in: "2026-12-10", check_out: "2026-12-12", status: "pre_reserva" }, [{ is_primary: true, guest }], new Date("2026-11-24T17:00:00Z"), places); if (!result.ok) throw Error(result.problems.join()); expect(result.payload.dados_hospede[0]?.["situacao_hospede"]).toBe("PRECHECKIN_PENDENTE"); expect(result.payload.dados_hospede[0]?.["check_in_em"]).toBe(""); });
+  it("check-in real usa CHECKIN_REALIZADO com horário UTC", () => { const result = buildFnrhPayload({ id: "r", check_in: "2026-12-10", check_out: "2026-12-12", status: "hospedado" }, [{ is_primary: true, guest }], new Date("2026-12-10T17:00:00Z"), places); if (!result.ok) throw Error(result.problems.join()); expect(result.payload.dados_hospede[0]?.["situacao_hospede"]).toBe("CHECKIN_REALIZADO"); expect(result.payload.dados_hospede[0]?.["check_in_em"]).toBe("2026-12-10T17:00:00Z"); });
+  it("nacionalidade estrangeira não substitui país de residência brasileiro", () => { const result = buildFnrhPayload({ id: "r", check_in: "2026-12-10", check_out: "2026-12-12" }, [{ is_primary: true, guest: { ...guest, nationality: "Argentina", document_type: "passaporte", document: "AR123456" } }], new Date("2026-12-10T17:00:00Z"), places); if (!result.ok) throw Error(result.problems.join()); expect(result.payload.dados_hospede[0]?.["dados_pessoais"]).toMatchObject({ PaisNacionalidade_id: "AR", contato: { PaisResidencia_id: "BR", cidade_id: 3106200 } }); });
+});

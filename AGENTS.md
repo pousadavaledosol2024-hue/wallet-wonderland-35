@@ -34,3 +34,4 @@
 - PDV sales settle through the account-authorized settle_pdv_sale RPC, which recomputes discount, surcharge and cash change from order items; thermal receipts are rendered from the stored order (tested receipt module) and printed via a body-level print root with a measured @page, so reprints match the settled sale.
 - The public site is a separate project with its own backend; it reads and writes panel data only through the no-store `/api` routes (plan in docs/site-publico-sincronizacao.md), never shared keys or copied tables, so the panel stays the single source of truth.
 - Reservation occupants (adults and children) link to FNRH guest records through the account-scoped reservation_guests table; the titular stays in sync with reservations.guest_id via trigger, and the reservation details dialog lists, links and unlinks occupants client-side under RLS.
+- External FNRH uses scoped intake/snapshots for safety; see src/lib/AGENTS.md.

@@ -3,7 +3,7 @@
 - [ ] Criar link público FNRH para Booking, Airbnb e demais parceiros, com formulário completo e validações.
 - [ ] Integrar recebimento às reservas sem duplicar ocupação; conferir vínculos e acomodação quando necessário.
 - [ ] Usar o envio FNRH existente e validar preenchimento, releitura, vínculo e exibição no painel.
-- [x] Conectar e testar GitHub API no novo workspace, sem reutilizar conexões anteriores; consulta aceita.
+- [ ] Reconectar e testar GitHub API após a nova mudança de workspace informada em 24/11 às 19:29 UTC.
 
 - [x] Reabrir caixa fechado como gestor com motivo e fechamento anterior preservado.
 - [x] Liberar correções auditadas de movimentações e nova apuração com totais atualizados.

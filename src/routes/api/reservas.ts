@@ -3,6 +3,7 @@ import { ApiError, respond, preflight, readBody, snapshot, today } from '@/lib/p
 import { bookingSchema, bookingNotes, petCounts, receiptName, siteQuote } from '@/lib/public-api/site-compat';
 import { accountSettings, notifyOwner, PUBLIC_ACCOUNT } from '@/lib/public-api/site.server';
 import { submittedReservationTotal } from '@/lib/reservation-amount';
+import { saveBookingGuestSnapshot } from '@/lib/public-api/booking-guest.server';
 export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
   OPTIONS: ({ request }) => preflight(request),
   POST: ({ request }) => respond(request, async () => {
@@ -39,13 +40,10 @@ export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
     }
     const { error: detailError } = await supabaseAdmin.from('reservations').update({ guest_document: body.hospede.cpf.replace(/\D/g, '') || null, payment_proof_path: proof, breakfast: body.cafe_da_manha }).eq('id', id).eq('user_id', PUBLIC_ACCOUNT);
     if (detailError) console.error('Reservation details not saved', detailError.message);
-    // The database links the reservation to a client by CPF/e-mail; here we enrich that client with the FNRH fields from the site.
-    const { data: linked } = await supabaseAdmin.from('reservations').select('guest_id').eq('id', id).maybeSingle();
-    if (linked?.guest_id) {
-      const birth = /^\d{4}-\d{2}-\d{2}$/.test(body.hospede.data_nascimento ?? '') ? body.hospede.data_nascimento : undefined;
-      const { error: guestError } = await supabaseAdmin.from('guests').update({ ...(birth ? { birth_date: birth } : {}), ...(body.hospede.endereco ? { address: body.hospede.endereco } : {}) }).eq('id', linked.guest_id).eq('user_id', PUBLIC_ACCOUNT);
-      if (guestError) console.error('Guest details not saved', guestError.message);
-    }
+    // A supplied CPF/e-mail is not proof of ownership of a shared guest record.
+    // Keep this booking's FNRH details isolated to its own occupant link.
+    await saveBookingGuestSnapshot(supabaseAdmin, PUBLIC_ACCOUNT, id, body.hospede)
+      .catch(() => console.error('Reservation guest snapshot could not be saved'));
     const settings = await accountSettings().catch(() => ({} as Record<string, string>));
     const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total);
     await notifyOwner(settings, `Nova pré-reserva: ${body.hospede.nome}, ${quote.room.name}, ${body.checkin} a ${body.checkout}, ${brl}. Confira no painel.`, { id, acomodacao: quote.room.name, checkin: body.checkin, checkout: body.checkout, hospede: body.hospede.nome, telefone: body.hospede.telefone, total });

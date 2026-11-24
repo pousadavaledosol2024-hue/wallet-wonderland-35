@@ -309,6 +309,13 @@
       "when": 1795549036346,
       "tag": "0043_external_fnrh_locator_matching",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795549885533,
+      "tag": "0044_public_booking_guest_identity_guard",
+      "breakpoints": true
     }
   ]
 }

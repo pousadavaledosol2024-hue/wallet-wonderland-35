@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Fix selected public-booking guest identity overwrite; public submissions use reservation snapshots instead of shared guest writes.
+- [x] Validate identity isolation, authenticated reception edits and anonymous save/reload; 231 tests and rolled-back database regression passed. Mark only the corrected selected finding fixed.
+- [ ] Selected public order billing fix — awaiting confirmation before requiring staff-approved room charges.
+- [ ] Selected self-salary and self-payroll fixes — awaiting confirmation before requiring a different administrator's approval.
+
 - [x] Criar link público FNRH para Booking, Airbnb e demais parceiros, com formulário completo e validações.
 - [x] Integrar recebimento às reservas sem duplicar ocupação; vínculo iCal validado com reserva original e R$ 287,90 preservados, sem alterar cadastro de outra estadia.
 - [x] Usar o envio FNRH existente; 228 testes aprovados, adulto/criança recebidos e relidos sem login, aviso ao vivo, telas móveis e check-in/ressincronização conferidos; localizador com datas divergentes e motivo Outros também validados. Dados temporários removidos, sem registros fictícios no governo.

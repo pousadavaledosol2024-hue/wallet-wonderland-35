@@ -6,3 +6,5 @@
 - Channel overlaps are stored per feed event in ical_conflicts only for future dates (America/Sao_Paulo) and resolved through resolve_ical_conflict; past events are never imported or alerted, so alerts stay actionable.
 - Partner companies get 5% off breakfast stays via partner-discount; reservation-amount displays stored net totals without inferring a gross amount or applying discounts again.
 - Cash reopening and corrections use admin/account-authorized row-locked RPCs; closures and original corrected/deleted movements remain in register JSON audit, linked finance entries follow corrections, and sale/reservation receipts remain unchanged.
+- Public menu orders retain requested_room_id only; approve_menu_room_charge binds billing to an explicitly reviewed active stay, so checkout never bills unapproved requests.
+- Employee salary, access linking and payroll writes use service-only row-locked HR RPCs with the authenticated actor; self-pay and self-relink checks prevent bypass while published payroll stays immutable.

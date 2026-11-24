@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
-import { ApiError, respond, preflight, readBody, today } from '@/lib/public-api/http.server';
+import { ApiError, respond, preflight, readBody } from '@/lib/public-api/http.server';
 import { PUBLIC_ACCOUNT } from '@/lib/public-api/site.server';
 import { menuCategories, priceOrder, POUSADA_WHATSAPP } from '@/lib/night-menu';
 
@@ -42,14 +42,8 @@ export const Route = createFileRoute('/api/cardapio')({ server: { handlers: {
     const resumo = { local: place, itens: priced.lines.map(l => ({ id: l.id, nome: l.name, quantidade: l.quantity, preco: l.unitPrice, total: l.total })), total: priced.total };
     if (!body.registrar) return resumo;
     const db = await admin();
-    // Orders from an occupied room go to that stay's bill, settled at check-out.
-    let reservation: string | null = null;
-    if (room) {
-      const d = today();
-      const { data } = await db.from('reservations').select('id').eq('user_id', PUBLIC_ACCOUNT).eq('room_id', room.id).eq('status', 'hospedado').lte('check_in', d).gte('check_out', d).limit(1).maybeSingle();
-      reservation = data?.id ?? null;
-    }
-    const { data: order, error } = await db.from('orders').insert({ user_id: PUBLIC_ACCOUNT, customer_name: body.nome, table_label: place, reservation_id: reservation, status: 'aberta', kitchen_status: 'pendente', origin: 'cardapio', order_notes: body.observacoes || null }).select('id, number').single();
+    // A public room identifier is a delivery request, never authority to bill a stay.
+    const { data: order, error } = await db.from('orders').insert({ user_id: PUBLIC_ACCOUNT, customer_name: body.nome, table_label: place, requested_room_id: room?.id ?? null, reservation_id: null, status: 'aberta', kitchen_status: 'pendente', origin: 'cardapio', order_notes: body.observacoes || null }).select('id, number').single();
     if (error || !order) throw new ApiError(503, 'Não foi possível registrar o pedido.');
     const { error: itemsError } = await db.from('order_items').insert(priced.lines.map(l => ({ user_id: PUBLIC_ACCOUNT, order_id: order.id, product_id: l.id, product_name: l.name, quantity: l.quantity, unit_price: l.unitPrice })));
     if (itemsError) { await db.from('orders').delete().eq('id', order.id); throw new ApiError(503, 'Não foi possível registrar o pedido.'); }

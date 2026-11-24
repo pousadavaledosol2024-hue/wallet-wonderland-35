@@ -316,6 +316,27 @@
       "when": 1795549885533,
       "tag": "0044_public_booking_guest_identity_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795550532485,
+      "tag": "0045_menu_order_staff_room_charge",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795550730438,
+      "tag": "0046_independent_hr_pay_and_explicit_room_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795550976983,
+      "tag": "0047_guard_unapproved_public_menu_charge",
+      "breakpoints": true
     }
   ]
 }

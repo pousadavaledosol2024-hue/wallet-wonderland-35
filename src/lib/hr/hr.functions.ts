@@ -1,6 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { ownSalaryProblem, ownPayrollProblem, ownLinkProblem } from './self-pay';
+import type { Json } from '@/integrations/supabase/types';
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => !Number.isNaN(Date.parse(v)), 'Data inválida');
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const employeeSchema = z.object({ id: z.string().uuid().optional(), name: z.string().trim().min(2).max(120), email: z.string().email().or(z.literal('')), cpf: z.string().max(20), birth_date: date.nullable(), phone: z.string().max(30), address: z.string().max(500), job_title: z.string().trim().min(2).max(120), salary: z.number().min(0).max(1000000), hired_on: date, active: z.boolean(), shift_start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), sunday_interval: z.union([z.literal(2), z.literal(4)]) });
@@ -13,9 +15,16 @@ export const getHR = createServerFn({ method: 'GET' }).middleware([requireSupaba
 });
 export const saveEmployee = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => employeeSchema.parse(input)).handler(async ({ context, data }) => {
   const { authorizeHR } = await import('./hr.server'); const { db, account } = await authorizeHR(context);
-  const { id, ...values } = data;
-  const result = id ? await db.from('hr_employees').update({ ...values, updated_at: new Date().toISOString() }).eq('id', id).eq('account_id', account).select('id').single() : await db.from('hr_employees').insert({ ...values, account_id: account }).select('id').single();
-  if (result.error) throw Error('Não foi possível salvar o colaborador.'); return result.data;
+  if (data.id) {
+    const { data: employee, error } = await db.from('hr_employees').select('auth_user_id,email,salary').eq('id', data.id).eq('account_id', account).single();
+    if (error || !employee) throw Error('Colaborador não encontrado.');
+    const problem = ownSalaryProblem({ id: context.userId, email: typeof context.claims['email'] === 'string' ? context.claims['email'] : '' }, employee, data.salary);
+    if (problem) throw Error(problem);
+  }
+  // The service-only write repeats authorization and self-pay checks under a row lock.
+  const result = await db.rpc('save_hr_employee', { _actor: context.userId, _values: data as unknown as Json });
+  if (result.error || !result.data) throw Error(result.error?.code === '42501' ? result.error.message : 'Não foi possível salvar o colaborador.');
+  return { id: result.data };
 });
 export const deleteEmployee = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => z.object({ id: z.string().uuid() }).parse(input)).handler(async ({ context, data }) => {
   const { authorizeHR } = await import('./hr.server'); const { db, account } = await authorizeHR(context);
@@ -27,12 +36,14 @@ export const deleteEmployee = createServerFn({ method: 'POST' }).middleware([req
 });
 export const linkEmployee = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => z.object({ id: z.string().uuid(), email: z.string().email() }).parse(input)).handler(async ({ context, data }) => {
   const { authorizeHR } = await import('./hr.server'); const { db, account } = await authorizeHR(context);
-  const { data: employee } = await db.from('hr_employees').select('id').eq('account_id', account).eq('id', data.id).single(); if (!employee) throw Error('Colaborador não encontrado.');
+  const { data: employee } = await db.from('hr_employees').select('id,auth_user_id').eq('account_id', account).eq('id', data.id).single(); if (!employee) throw Error('Colaborador não encontrado.');
   // Only link an already confirmed account. Never give ERP roles to an employee.
   const { data: users, error } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 }); if (error) throw Error('Não foi possível consultar os acessos.');
   const user = users.users.find(u => u.email?.toLowerCase() === data.email.toLowerCase() && u.email_confirmed_at);
   if (!user) throw Error('O colaborador deve criar e confirmar sua conta na tela de acesso antes de vincular.');
-  const result = await db.from('hr_employees').update({ auth_user_id: user.id }).eq('id', employee.id).eq('account_id', account); if (result.error) throw Error('Esta conta já está vinculada ou não pôde ser vinculada.'); return { ok: true };
+  const problem = ownLinkProblem(context.userId, employee.auth_user_id, user.id); if (problem) throw Error(problem);
+  const result = await db.rpc('link_hr_employee', { _actor: context.userId, _employee: employee.id, _user: user.id });
+  if (result.error) throw Error(result.error.code === '42501' ? result.error.message : 'Esta conta já está vinculada ou não pôde ser vinculada.'); return { ok: true };
 });
 export const buildSchedule = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => z.object({ month, minimum: z.number().int().min(1).max(40), weekend: z.number().int().min(1).max(40) }).parse(input)).handler(async ({ context, data }) => {
   const { authorizeHR } = await import('./hr.server'); const { db, account } = await authorizeHR(context);
@@ -92,13 +103,14 @@ export const closePayroll = createServerFn({ method: 'POST' }).middleware([requi
   const { authorizeHR } = await import('./hr.server'); const { db, account } = await authorizeHR(context);
   const [e, entries, punches] = await Promise.all([db.from('hr_employees').select('*').eq('id',data.employeeId).eq('account_id',account).single(), db.from('hr_entries').select('*').eq('account_id',account), db.from('hr_punches').select('*').eq('employee_id',data.employeeId).eq('account_id',account).order('sequence').limit(10000)]);
   if (!e.data || entries.error || punches.error || punches.data?.length === 10000) throw Error('Não foi possível apurar a folha completa.');
+  const problem = ownPayrollProblem({ id: context.userId, email: typeof context.claims['email'] === 'string' ? context.claims['email'] : '' }, e.data);
+  if (problem) throw Error(problem);
   const previous = entries.data?.find(v => v.kind === 'payroll' && v.period === data.month && v.employee_id === data.employeeId); if (previous?.status === 'published') throw Error('Demonstrativo publicado é imutável.');
   const { computePayroll } = await import('./rules'); const { payload } = await import('./types');
   const shifts = entries.data?.filter(v => v.kind === 'schedule' && v.period === data.month).flatMap(v => payload<{ shifts: import('./types').DayShift[] }>(v).shifts) ?? [];
   const result = computePayroll(e.data, data.month, punches.data ?? [], shifts, entries.data ?? [], data);
-  const values = { payload: { ...result, employeeName: e.data.name, jobTitle: e.data.job_title, reviewed_by: context.userId }, status: data.publish ? 'published' : 'draft', updated_at: new Date().toISOString() };
-  const saved = previous ? await db.from('hr_entries').update(values).eq('id',previous.id).eq('status','draft') : await db.from('hr_entries').insert({ ...values, account_id:account, employee_id:data.employeeId, period:data.month, kind:'payroll', created_by:context.userId });
-  if (saved.error) throw Error('Não foi possível salvar a folha.'); return result;
+  const saved = await db.rpc('save_hr_payroll', { _actor: context.userId, _employee: e.data.id, _period: data.month, _payload: { ...result, employeeName: e.data.name, jobTitle: e.data.job_title, reviewed_by: context.userId } as unknown as Json, _publish: data.publish });
+  if (saved.error) throw Error(['42501','40001'].includes(saved.error.code) ? saved.error.message : 'Não foi possível salvar a folha.'); return result;
 });
 export const acknowledgePoint = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => z.object({ employeeId: z.string().uuid(), month }).parse(input)).handler(async ({ context, data }) => {
   const { authorizedEmployee } = await import('./hr.server'); const { db, employee } = await authorizedEmployee(context,data.employeeId);

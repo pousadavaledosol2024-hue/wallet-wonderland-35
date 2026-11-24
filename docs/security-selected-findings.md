@@ -24,14 +24,16 @@ Each entry below was inspected in source or exercised. This review is limited to
 | Automatic iCal job and guest-linking trigger import branch | Imported reservations do not update the shared guest registry; scheduling remains unchanged. |
 | Public company registration `/api/empresas` | Existing employee guests are skipped, not overwritten. |
 | Legacy token pre-check-in and company employee form `/api/empresa/$token` | Separate paths can still write shared identity. Not changed under the user's four-finding-only limit; require additional scope approval. New public-booking snapshots avoid the legacy shared-write branch for newly created stays. |
-| Public menu `/api/cardapio`, kitchen orders, point-of-sale and stay checkout | Identified the selected room-charge path. Awaiting approval before requiring staff approval; no change to existing or closed orders. |
-| HR employee form, access linking and `saveEmployee` | Identified the selected self-salary path. Awaiting approval for independent-administrator authorization; existing roles and salaries remain unchanged. |
-| HR payroll form, `closePayroll`, shared calculation and employee portal | Identified the selected self-payroll path. Awaiting approval; published payroll, adjustments and employee access remain unchanged. |
+| Public menu `/api/cardapio`, kitchen orders, point-of-sale and stay checkout | Fixed: only the requested delivery room is stored. Staff explicitly reviews the active guest before attaching the charge. A database trigger also prevents older public code from attaching charges. Authenticated manual orders and existing closed orders remain unchanged. |
+| HR employee form, access linking and `saveEmployee` | Fixed: service-only row-locked writes reject self-salary changes and self-link/relink bypasses. Same-salary profile edits and other employees remain manageable; roles and existing salaries are not rewritten. |
+| HR payroll form, `closePayroll`, shared calculation and employee portal | Fixed: the existing server calculation is preserved, but row-locked persistence rejects self-payroll and stale salary bases. Published payroll and employee read access remain unchanged. |
 
 ## Verification
 
 - Guest identity regression tests exercise account/reservation-scoped writes and reject missing links or failed writes.
 - Database regression checks use disposable fixtures in a rolled-back transaction: public matches preserve shared identity, submitted snapshots exclude private data, R$287.90 is preserved and sent snapshots remain unchanged.
 - Reception edits were checked using an authenticated app session. No test data was transmitted to the government or to the configured notification service.
-- Only the corrected selected finding is marked fixed. All other selected or unselected findings remain active and unignored.
-- Publication is still required for the changed public booking handler to reach the live domain.
+- 243 tests passed. Rolled-back database tests cover self-pay, linking bypasses, other employees, immutable published payroll and legacy menu charge guards.
+- End-to-end checks used anonymous menu submission and authenticated staff confirmation, rejected an unsigned approval and mismatched stay, verified the mobile dialog, rejected self-pay changes, and persisted another employee's payroll at R$2,650. Test records were removed.
+- Only the four selected findings are addressed; no unselected findings are fixed or ignored.
+- Publication is still required for the changed handlers and approval controls to reach the live domain.

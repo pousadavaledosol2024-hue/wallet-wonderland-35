@@ -795,6 +795,7 @@ export type Database = {
           order_notes: string | null
           origin: string
           payment_method: string | null
+          requested_room_id: string | null
           reservation_id: string | null
           status: string
           subtotal: number
@@ -820,6 +821,7 @@ export type Database = {
           order_notes?: string | null
           origin?: string
           payment_method?: string | null
+          requested_room_id?: string | null
           reservation_id?: string | null
           status?: string
           subtotal?: number
@@ -845,6 +847,7 @@ export type Database = {
           order_notes?: string | null
           origin?: string
           payment_method?: string | null
+          requested_room_id?: string | null
           reservation_id?: string | null
           status?: string
           subtotal?: number
@@ -867,6 +870,13 @@ export type Database = {
             columns: ["cash_register_id"]
             isOneToOne: false
             referencedRelation: "cash_registers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_requested_room_id_fkey"
+            columns: ["requested_room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
             referencedColumns: ["id"]
           },
           {
@@ -1477,6 +1487,12 @@ export type Database = {
         Args: { _events: Json; _feed: string }
         Returns: number
       }
+      approve_menu_room_charge: {
+        Args: { _order: string; _reservation: string }
+        Returns: string
+      }
+      attach_menu_order_to_stay: { Args: { _order: string }; Returns: string }
+      authorize_hr_pay_write: { Args: { _actor: string }; Returns: string }
       cash_method: { Args: { _method: string }; Returns: string }
       check_in_reservation: {
         Args: { _reservation: string }
@@ -1559,6 +1575,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      link_hr_employee: {
+        Args: { _actor: string; _employee: string; _user: string }
+        Returns: undefined
+      }
       move_cash: {
         Args: {
           _amount: number
@@ -1599,6 +1619,20 @@ export type Database = {
         Returns: Json
       }
       save_breakfast_tariffs: { Args: { _settings: Json }; Returns: undefined }
+      save_hr_employee: {
+        Args: { _actor: string; _values: Json }
+        Returns: string
+      }
+      save_hr_payroll: {
+        Args: {
+          _actor: string
+          _employee: string
+          _payload: Json
+          _period: string
+          _publish: boolean
+        }
+        Returns: undefined
+      }
       set_member_role: {
         Args: {
           _member: string

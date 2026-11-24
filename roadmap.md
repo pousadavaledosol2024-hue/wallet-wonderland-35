@@ -2,8 +2,8 @@
 
 - [x] Fix selected public-booking guest identity overwrite; public submissions use reservation snapshots instead of shared guest writes.
 - [x] Validate identity isolation, authenticated reception edits and anonymous save/reload; 231 tests and rolled-back database regression passed. Mark only the corrected selected finding fixed.
-- [ ] Selected public order billing fix — awaiting confirmation before requiring staff-approved room charges.
-- [ ] Selected self-salary and self-payroll fixes — awaiting confirmation before requiring a different administrator's approval.
+- [x] Complete selected public order billing fix: delivery-only requests, explicit staff approval for the reviewed stay, legacy guard; anonymous and mismatched approval denied; mobile verified.
+- [x] Complete selected self-salary/payroll fixes: row-locked service-only checks block self-pay and link/relink bypasses; other employees remain manageable and published payroll is unchanged. 243 tests and database/app flows passed; temporary records removed.
 
 - [x] Criar link público FNRH para Booking, Airbnb e demais parceiros, com formulário completo e validações.
 - [x] Integrar recebimento às reservas sem duplicar ocupação; vínculo iCal validado com reserva original e R$ 287,90 preservados, sem alterar cadastro de outra estadia.

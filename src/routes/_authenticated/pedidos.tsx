@@ -15,13 +15,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { kitchenStatus, menuCategories, type KitchenStatus } from "@/lib/night-menu";
 
 type Product = { id: string; name: string; description: string | null; category: string; price: number; on_menu: boolean; active: boolean };
-type Order = { id: string; number: number; customer_name: string | null; table_label: string | null; total: number; kitchen_status: KitchenStatus; origin: string; order_notes: string | null; opened_at: string; reservation_id: string | null; order_items: { id: string; product_name: string; quantity: number; total: number }[] };
+type Order = { id: string; number: number; customer_name: string | null; table_label: string | null; total: number; kitchen_status: KitchenStatus; origin: string; order_notes: string | null; opened_at: string; reservation_id: string | null; requested_room_id: string | null; status: string; order_items: { id: string; product_name: string; quantity: number; total: number }[] };
 
 const nightOptions = queryOptions({ queryKey: ["cardapio-noturno"], queryFn: async () => {
   const since = new Date(Date.now() - 36 * 3600000).toISOString();
   const [p, o] = await Promise.all([
     supabase.from("products").select("id, name, description, category, price, on_menu, active").in("category", [...menuCategories]).eq("active", true).order("name"),
-    supabase.from("orders").select("id, number, customer_name, table_label, total, kitchen_status, origin, order_notes, opened_at, reservation_id, order_items(id, product_name, quantity, total)").not("kitchen_status", "is", null).or(`kitchen_status.neq.entregue,opened_at.gte.${since}`).order("opened_at", { ascending: false }).limit(100),
+    supabase.from("orders").select("id, number, customer_name, table_label, total, kitchen_status, origin, order_notes, opened_at, reservation_id, requested_room_id, status, order_items(id, product_name, quantity, total)").not("kitchen_status", "is", null).or(`kitchen_status.neq.entregue,opened_at.gte.${since}`).order("opened_at", { ascending: false }).limit(100),
   ]);
   if (p.error) throw p.error; if (o.error) throw o.error;
   return { products: p.data as Product[], orders: o.data as unknown as Order[] };
@@ -41,6 +41,8 @@ function PedidosPage() {
   const qc = useQueryClient();
   const { data } = useSuspenseQuery(nightOptions);
   const [form, setForm] = useState<typeof empty & { id?: string } | null>(null);
+  const [charge, setCharge] = useState<{ order: Order; reservation: { id: string; guest_name: string } } | null>(null);
+  const [chargeBusy, setChargeBusy] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ["cardapio-noturno"] });
   useEffect(() => {
     const ch = supabase.channel(`pedidos-${Math.random().toString(36).slice(2)}`)
@@ -55,6 +57,24 @@ function PedidosPage() {
     if (error) { toast.error("Não foi possível atualizar o pedido."); return; }
     toast.success(s === "entregue" ? (o.reservation_id ? "Entregue e lançado na conta do quarto." : "Pedido entregue. Receba no PDV.") : "Pedido em preparo.");
     refresh();
+  }
+  async function reviewCharge(order: Order) {
+    if (!order.requested_room_id || chargeBusy) return;
+    setChargeBusy(true);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+    const { data: reservation, error } = await supabase.from('reservations').select('id,guest_name').eq('room_id', order.requested_room_id).eq('status', 'hospedado').lte('check_in', today).gte('check_out', today).maybeSingle();
+    setChargeBusy(false);
+    if (error || !reservation) { toast.error('Quarto sem estadia ativa. Receba este pedido no PDV.'); return; }
+    setCharge({ order, reservation });
+  }
+  async function confirmCharge() {
+    if (!charge || chargeBusy) return;
+    setChargeBusy(true);
+    const { error } = await supabase.rpc('approve_menu_room_charge', { _order: charge.order.id, _reservation: charge.reservation.id });
+    setChargeBusy(false); setCharge(null);
+    if (error) toast.error('Não foi possível lançar. Confira novamente o hóspede e a estadia.');
+    else toast.success('Pedido lançado na estadia após sua confirmação.');
+    void refresh();
   }
   async function save() {
     if (!form) return;
@@ -87,6 +107,7 @@ function PedidosPage() {
           <ul className="space-y-0.5">{o.order_items.map(i => <li key={i.id} className="flex justify-between gap-2"><span>{Number(i.quantity)}x {i.product_name}</span><span>{brl(i.total)}</span></li>)}</ul>
           {o.order_notes && <p className="text-xs text-muted-foreground">Obs.: {o.order_notes}</p>}
           <div className="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>{brl(o.total)}</span></div>
+          {o.origin === 'cardapio' && o.requested_room_id && !o.reservation_id && o.status === 'aberta' && <Button variant="outline" size="sm" className="min-h-9 h-auto w-full whitespace-normal" disabled={chargeBusy} onClick={() => void reviewCharge(o)}>Confirmar cobrança na conta do quarto</Button>}
           {col === "pendente" && <Button size="sm" className="w-full" onClick={() => void setStatus(o, "em_preparo")}>Iniciar preparo</Button>}
           {col === "em_preparo" && <Button size="sm" className="w-full" onClick={() => void setStatus(o, "entregue")}>{o.reservation_id ? "Entregue / adicionar à conta do quarto" : "Marcar como entregue"}</Button>}
           {col === "entregue" && <p className="text-xs text-muted-foreground">{o.reservation_id ? "Na conta do quarto — cobrado no check-out." : "Sem quarto vinculado — receba no PDV."}</p>}
@@ -103,6 +124,9 @@ function PedidosPage() {
         </div>)}
       </div>)}
     </section>
+    <Dialog open={Boolean(charge)} onOpenChange={open => { if (!open && !chargeBusy) setCharge(null); }}><DialogContent><DialogHeader><DialogTitle>Confirmar cobrança na estadia</DialogTitle></DialogHeader>
+      {charge && <div className="space-y-4 text-sm"><p>Pedido #{charge.order.number} · {charge.order.table_label} · <strong>{brl(charge.order.total)}</strong></p><p>Hóspede da estadia: <strong>{charge.reservation.guest_name}</strong></p><p className="text-muted-foreground">Valor a cobrar no check-out desta estadia.</p><div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={chargeBusy} onClick={() => setCharge(null)}>Cancelar</Button><Button disabled={chargeBusy} onClick={() => void confirmCharge()}>{chargeBusy ? 'Confirmando…' : 'Lançar na estadia deste hóspede'}</Button></div></div>}
+    </DialogContent></Dialog>
     <Dialog open={!!form} onOpenChange={o => !o && setForm(null)}><DialogContent><DialogHeader><DialogTitle>{form?.id ? "Editar item" : "Novo item"}</DialogTitle></DialogHeader>
       {form && <div className="space-y-3">
         <div className="grid gap-1.5"><Label htmlFor="pn">Nome</Label><Input id="pn" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>

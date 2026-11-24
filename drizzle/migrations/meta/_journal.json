@@ -288,6 +288,13 @@
       "when": 1795267495037,
       "tag": "0040_cash_manager_reopening",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795547622022,
+      "tag": "0041_external_fnrh_intake",
+      "breakpoints": true
     }
   ]
 }

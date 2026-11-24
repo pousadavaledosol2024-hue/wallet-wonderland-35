@@ -190,6 +190,81 @@ export type Database = {
         }
         Relationships: []
       }
+      external_fnrh_links: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          token: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          token?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      external_fnrh_submissions: {
+        Row: {
+          created_at: string
+          id: string
+          link_id: string
+          payload: Json
+          receipt: string
+          reservation_id: string | null
+          resolved_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          link_id: string
+          payload: Json
+          receipt: string
+          reservation_id?: string | null
+          resolved_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          link_id?: string
+          payload?: Json
+          receipt?: string
+          reservation_id?: string | null
+          resolved_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_fnrh_submissions_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "external_fnrh_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_fnrh_submissions_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fnrh_submissions: {
         Row: {
           created_at: string
@@ -894,6 +969,7 @@ export type Database = {
       reservation_guests: {
         Row: {
           created_at: string
+          fnrh_snapshot: Json | null
           guest_id: string
           id: string
           is_primary: boolean
@@ -902,6 +978,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          fnrh_snapshot?: Json | null
           guest_id: string
           id?: string
           is_primary?: boolean
@@ -910,6 +987,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          fnrh_snapshot?: Json | null
           guest_id?: string
           id?: string
           is_primary?: boolean
@@ -955,6 +1033,7 @@ export type Database = {
           id: string
           import_feed_id: string | null
           notes: string | null
+          ota_locator: string | null
           paid_amount: number
           payment_proof_path: string | null
           precheckin_completed_at: string | null
@@ -988,6 +1067,7 @@ export type Database = {
           id?: string
           import_feed_id?: string | null
           notes?: string | null
+          ota_locator?: string | null
           paid_amount?: number
           payment_proof_path?: string | null
           precheckin_completed_at?: string | null
@@ -1021,6 +1101,7 @@ export type Database = {
           id?: string
           import_feed_id?: string | null
           notes?: string | null
+          ota_locator?: string | null
           paid_amount?: number
           payment_proof_path?: string | null
           precheckin_completed_at?: string | null
@@ -1388,6 +1469,10 @@ export type Database = {
     }
     Functions: {
       account_owner: { Args: never; Returns: string }
+      apply_external_fnrh: {
+        Args: { _reservation: string; _room: string; _submission: string }
+        Returns: string
+      }
       apply_ical_events: {
         Args: { _events: Json; _feed: string }
         Returns: number
@@ -1491,9 +1576,22 @@ export type Database = {
         Args: { _from: string; _to: string }
         Returns: Json
       }
+      receive_external_fnrh: {
+        Args: { _payload: Json; _receipt: string; _token: string }
+        Returns: Json
+      }
       reopen_cash: {
         Args: { _reason: string; _register: string }
         Returns: undefined
+      }
+      resolve_external_fnrh: {
+        Args: {
+          _dismiss?: boolean
+          _reservation?: string
+          _room?: string
+          _submission: string
+        }
+        Returns: string
       }
       resolve_ical_conflict: {
         Args: { _action: string; _id: string }

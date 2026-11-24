@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Criar link público FNRH para Booking, Airbnb e demais parceiros, com formulário completo e validações.
+- [ ] Integrar recebimento às reservas sem duplicar ocupação; conferir vínculos e acomodação quando necessário.
+- [ ] Usar o envio FNRH existente e validar preenchimento, releitura, vínculo e exibição no painel.
+
 - [x] Reabrir caixa fechado como gestor com motivo e fechamento anterior preservado.
 - [x] Liberar correções auditadas de movimentações e nova apuração com totais atualizados.
 - [x] Validar reabertura, correção e novo fechamento com sessão autenticada: lançamento 80 → 70, apurado 170, exclusão auditada e fechamento final 100; três fechamentos preservados, tela móvel conferida e dados temporários removidos.

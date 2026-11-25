@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { buildFnrhPayload, cepOf, fnrhBase, fnrhErrorMessage, type FnrhStatus, type Place } from "@/lib/fnrh";
 import type { Guest } from "@/lib/guests";
+import { otaLocator } from "@/lib/ota-reservation";
 
 async function lookupCep(cep: string): Promise<Place | null> {
   try {
@@ -18,6 +19,11 @@ export async function submitFnrh(supabase: SupabaseClient<Database>, account: st
   if (!stay) throw Error("Reserva não encontrada.");
   if (stay.status !== "hospedado") return { status: "pendente" as FnrhStatus, message: "Fichas recebidas. O envio à FNRH Digital ocorre no check-in.", protocol: null };
   if (stay.fnrh_status === "enviado" && stay.fnrh_protocol) return { status: "enviado" as FnrhStatus, message: null, protocol: stay.fnrh_protocol };
+  const locator = otaLocator(stay);
+  if (locator && !stay.ota_locator?.trim()) {
+    const { error } = await supabase.from("reservations").update({ ota_locator: locator }).eq("id", reservationId).eq("user_id", account);
+    if (error) throw Error("Não foi possível salvar o localizador encontrado nas observações.");
+  }
   const { data: links, error: linkError } = await supabase.from("reservation_guests").select("is_primary, fnrh_snapshot, guest:guests(*)").eq("reservation_id", reservationId);
   if (linkError) throw Error("Não foi possível carregar as fichas FNRH.");
   const rows = (links ?? []).filter(row => row.guest).map(row => ({ is_primary: row.is_primary, guest: { ...row.guest, ...(row.fnrh_snapshot as unknown as Partial<Guest> ?? {}) } })) as { is_primary: boolean; guest: Guest }[];

@@ -37,6 +37,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { isOtaPayment, otaPaymentSummary } from "@/lib/payment-methods";
 import {
   Bar,
   BarChart,
@@ -145,6 +146,7 @@ function FinanceiroPage() {
     return Array.from(map.values());
   }, [transactions, year, month, unit, day]);
 
+  const ota = otaPaymentSummary(scoped);
   const filtered = useMemo(
     () => (filter === "todos" ? scoped : scoped.filter((t) => t.type === filter)),
     [transactions, filter, unit, day],
@@ -187,6 +189,7 @@ function FinanceiroPage() {
 
         <div className="flex flex-wrap items-end gap-4"><div><label htmlFor="finance-unit" className="text-sm font-medium">Setor</label><select id="finance-unit" className="mt-2 block h-10 rounded-md border bg-background px-3" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="todos">Todos</option><option value="pousada">Hospedagem</option><option value="lanchonete">Lanchonete</option><option value="geral">Geral</option></select></div><div><label htmlFor="finance-day" className="text-sm font-medium">Dia</label><input id="finance-day" type="date" className="mt-2 block h-10 rounded-md border bg-background px-3" value={day} onChange={(e) => setDay(e.target.value)} /></div>{day && <Button variant="outline" onClick={() => setDay("")}>Ver mês</Button>}</div>
         <section className="grid grid-cols-2 gap-4 border-y py-4">{["pousada", "lanchonete"].map((sector) => <div key={sector}><p className="text-sm text-muted-foreground">Receitas · {sector === "pousada" ? "Hospedagem" : "Lanchonete"}</p><p className="mt-1 text-xl font-semibold">{brl.format(scoped.filter((t) => t.type === "receita" && t.status === "pago" && t.business_unit === sector).reduce((s, t) => s + Number(t.amount), 0))}</p></div>)}</section>
+        <section className="space-y-2 border-b pb-4"><p className="text-sm text-muted-foreground">Repasses OTAs / Plataformas</p><p className="text-xl font-semibold text-primary">{brl.format(ota.total)}</p><div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">{Object.entries(ota.channels).map(([channel, amount]) => <p key={channel}>{channel}: <strong>{brl.format(amount)}</strong></p>)}</div></section>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -300,14 +303,14 @@ function FinanceiroPage() {
                     {filtered.map((t) => (
                       <TableRow key={t.id}>
                         <TableCell className="whitespace-nowrap">{formatDate(t.due_date)}</TableCell>
-                        <TableCell className="max-w-48 truncate">{t.description}</TableCell>
+                        <TableCell className="max-w-64"><p className="truncate">{t.description}</p>{t.payment_method && <p className="break-words text-xs text-muted-foreground">{t.payment_method}</p>}</TableCell>
                         <TableCell>{t.category}</TableCell>
                         <TableCell>{t.business_unit === "lanchonete" ? "Lanchonete" : t.business_unit === "pousada" ? "Hospedagem" : "Geral"}</TableCell>
                         <TableCell>
                           <Badge variant={t.status === "pago" ? "default" : "secondary"}>
                             {t.status === "pago"
                               ? t.type === "receita"
-                                ? "Recebido"
+                                ? isOtaPayment(t.payment_method) ? "Pago via OTA" : "Recebido"
                                 : "Pago"
                               : "Pendente"}
                           </Badge>

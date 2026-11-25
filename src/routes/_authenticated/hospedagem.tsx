@@ -43,6 +43,7 @@ import { ManualBlockButton } from "@/components/manual-block-dialog";
 import { TariffControls } from "@/components/tariff-controls";
 import { CounterReservationButton } from "@/components/counter-reservation-dialog";
 import { paymentStatus } from "@/lib/reservation-flow";
+import { CheckOutDialog } from "@/components/check-out-dialog";
 import { ExternalFnrhTools, ExternalFnrhInbox } from "@/components/external-fnrh-inbox";
 import { externalInboxOptions } from "@/lib/external-fnrh-client";
 
@@ -147,7 +148,7 @@ function HospedagemPage() {
           <h3 className="text-xl font-semibold">Pré-reservas e chegadas</h3>
           {arrivals.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma chegada pendente.</p> : <div className="divide-y rounded-lg border bg-card">
             {arrivals.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="min-w-0 space-y-1"><p className="break-words font-semibold">{r.guest_name}</p><p className="text-sm text-muted-foreground">{rooms.find(room => room.id === r.room_id)?.name} · {fmt(r.check_in)} → {fmt(r.check_out)}{r.ota_locator ? ` · ${r.ota_locator}` : ""}</p><div className="flex flex-wrap gap-2"><Badge variant="secondary">{r.status === "pre_reserva" ? "Pré-reserva" : "Confirmada"}</Badge><Badge variant="outline">{paymentStatus(Number(r.total_amount), Number(r.paid_amount))}</Badge><Badge variant="outline">{r.source || "Direto"}</Badge><Badge variant={r.breakfast ? "secondary" : "outline"}>{r.breakfast ? "Com Café" : "Sem Café"}</Badge>{r.precheckin_completed_at && <Badge variant="secondary">FNRH Preenchida</Badge>}{Number(r.total_amount) === 0 && r.precheckin_completed_at && <Badge variant="outline">Valor da OTA a conferir</Badge>}</div></div>
+              <div className="min-w-0 space-y-1"><p className="break-words font-semibold">{r.guest_name}</p><p className="text-sm text-muted-foreground">{rooms.find(room => room.id === r.room_id)?.name} · {fmt(r.check_in)} → {fmt(r.check_out)}{r.ota_locator ? ` · ${r.ota_locator}` : ""}</p><div className="flex flex-wrap gap-2"><Badge variant="secondary">{r.status === "pre_reserva" ? "Pré-reserva" : "Confirmada"}</Badge><Badge variant="outline" className="max-w-full whitespace-normal">{paymentStatus(Number(r.total_amount), Number(r.paid_amount), r.payment_method)}</Badge><Badge variant="outline">{r.source || "Direto"}</Badge><Badge variant={r.breakfast ? "secondary" : "outline"}>{r.breakfast ? "Com Café" : "Sem Café"}</Badge>{r.precheckin_completed_at && <Badge variant="secondary">FNRH Preenchida</Badge>}{Number(r.total_amount) === 0 && r.precheckin_completed_at && <Badge variant="outline">Valor da OTA a conferir</Badge>}</div></div>
               <Button size="sm" variant="outline" onClick={() => setSelectedReservation(r)}>Gerenciar reserva</Button>
             </div>)}
           </div>}
@@ -545,82 +546,6 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
         <DialogFooter>
           <Button onClick={save} disabled={saving || !!priceError || !price}>
             <BedDouble className="mr-2 h-4 w-4" /> {saving ? "Registrando..." : "Confirmar check-in"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function CheckOutDialog({ data, onClose, onSaved }: { data: { room: Room; res: Reservation } | null; onClose: () => void; onSaved: () => void }) {
-  const [method, setMethod] = useState("Pix");
-  const [saving, setSaving] = useState(false);
-  const [tabs, setTabs] = useState<{ id: string; number: number; total: number }[]>([]);
-  const res = data?.res;
-  useEffect(() => {
-    setTabs([]);
-    if (!res) return;
-    supabase.from("orders").select("id, number, total").eq("reservation_id", res.id).eq("status", "aberta")
-      .then(({ data }) => setTabs((data ?? []).map((o) => ({ ...o, total: Number(o.total) }))));
-  }, [res]);
-  const tabsTotal = tabs.reduce((s, o) => s + o.total, 0);
-  const remaining = res ? Math.max(0, Number(res.total_amount) - Number(res.paid_amount)) + tabsTotal : 0;
-
-  async function confirm() {
-    if (!data || !res) return;
-    setSaving(true);
-    const { error } = await supabase.rpc("settle_checkout", { _reservation: res.id, _method: method });
-    setSaving(false);
-    if (error) { toast.error(error.message.includes("Abra o caixa") ? "Abra o caixa antes de receber." : "Não foi possível concluir o check-out."); return; }
-    toast.success(`Check-out concluído. ${data.room.name} enviado para limpeza.`);
-    onClose();
-    onSaved();
-  }
-
-  return (
-    <Dialog open={!!data} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Check-out — {data?.room.name}</DialogTitle>
-        </DialogHeader>
-        {res && (
-          <div className="grid gap-3 text-sm">
-            <div className="rounded-md bg-muted p-3">
-              <p className="font-medium">{res.guest_name}</p>
-              <p className="text-muted-foreground">{fmt(res.check_in)} → {fmt(res.check_out)}</p>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div><p className="text-muted-foreground">Total</p><p className="font-semibold">{brl.format(Number(res.total_amount))}</p></div>
-              <div><p className="text-muted-foreground">Já pago</p><p className="font-semibold">{brl.format(Number(res.paid_amount))}</p></div>
-              <div><p className="text-muted-foreground">A receber</p><p className="font-semibold text-success">{brl.format(remaining)}</p></div>
-            </div>
-            {tabs.length > 0 && (
-              <div className="rounded-md border p-3">
-                <p className="font-medium">Consumo na lanchonete</p>
-                {tabs.map((o) => (
-                  <p key={o.id} className="flex justify-between text-muted-foreground"><span>Comanda #{o.number}</span><span>{brl.format(o.total)}</span></p>
-                ))}
-              </div>
-            )}
-            <div className="grid gap-1.5">
-              <Label>Forma de pagamento</Label>
-              <Select value={method} onValueChange={setMethod}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {["Pix", "Dinheiro", "Cartão de crédito", "Cartão de débito", "Transferência"].map((m) => (
-                    <SelectItem key={m} value={m}>{m}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              O valor total entra no Financeiro como receita recebida e o quarto vai para limpeza.
-            </p>
-          </div>
-        )}
-        <DialogFooter>
-          <Button variant="destructive" onClick={confirm} disabled={saving}>
-            {saving ? "Concluindo..." : "Confirmar check-out"}
           </Button>
         </DialogFooter>
       </DialogContent>

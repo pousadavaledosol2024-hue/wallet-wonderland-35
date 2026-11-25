@@ -1,5 +1,6 @@
 import { guestAge, ageGroup } from "@/lib/reservation-guests";
 import type { Guest } from "@/lib/guests";
+import { isOtaReservation, otaLocator } from "@/lib/ota-reservation";
 
 export type FnrhStatus = "pendente" | "enviado" | "erro" | "aguardando_credenciais";
 export const fnrhLabel: Record<FnrhStatus, string> = { pendente: "FNRH pendente", enviado: "Enviado com Sucesso", erro: "Erro na Integração", aguardando_credenciais: "FNRH aguardando credenciais" };
@@ -63,6 +64,8 @@ const houseNumber = (address: string) => address.replace(/\b\d{5}-?\d{3}\b/, "")
  */
 export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; guest: Guest }[], ref: Date, places: Record<string, Place> = {}): { ok: true; payload: FnrhPayload } | { ok: false; problems: string[] } {
   const problems: string[] = [];
+  const ota = isOtaReservation(stay), locator = otaLocator(stay);
+  if (ota && !locator) problems.push("Informe o Número da reserva no parceiro (OTA) nos detalhes da reserva antes de reenviar a FNRH.");
   if (!guests.length) problems.push("Nenhum hóspede vinculado à reserva.");
   const titular = guests.find((x) => x.is_primary)?.guest ?? guests[0]?.guest;
   const titularDoc = titular?.document?.replace(/\W/g, "").toUpperCase() ?? "";
@@ -104,8 +107,7 @@ export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; gues
     };
   });
   if (problems.length) return { ok: false, problems };
-  const ota = Boolean(stay.import_feed_id || stay.ota_locator || /booking|airbnb|tripadvisor|expedia|vrbo|decolar/i.test(stay.source ?? "") || guests.some(g => g.guest.fnrh_data));
-  return { ok: true, payload: { reserva: { numero_reserva: stay.id, numero_reserva_ota: stay.ota_locator ?? "", data_entrada: stay.check_in, data_saida: stay.check_out, quantidade_hospede_adulto: adults, quantidade_hospede_menor: minors, origem_reserva_id: ota ? "OTA" : "MEIOHOSPEDAGEM" }, dados_hospede } };
+  return { ok: true, payload: { reserva: { numero_reserva: stay.id, numero_reserva_ota: locator ?? "", data_entrada: stay.check_in, data_saida: stay.check_out, quantidade_hospede_adulto: adults, quantidade_hospede_menor: minors, origem_reserva_id: ota ? "OTA" : "MEIOHOSPEDAGEM" }, dados_hospede } };
 }
 
 /** FNRH base URL (accepts the portal root or the full /FNRH_API/rest/v2 base). */

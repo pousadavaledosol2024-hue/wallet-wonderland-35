@@ -1,5 +1,10 @@
 # Roadmap
 
+- [ ] Permitir edição do localizador OTA e extração das observações, com reenvio FNRH após salvar sem refazer check-in.
+- [ ] Adicionar pagamentos por repasse Booking, Airbnb e demais OTAs às reservas, check-out e Caixa.
+- [ ] Permitir informar valor líquido OTA no check-out de reserva externa sem valor e registrar pagamento pela plataforma sem cobrar novamente o hóspede.
+- [ ] Separar repasses OTA do saldo físico e da divergência do turno; validar relatórios e fluxos autenticados.
+
 - [x] Fix selected public-booking guest identity overwrite; public submissions use reservation snapshots instead of shared guest writes.
 - [x] Validate identity isolation, authenticated reception edits and anonymous save/reload; 231 tests and rolled-back database regression passed. Mark only the corrected selected finding fixed.
 - [x] Complete selected public order billing fix: delivery-only requests, explicit staff approval for the reviewed stay, legacy guard; anonymous and mismatched approval denied; mobile verified.

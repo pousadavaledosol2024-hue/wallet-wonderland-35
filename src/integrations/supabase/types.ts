@@ -1045,6 +1045,7 @@ export type Database = {
           notes: string | null
           ota_locator: string | null
           paid_amount: number
+          payment_method: string | null
           payment_proof_path: string | null
           precheckin_completed_at: string | null
           precheckin_token: string | null
@@ -1079,6 +1080,7 @@ export type Database = {
           notes?: string | null
           ota_locator?: string | null
           paid_amount?: number
+          payment_method?: string | null
           payment_proof_path?: string | null
           precheckin_completed_at?: string | null
           precheckin_token?: string | null
@@ -1113,6 +1115,7 @@ export type Database = {
           notes?: string | null
           ota_locator?: string | null
           paid_amount?: number
+          payment_method?: string | null
           payment_proof_path?: string | null
           precheckin_completed_at?: string | null
           precheckin_token?: string | null
@@ -1511,6 +1514,16 @@ export type Database = {
         }
         Returns: Json
       }
+      confirm_reservation_payment_with_ota: {
+        Args: {
+          _amount: number
+          _kind: string
+          _method: string
+          _reservation: string
+          _total?: number
+        }
+        Returns: Json
+      }
       correct_cash_movement: {
         Args: {
           _amount: number
@@ -1575,6 +1588,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      is_ota_payment: { Args: { _method: string }; Returns: boolean }
       link_hr_employee: {
         Args: { _actor: string; _employee: string; _user: string }
         Returns: undefined
@@ -1600,6 +1614,15 @@ export type Database = {
       receive_external_fnrh: {
         Args: { _payload: Json; _receipt: string; _token: string }
         Returns: Json
+      }
+      record_shift_receipt: {
+        Args: {
+          _amount: number
+          _description: string
+          _method: string
+          _register: string
+        }
+        Returns: string
       }
       reopen_cash: {
         Args: { _reason: string; _register: string }
@@ -1644,6 +1667,15 @@ export type Database = {
         Args: { _method: string; _reservation: string }
         Returns: undefined
       }
+      settle_checkout_with_ota: {
+        Args: {
+          _consumption_method?: string
+          _method: string
+          _reservation: string
+          _total?: number
+        }
+        Returns: undefined
+      }
       settle_order: {
         Args: { _method: string; _order: string }
         Returns: undefined
@@ -1660,6 +1692,7 @@ export type Database = {
         Returns: Json
       }
       sync_ical_feed: { Args: { _events: Json; _feed: string }; Returns: Json }
+      valid_stay_payment: { Args: { _method: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "recepcao"

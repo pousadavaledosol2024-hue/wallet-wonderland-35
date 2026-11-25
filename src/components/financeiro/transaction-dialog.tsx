@@ -18,12 +18,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { PAYMENT_METHODS, paymentBase, paymentWithChannel, isOtaPayment } from "@/lib/payment-methods";
 
 export type Transaction = Tables<"transactions">;
 
 const CATEGORIAS_RECEITA = ["Hospedagem", "Day use", "Alimentação", "Eventos", "Outros"];
 const CATEGORIAS_DESPESA = ["Fornecedores", "Funcionários", "Energia/Água", "Manutenção", "Marketing", "Impostos", "Outros"];
-const PAGAMENTOS = ["Pix", "Dinheiro", "Cartão de crédito", "Cartão de débito", "Transferência", "Boleto"];
+const PAGAMENTOS = [...PAYMENT_METHODS, "Boleto"];
 
 interface Props {
   open: boolean;
@@ -40,6 +41,7 @@ export function TransactionDialog({ open, onOpenChange, transaction, onSaved }: 
   const [dueDate, setDueDate] = useState("");
   const [status, setStatus] = useState<"pago" | "pendente">("pago");
   const [paymentMethod, setPaymentMethod] = useState("");
+  const [channel, setChannel] = useState("");
   const [saving, setSaving] = useState(false);
   const [businessUnit, setBusinessUnit] = useState("pousada");
 
@@ -51,7 +53,8 @@ export function TransactionDialog({ open, onOpenChange, transaction, onSaved }: 
       setAmount(transaction ? String(transaction.amount) : "");
       setDueDate(transaction?.due_date ?? new Date().toISOString().slice(0, 10));
       setStatus(transaction?.status === "pendente" ? "pendente" : "pago");
-      setPaymentMethod(transaction?.payment_method ?? "");
+      setPaymentMethod(transaction?.payment_method ? paymentBase(transaction.payment_method) : "");
+      setChannel(transaction?.payment_method?.split(" — ").slice(1).join(" — ") ?? "");
       setBusinessUnit(transaction?.business_unit ?? "pousada");
     }
   }, [open, transaction]);
@@ -81,7 +84,7 @@ export function TransactionDialog({ open, onOpenChange, transaction, onSaved }: 
       amount: value,
       due_date: dueDate,
       status,
-      payment_method: paymentMethod || null,
+      payment_method: paymentMethod ? paymentWithChannel(paymentMethod, channel) : null,
       user_id: userData.user.id,
       business_unit: businessUnit,
     };
@@ -178,7 +181,7 @@ export function TransactionDialog({ open, onOpenChange, transaction, onSaved }: 
             <div className="space-y-2">
               <Label>Forma de pagamento</Label>
               <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
+                <SelectTrigger className="h-auto min-h-10 [&>span]:whitespace-normal [&>span]:text-left"><SelectValue placeholder="Opcional" /></SelectTrigger>
                 <SelectContent>
                   {PAGAMENTOS.map((p) => (
                     <SelectItem key={p} value={p}>{p}</SelectItem>
@@ -187,6 +190,8 @@ export function TransactionDialog({ open, onOpenChange, transaction, onSaved }: 
               </Select>
             </div>
           </div>
+          {paymentMethod === "Repasse OTA / Parceiro Externo" && <div className="space-y-1"><Label htmlFor="transaction-ota-channel">Canal / parceiro (opcional)</Label><Input id="transaction-ota-channel" maxLength={80} value={channel} onChange={event => setChannel(event.target.value)} placeholder="Vrbo, Expedia, Tripadvisor, Decolar" /></div>}
+          {isOtaPayment(paymentMethod) && <p className="text-sm font-medium text-primary">Repasse Plataforma · Separado da apuração do Caixa.</p>}
           <Button type="submit" className="w-full" disabled={saving}>
             {saving ? "Salvando..." : "Salvar"}
           </Button>

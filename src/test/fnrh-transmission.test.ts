@@ -13,7 +13,7 @@ function client(status = "hospedado", count = 2) {
     const q = { select: () => q, eq: () => q, single: async () => ({ data: stay, error: null }), update: (values: Record<string, unknown>) => { updates.push(values); return q; }, insert: async (values: Record<string, unknown>) => { logs.push(values); return { error: null }; }, then: (resolve: (v: unknown) => void) => resolve({ data: table === "reservation_guests" ? links : null, error: null }) };
     return q;
   } } as unknown as SupabaseClient<Database>;
-  return { sb, updates, logs };
+  return { sb, updates, logs, stay };
 }
 describe("envio oficial compartilhado — sem registros reais no governo", () => {
   beforeEach(() => { vi.stubEnv("FNRH_API_URL", "https://fnrh.turismo.serpro.gov.br"); vi.stubEnv("FNRH_USUARIO", "mock-user"); vi.stubEnv("FNRH_CHAVE", "mock-key"); vi.stubEnv("FNRH_CPF_SOLICITANTE", "52998224725"); });
@@ -39,4 +39,19 @@ describe("envio oficial compartilhado — sem registros reais no governo", () =>
   it("não envia quando falta a ficha de um hóspede", async () => { const c = client("hospedado", 3); const f = fetcher({}); const result = await submitFnrh(c.sb, "account-test", "reservation-test", "checkin"); expect(result.status).toBe("erro"); expect(result.message).toContain("2 de 3"); expect(f.sent).toHaveLength(0); });
   it("preserva o erro do governo no painel para correção e reenvio", async () => { vi.spyOn(console, "error").mockImplementation(() => {}); const c = client(); fetcher({ mensagem: "motivo_viagem_id inválido" }, 400); const result = await submitFnrh(c.sb, "account-test", "reservation-test", "manual"); expect(result.status).toBe("erro"); expect(result.message).toContain("motivo_viagem_id inválido"); expect(c.updates[0]?.["fnrh_status"]).toBe("erro"); });
   it("não fabrica protocolo quando a resposta de sucesso está vazia", async () => { const c = client(); fetcher({}); const result = await submitFnrh(c.sb, "account-test", "reservation-test", "checkin"); expect(result.status).toBe("erro"); expect(result.protocol).toBeNull(); });
+  it("reenvia após corrigir localizador nas observações sem refazer check-in", async () => {
+    const c = client(); c.stay.ota_locator = ""; c.stay.notes = "numero_reserva_OTA: BOOK-RECUPERADO";
+    const f = fetcher({ dados: { reserva: { reserva_id: "PROTOCOLO-REENVIO" } } });
+    const result = await submitFnrh(c.sb, "account-test", "reservation-test", "manual");
+    expect(result.protocol).toBe("PROTOCOLO-REENVIO");
+    expect(f.sent[0]?.["reserva"]).toMatchObject({ numero_reserva_ota: "BOOK-RECUPERADO" });
+    expect(c.updates[0]).toEqual({ ota_locator: "BOOK-RECUPERADO" });
+    expect(c.updates.every(update => !("status" in update))).toBe(true);
+    expect(c.logs[0]?.["trigger"]).toBe("manual");
+  });
+  it("impede enviar OTA sem localizador e mostra a correção necessária", async () => {
+    const c = client(); c.stay.ota_locator = ""; const f = fetcher({});
+    const result = await submitFnrh(c.sb, "account-test", "reservation-test", "manual");
+    expect(result.status).toBe("erro"); expect(result.message).toContain("Número da reserva no parceiro (OTA)"); expect(f.sent).toHaveLength(0);
+  });
 });

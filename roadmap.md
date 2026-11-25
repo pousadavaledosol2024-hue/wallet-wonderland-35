@@ -1,5 +1,6 @@
 # Roadmap
 
+- [ ] Connect and verify GitHub API in the new workspace requested on 25/11 at 15:17 UTC.
 - [ ] Permitir edição do localizador OTA e extração das observações, com reenvio FNRH após salvar sem refazer check-in.
 - [ ] Adicionar pagamentos por repasse Booking, Airbnb e demais OTAs às reservas, check-out e Caixa.
 - [ ] Permitir informar valor líquido OTA no check-out de reserva externa sem valor e registrar pagamento pela plataforma sem cobrar novamente o hóspede.

@@ -17,7 +17,7 @@ export function CashCorrectionDialog({ target, onClose, onReopened }: { target: 
   const movement = target.kind === "reopen" ? null : target.movement;
   const [amount, setAmount] = useState(String(movement?.amount ?? ""));
   const originalMethod = paymentBase(movement?.payment_method);
-  const [method, setMethod] = useState(originalMethod === "Crédito" ? "Cartão de crédito" : originalMethod === "Débito" ? "Cartão de débito" : originalMethod === "Outros" ? "Transferência" : originalMethod);
+  const [method, setMethod] = useState(originalMethod === "Crédito" ? "Cartão de crédito" : originalMethod === "Débito" ? "Cartão de débito" : originalMethod);
   const [channel, setChannel] = useState(movement?.payment_method?.split(" — ").slice(1).join(" — ") ?? "");
   const [description, setDescription] = useState(movement?.description ?? "");
   const [reason, setReason] = useState("");

@@ -1,10 +1,10 @@
 # Roadmap
 
-- [ ] Connect and verify GitHub API in the new workspace requested on 25/11 at 15:17 UTC.
-- [ ] Permitir edição do localizador OTA e extração das observações, com reenvio FNRH após salvar sem refazer check-in.
-- [ ] Adicionar pagamentos por repasse Booking, Airbnb e demais OTAs às reservas, check-out e Caixa.
-- [ ] Permitir informar valor líquido OTA no check-out de reserva externa sem valor e registrar pagamento pela plataforma sem cobrar novamente o hóspede.
-- [ ] Separar repasses OTA do saldo físico e da divergência do turno; validar relatórios e fluxos autenticados.
+- [x] Connect and verify GitHub API in the new workspace requested on 25/11 at 15:17 UTC; authenticated connection check accepted.
+- [x] Permitir edição do localizador OTA e extração das observações, com reenvio FNRH após salvar sem refazer check-in; reserva hospedada e importada verificadas, sem enviar fichas fictícias ao governo.
+- [x] Adicionar pagamentos por repasse Booking, Airbnb e demais OTAs às reservas, check-out e Caixa; canal opcional Vrbo salvo e relido.
+- [x] Permitir informar valor líquido OTA no check-out de reserva externa sem valor; R$287,90 Booking e R$300 Airbnb quitados sem nova cobrança, consumo de R$30 via Pix separado e duplicação/alteração de preço recusadas.
+- [x] Separar repasses OTA do saldo físico e da divergência do turno; 263 testes, fechamento com rollback, relatórios autenticados e tela móvel verificados; registros temporários removidos.
 
 - [x] Fix selected public-booking guest identity overwrite; public submissions use reservation snapshots instead of shared guest writes.
 - [x] Validate identity isolation, authenticated reception edits and anonymous save/reload; 231 tests and rolled-back database regression passed. Mark only the corrected selected finding fixed.

@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Separar bloqueios iCal de chegadas e ocupação de hóspedes; classificar eventos sem inventar reservas/café.
+- [ ] Adicionar limpeza confirmada pelo gestor, preservando reservas reais e impedindo reimportação dos bloqueios removidos.
+- [ ] Validar importação, disponibilidade, limpeza e telas autenticadas.
+
 - [x] Connect and verify GitHub API in the new workspace requested on 25/11 at 15:17 UTC; authenticated connection check accepted.
 - [x] Permitir edição do localizador OTA e extração das observações, com reenvio FNRH após salvar sem refazer check-in; reserva hospedada e importada verificadas, sem enviar fichas fictícias ao governo.
 - [x] Adicionar pagamentos por repasse Booking, Airbnb e demais OTAs às reservas, check-out e Caixa; canal opcional Vrbo salvo e relido.

@@ -1,5 +1,6 @@
 - FNRH submission runs server-side at check-in/manual resend via the official v2 POST /hospedagem/registrar (Basic auth + cpf_solicitante header); layout lives only in the tested fnrh adapter, CEP→IBGE comes from ViaCEP, and failures never block check-in.
-- OTA locators use ota-reservation's labelled-note fallback; staff edits only local locator/notes on imported stays, so feed dates and stored prices remain unchanged.
+- Reservation origin (balcao/site/ota) comes from ota-reservation's reservationOrigin: imported stays are always OTA, then reservations.origin_kind, then the legacy source; FNRH requires and sends numero_reserva_ota only for OTA, so direct stays never fail on a partner code. Labelled-note locators are a fallback for OTA only; imported stays edit only locator/notes.
+- The charged total stays editable for any open stay (including hospedado) but never below paid_amount; balances derive from total − paid, so no separate finance rewrite is needed.
 - OTA payment methods are shared and classified separately from countable cash; row-locked settlement allows net amounts only on unpriced external stays, separates onsite consumption, and preserves prior closure audits.
 - Walk-in (Balcão) reservations insert into reservations as confirmada, then reuse the payment and check-in RPCs; FNRH is sent only when linked occupant records are complete.
 - Guest pre-check-in uses an unguessable per-reservation token; public server functions verify it before using the admin client and only touch that reservation's occupants.

@@ -1,12 +1,12 @@
 # Roadmap
 
-- [ ] Connect GitHub API again in the new workspace (requested 26/11 00:48 UTC).
+- [x] Connect GitHub API again in the new workspace (requested 26/11 00:48 UTC); test call accepted.
 
 - [x] Connect GitHub API in the new workspace (requested 26/11 00:38 UTC); test call accepted.
-- [ ] Origem da reserva (Balcão / Site / OTA com canal e código) no pré-check-in e link FNRH externo; não forçar OTA em diretas.
-- [ ] FNRH: exigir/enviar numero_reserva_OTA só para OTA; diretas enviam sem código.
-- [ ] Valor cobrado editável inclusive após check-in, recalculando saldo/financeiro.
-- [ ] Campo editável "Número da reserva OTA" nos detalhes quando OTA, com reenvio FNRH.
+- [x] Origem da reserva (Balcão / Site / OTA com canal e código) no pré-check-in e link FNRH externo; não forçar OTA em diretas. Formulário público conferido no celular.
+- [x] FNRH: exigir/enviar numero_reserva_OTA só para OTA; diretas enviam sem código; 282 testes aprovados (envio real ao governo não feito).
+- [x] Valor cobrado editável inclusive após check-in, recalculando saldo; reserva hospedada R$ 0 → R$ 145 (tarifa) → restaurada.
+- [x] Campo editável "Número da reserva OTA" nos detalhes quando OTA, com reenvio FNRH.
 
 - [x] Connect GitHub API in the new workspace (requested 26/11 00:18 UTC); test call accepted.
 

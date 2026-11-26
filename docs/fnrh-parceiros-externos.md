@@ -23,7 +23,8 @@
 
 - Usa o mesmo serviço de check-in/reenvio, as mesmas credenciais protegidas e o adaptador oficial v2.4.2 das reservas diretas.
 - A transmissão automática ocorre no check-in. Vincular fichas a uma reserva já hospedada também aciona o envio. O formulário público nunca transmite diretamente nem expõe credenciais.
-- Origem oficial `OTA`, localizador em `numero_reserva_ota`, motivo em código textual oficial e endereço com IBGE. Fichas individuais são lidas dos vínculos da reserva.
+- O hóspede escolhe a origem: Reserva Direta — Balcão, Reserva Direta — Site ou Parceiro Externo / OTA (canal e código só nesta última). Reservas diretas são enviadas como `MEIOHOSPEDAGEM` sem código.
+- Para OTA: origem oficial `OTA`, localizador em `numero_reserva_ota`, motivo em código textual oficial e endereço com IBGE. Fichas individuais são lidas dos vínculos da reserva.
 - O painel distingue **FNRH Preenchida** (recebimento local) de **Enviado com Sucesso** (recibo retornado pelo governo). Falhas permanecem na reserva com opção de reenvio após o check-in e não bloqueiam a entrada.
 - O serviço não fabrica protocolo quando a resposta não contém recibo. Testes com dados fictícios não devem gerar registros no governo.
 

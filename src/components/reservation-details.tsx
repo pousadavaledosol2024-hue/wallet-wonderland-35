@@ -24,8 +24,8 @@ import { fnrhLabel, type FnrhStatus } from "@/lib/fnrh";
 import { resendFnrh } from "@/lib/fnrh.functions";
 import { precheckinPath, precheckinWhatsApp } from "@/lib/precheckin";
 import { Copy, MessageCircle } from "lucide-react";
-import { reservationFinancialSummary } from "@/lib/reservation-amount";
-import { isOtaReservation, otaLocator } from "@/lib/ota-reservation";
+import { reservationFinancialSummary, suggestedStayTotal } from "@/lib/reservation-amount";
+import { ORIGIN_CHANNELS, ORIGIN_LABELS, isOtaReservation, originChannel, otaLocator, reservationOrigin, type OriginKind } from "@/lib/ota-reservation";
 import { isOtaPayment } from "@/lib/payment-methods";
 import { PaymentMethodSelect } from "@/components/payment-method-select";
 
@@ -53,14 +53,13 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
       <DialogHeader><DialogTitle className="break-words">{reservation?.guest_name}</DialogTitle><DialogDescription>{roomName} · Detalhes da reserva</DialogDescription></DialogHeader>
       {reservation && <div className="space-y-5">
         <div className="flex flex-wrap gap-2"><Badge variant="secondary">{reservation.status === "hospedado" ? "Hospedado" : reservation.status === "pre_reserva" ? "Pré-reserva" : reservation.status === "finalizada" ? "Finalizada" : "Confirmada"}</Badge><Badge variant="outline">{origin(reservation)}</Badge><Badge variant="outline" className="max-w-full whitespace-normal">{paymentStatus(Number(reservation.total_amount), Number(reservation.paid_amount), reservation.payment_method)}</Badge><Badge variant={reservation.breakfast ? "secondary" : "outline"}>{reservation.breakfast ? "Com Café" : "Sem Café"}</Badge>{reservation.precheckin_completed_at && <Badge variant="secondary">FNRH Preenchida</Badge>}{financial?.partner && <Badge>Empresa Parceira (-5%)</Badge>}{financial?.discountApplied && !financial.partner && <Badge variant="secondary">Desconto aplicado</Badge>}</div>
-        {financial && <section className="space-y-2 border-y py-3 text-sm"><dl className="flex flex-wrap items-baseline justify-between gap-2 font-semibold"><dt>Valor líquido cobrado (vale este)</dt><dd className="text-lg">{money.format(financial.net)}</dd></dl>{financial.partner && <p className="text-muted-foreground">Desconto Empresa Parceira de 5% incluído no total.</p>}{financial.siteTotal && <Badge variant="outline">Valor enviado pelo site</Badge>}</section>}
-        {reservation.precheckin_completed_at && Number(reservation.total_amount) === 0 && <p className="text-sm text-warning">Valor da OTA a conferir na recepção; o formulário FNRH não informa o preço da hospedagem.</p>}
+        {financial && <section className="space-y-2 border-y py-3 text-sm"><dl className="flex flex-wrap items-baseline justify-between gap-2 font-semibold"><dt>Valor líquido cobrado (vale este)</dt><dd className="text-lg">{money.format(financial.net)}</dd></dl>{financial.partner && <p className="text-muted-foreground">Desconto Empresa Parceira de 5% incluído no total.</p>}{financial.siteTotal && <Badge variant="outline">Valor enviado pelo site</Badge>}<AmountEditor key={reservation.id} reservation={reservation} roomRate={Number(room?.daily_rate ?? 0)} settings={config.settings as Record<string, string>} /></section>}
         <dl className="grid grid-cols-2 gap-4 text-sm">
           <div><dt className="text-muted-foreground">Entrada</dt><dd className="font-medium">{formatDate(reservation.check_in)}</dd></div>
           <div><dt className="text-muted-foreground">Saída</dt><dd className="font-medium">{formatDate(reservation.check_out)}</dd></div>
           <div><dt className="text-muted-foreground">Hóspedes</dt><dd>{reservation.guests_count}</dd></div>
-          <div><dt className="text-muted-foreground">Origem</dt><dd className="break-words">{origin(reservation)}</dd></div>
-          {otaLocator(reservation) && <div className="col-span-2"><dt className="text-muted-foreground">Número da reserva no parceiro (OTA)</dt><dd className="break-words">{otaLocator(reservation)}</dd></div>}
+          <div><dt className="text-muted-foreground">Origem</dt><dd className="break-words">{ORIGIN_LABELS[reservationOrigin(reservation)]}{reservation.source ? ` · ${origin(reservation)}` : ""}</dd></div>
+          {isOtaReservation(reservation) && <div className="col-span-2"><dt className="text-muted-foreground">Número da reserva OTA</dt><dd className="break-words">{otaLocator(reservation) || "Não informado"}</dd></div>}
           {reservation.payment_method && <div className="col-span-2"><dt className="text-muted-foreground">Forma de pagamento</dt><dd className="break-words">{reservation.payment_method}</dd></div>}
           <div><dt className="text-muted-foreground">Total</dt><dd>{money.format(Number(reservation.total_amount))}</dd></div>
           <div><dt className="text-muted-foreground">Pago</dt><dd>{money.format(Number(reservation.paid_amount))}</dd></div>
@@ -76,7 +75,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
         </div>}
         <ReservationGuests reservationId={reservation.id} />
         <PrecheckinLink reservation={reservation} />
-        <OtaDetails key={reservation.id} reservation={reservation} />
+        <OriginDetails key={reservation.id} reservation={reservation} />
         <FnrhStatusPanel reservation={reservation} disabled={busy || editing} />
         {reservation.payment_proof_path && <Button type="button" variant="outline" size="sm" disabled={config.role !== "admin"} onClick={async () => { const { data, error } = await supabase.storage.from("booking-receipts").createSignedUrl(reservation.payment_proof_path ?? "", 60); if (error || !data) return void toast.error("Sem acesso ao comprovante."); window.open(data.signedUrl, "_blank", "noopener,noreferrer"); }}><FileText className="h-4 w-4" />Ver comprovante enviado</Button>}
         {["pre_reserva", "confirmada", "hospedado"].includes(reservation.status) && <section className="space-y-3 border-t pt-4">
@@ -183,18 +182,24 @@ function FnrhStatusPanel({ reservation, disabled = false }: { reservation: Reser
   </section>;
 }
 
-function OtaDetails({ reservation }: { reservation: Reservation }) {
+const OPEN = ["pre_reserva", "confirmada", "hospedado"];
+const selectClass = "h-10 w-full rounded-md border bg-background px-3 text-sm";
+
+/** Origin of the stay (Balcão / Site / OTA); the partner channel and code appear only for OTA stays. */
+function OriginDetails({ reservation }: { reservation: Reservation }) {
   const manage = useServerFn(manageReservation), resend = useServerFn(resendFnrh), qc = useQueryClient();
-  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
-  const [locator, setLocator] = useState(otaLocator(reservation) ?? ""), [notes, setNotes] = useState(reservation.notes ?? "");
-  if (!["pre_reserva", "confirmada", "hospedado"].includes(reservation.status)) return null;
+  const imported = Boolean(reservation.import_feed_id);
+  const start = () => ({ kind: reservationOrigin(reservation), ...originChannel(reservation.source), locator: otaLocator(reservation) ?? "", notes: reservation.notes ?? "" });
+  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [f, setF] = useState(start);
+  if (!OPEN.includes(reservation.status)) return null;
   async function save(send: boolean) {
     setBusy(true);
     try {
-      await manage({ data: { action: "ota-details", id: reservation.id, locator, notes } });
+      if (imported) await manage({ data: { action: "ota-details", id: reservation.id, locator: f.locator, notes: f.notes } });
+      else await manage({ data: { action: "origin", id: reservation.id, origin: f.kind, notes: f.notes, ...(f.kind === "ota" ? { channel: f.channel, otherChannel: f.other, locator: f.locator } : {}) } });
       setOpen(false);
       await qc.invalidateQueries({ queryKey: managementOptions.queryKey });
-      toast.success("Número da reserva no parceiro e observações salvos.");
+      toast.success("Origem da reserva salva.");
       if (send) {
         const result = await resend({ data: { id: reservation.id } });
         await qc.invalidateQueries({ queryKey: managementOptions.queryKey });
@@ -204,13 +209,42 @@ function OtaDetails({ reservation }: { reservation: Reservation }) {
     finally { setBusy(false); }
   }
   return <section className="space-y-3 border-t pt-4">
-    <Button type="button" variant="outline" className="h-auto max-w-full whitespace-normal py-2" disabled={busy} onClick={() => { setLocator(otaLocator(reservation) ?? ""); setNotes(reservation.notes ?? ""); setOpen(!open); }}>Editar número da reserva no parceiro (OTA)</Button>
+    <Button type="button" variant="outline" className="h-auto max-w-full whitespace-normal py-2" disabled={busy} onClick={() => { setF(start()); setOpen(!open); }}>{isOtaReservation(reservation) ? "Editar origem e número da reserva OTA" : "Editar origem da reserva"}</Button>
     {open && <form className="space-y-3" onSubmit={event => { event.preventDefault(); void save(false); }}>
-      <div className="space-y-1"><Label htmlFor="reservation-ota-locator">Número da reserva no parceiro (OTA)</Label><Input id="reservation-ota-locator" maxLength={120} disabled={busy} value={locator} onChange={event => setLocator(event.target.value)} /></div>
-      <div className="space-y-1"><Label htmlFor="reservation-ota-notes">Observações</Label><Textarea id="reservation-ota-notes" maxLength={5000} disabled={busy} value={notes} onChange={event => setNotes(event.target.value)} /></div>
-      <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>Salvar dados OTA</Button>{reservation.status === "hospedado" && reservation.fnrh_status !== "enviado" && <Button type="button" disabled={busy} variant="outline" onClick={() => void save(true)}>Salvar e enviar FNRH</Button>}<Button type="button" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button></div>
+      <div className="space-y-1"><Label htmlFor="reservation-origin">Origem da reserva</Label>
+        <select id="reservation-origin" className={selectClass} disabled={busy || imported} value={f.kind} onChange={event => setF({ ...f, kind: event.target.value as OriginKind })}>{(Object.keys(ORIGIN_LABELS) as OriginKind[]).map(k => <option key={k} value={k}>{ORIGIN_LABELS[k]}</option>)}</select>
+        {imported && <p className="text-sm text-muted-foreground">Reserva importada do calendário do canal; a origem é definida por ele.</p>}</div>
+      {f.kind === "ota" && <>
+        {!imported && <div className="space-y-1"><Label htmlFor="reservation-origin-channel">Canal / parceiro</Label><select id="reservation-origin-channel" className={selectClass} disabled={busy} value={f.channel} onChange={event => setF({ ...f, channel: event.target.value as typeof f.channel })}>{ORIGIN_CHANNELS.map(c => <option key={c}>{c}</option>)}</select></div>}
+        {!imported && f.channel === "Outros" && <div className="space-y-1"><Label htmlFor="reservation-origin-other">Nome do parceiro</Label><Input id="reservation-origin-other" required maxLength={100} disabled={busy} value={f.other} onChange={event => setF({ ...f, other: event.target.value })} /></div>}
+        <div className="space-y-1"><Label htmlFor="reservation-ota-locator">Número da reserva OTA</Label><Input id="reservation-ota-locator" maxLength={120} disabled={busy} value={f.locator} onChange={event => setF({ ...f, locator: event.target.value })} /><p className="text-sm text-muted-foreground">Exigido pela FNRH apenas para reservas de parceiros.</p></div>
+      </>}
+      <div className="space-y-1"><Label htmlFor="reservation-ota-notes">Observações</Label><Textarea id="reservation-ota-notes" maxLength={5000} disabled={busy} value={f.notes} onChange={event => setF({ ...f, notes: event.target.value })} /></div>
+      <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>Salvar</Button>{reservation.status === "hospedado" && reservation.fnrh_status !== "enviado" && <Button type="button" disabled={busy || (f.kind === "ota" && !imported && f.channel === "Outros" && !f.other.trim())} variant="outline" onClick={() => void save(true)}>Salvar e enviar FNRH</Button>}<Button type="button" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button></div>
     </form>}
   </section>;
+}
+
+/** Charged amount stays editable while the stay is open, including after check-in. */
+function AmountEditor({ reservation, roomRate, settings }: { reservation: Reservation; roomRate: number; settings: Record<string, string> }) {
+  const manage = useServerFn(manageReservation), qc = useQueryClient();
+  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [value, setValue] = useState("");
+  if (!OPEN.includes(reservation.status)) return null;
+  const total = Number(reservation.total_amount), paid = Number(reservation.paid_amount);
+  const suggested = suggestedStayTotal(reservation, roomRate, settings);
+  const next = Number(value.replace(",", "."));
+  return <div className="space-y-2">
+    {total === 0 && <p className="text-warning">Valor cobrado ainda não informado. Informe o valor da estadia para calcular o saldo.</p>}
+    <dl className="flex flex-wrap justify-between gap-2 text-muted-foreground"><dt>Saldo a receber</dt><dd className="font-medium text-foreground">{money.format(Math.max(0, total - paid))}</dd></dl>
+    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setValue(total > 0 ? total.toFixed(2) : ""); setOpen(!open); }}>Editar valor cobrado</Button>
+    {open && <form className="space-y-2" onSubmit={async event => { event.preventDefault(); setBusy(true); try { await manage({ data: { action: "amount", id: reservation.id, total: next } }); await qc.invalidateQueries({ queryKey: managementOptions.queryKey }); setOpen(false); toast.success(`Valor cobrado atualizado. Saldo a receber: ${money.format(Math.max(0, next - paid))}.`); } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível atualizar o valor."); } finally { setBusy(false); } }}>
+      <Label htmlFor="reservation-total">Valor cobrado da estadia (R$)</Label>
+      <Input id="reservation-total" required type="number" inputMode="decimal" min={paid} max="1000000" step="0.01" disabled={busy} value={value} onChange={event => setValue(event.target.value)} />
+      {paid > 0 && <p className="text-muted-foreground">Já recebido: {money.format(paid)}. O valor não pode ficar abaixo disso.</p>}
+      {suggested !== null && <Button type="button" size="sm" variant="ghost" className="h-auto whitespace-normal px-2 py-1 text-left" disabled={busy} onClick={() => setValue(suggested.toFixed(2))}>Usar tarifa configurada: {money.format(suggested)} (sem pets)</Button>}
+      <div className="flex flex-wrap gap-2"><Button type="submit" size="sm" disabled={busy || !Number.isFinite(next) || value === ""}>{busy ? "Salvando..." : "Salvar valor"}</Button><Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button></div>
+    </form>}
+  </div>;
 }
 
 function PrecheckinLink({ reservation }: { reservation: Reservation }) {

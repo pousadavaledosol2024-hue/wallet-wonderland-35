@@ -5,7 +5,7 @@ import { isOtaReservation, otaLocator } from "@/lib/ota-reservation";
 export type FnrhStatus = "pendente" | "enviado" | "erro" | "aguardando_credenciais";
 export const fnrhLabel: Record<FnrhStatus, string> = { pendente: "FNRH pendente", enviado: "Enviado com Sucesso", erro: "Erro na Integração", aguardando_credenciais: "FNRH aguardando credenciais" };
 
-type Stay = { id: string; check_in: string; check_out: string; status?: string; travel_purpose?: string | null; notes?: string | null; source?: string | null; ota_locator?: string | null; import_feed_id?: string | null };
+type Stay = { id: string; check_in: string; check_out: string; status?: string; travel_purpose?: string | null; notes?: string | null; source?: string | null; ota_locator?: string | null; import_feed_id?: string | null; origin_kind?: string | null };
 
 /** Official FNRH domain ids (GET /dominios/fnrh/motivos_viagem and /meios_transporte, API v2.4.2). */
 export const FNRH_PURPOSES = { LAZER_FERIAS: "Lazer/Férias", NEGOCIOS: "Negócios/Trabalho", CONGRESSO_FEIRA: "Congresso/Feira", PARENTES_AMIGOS: "Parentes/Amigos", ESTUDOS_CURSOS: "Estudos/Cursos", SAUDE: "Saúde", RELIGIAO: "Religião", COMPRAS: "Compras" } as const;
@@ -64,8 +64,9 @@ const houseNumber = (address: string) => address.replace(/\b\d{5}-?\d{3}\b/, "")
  */
 export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; guest: Guest }[], ref: Date, places: Record<string, Place> = {}): { ok: true; payload: FnrhPayload } | { ok: false; problems: string[] } {
   const problems: string[] = [];
-  const ota = isOtaReservation(stay), locator = otaLocator(stay);
-  if (ota && !locator) problems.push("Informe o Número da reserva no parceiro (OTA) nos detalhes da reserva antes de reenviar a FNRH.");
+  // The partner code is required and sent only for OTA stays; direct stays (Balcão / Site) never need it.
+  const ota = isOtaReservation(stay), locator = ota ? otaLocator(stay) : null;
+  if (ota && !locator) problems.push("Informe o Número da reserva OTA nos detalhes da reserva antes de enviar a FNRH. Se a reserva foi feita direto com a pousada, altere a origem para Balcão ou Site.");
   if (!guests.length) problems.push("Nenhum hóspede vinculado à reserva.");
   const titular = guests.find((x) => x.is_primary)?.guest ?? guests[0]?.guest;
   const titularDoc = titular?.document?.replace(/\W/g, "").toUpperCase() ?? "";

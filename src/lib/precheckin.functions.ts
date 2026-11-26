@@ -3,6 +3,7 @@ import { z } from "zod";
 import { normalizeDocument } from "@/lib/guests";
 import { occupantProblem } from "@/lib/precheckin";
 import { FNRH_PURPOSES, purposeId } from "@/lib/fnrh";
+import { ORIGIN_LABELS, isOtaReservation, otaLocator, reservationOrigin } from "@/lib/ota-reservation";
 
 const token = z.string().regex(/^[a-f0-9]{64}$/);
 const OPEN = ["pre_reserva", "confirmada", "hospedado"];
@@ -10,7 +11,7 @@ const GUEST_FIELDS = "id, full_name, document, document_type, birth_date, nation
 
 async function load(t: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: r } = await supabaseAdmin.from("reservations").select("id, user_id, guest_id, guest_name, check_in, check_out, guests_count, status, travel_purpose, room:rooms(name)").eq("precheckin_token", t).maybeSingle();
+  const { data: r } = await supabaseAdmin.from("reservations").select("id, user_id, guest_id, guest_name, check_in, check_out, guests_count, status, travel_purpose, source, origin_kind, import_feed_id, ota_locator, notes, room:rooms(name)").eq("precheckin_token", t).maybeSingle();
   if (!r || !OPEN.includes(r.status)) throw Error("Link de pré-check-in inválido ou expirado.");
   return { sb: supabaseAdmin, r };
 }
@@ -24,6 +25,8 @@ export const getPrecheckin = createServerFn({ method: "POST" })
     const room = r.room as { name: string } | null;
     return {
       guestName: r.guest_name, checkIn: r.check_in, checkOut: r.check_out, guestsCount: r.guests_count, room: room?.name ?? "", travelPurpose: r.travel_purpose ? purposeId(r.travel_purpose) : "",
+      // The origin is set by the pousada; only a missing partner code is asked from the guest.
+      origin: ORIGIN_LABELS[reservationOrigin(r)], channel: isOtaReservation(r) ? (r.source ?? "").replace(/^iCal\s*·\s*/i, "") : "", needsLocator: isOtaReservation(r) && !otaLocator(r),
       occupants: (links ?? []).filter(l => l.guest).map(l => ({ ...(l.guest as unknown as Record<string, string | null>), ...(l.fnrh_snapshot as unknown as Record<string, string | null> ?? {}), is_primary: l.is_primary })),
     };
   });
@@ -38,7 +41,7 @@ const person = z.object({
 
 /** Public: saves FNRH data for the holder and companions of the token's reservation only. */
 export const savePrecheckin = createServerFn({ method: "POST" })
-  .inputValidator(input => z.object({ token, travelPurpose: z.enum(Object.keys(FNRH_PURPOSES) as [keyof typeof FNRH_PURPOSES, ...(keyof typeof FNRH_PURPOSES)[]], { message: "Selecione o motivo da viagem." }), people: z.array(person).min(1).max(30) }).parse(input))
+  .inputValidator(input => z.object({ token, travelPurpose: z.enum(Object.keys(FNRH_PURPOSES) as [keyof typeof FNRH_PURPOSES, ...(keyof typeof FNRH_PURPOSES)[]], { message: "Selecione o motivo da viagem." }), locator: z.string().trim().max(120).optional(), people: z.array(person).min(1).max(30) }).parse(input))
   .handler(async ({ data }) => {
     const { sb, r } = await load(data.token);
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -77,7 +80,7 @@ export const savePrecheckin = createServerFn({ method: "POST" })
       }
     }
     const primary = data.people.find(p => p.is_primary);
-    const { error: saveError } = await sb.from("reservations").update({ precheckin_completed_at: new Date().toISOString(), travel_purpose: data.travelPurpose, ...(primary ? { guest_name: primary.full_name, guest_phone: primary.phone || null, guest_email: primary.email || null, guest_document: normalizeDocument(primary.document) || null } : {}) }).eq("id", r.id);
+    const { error: saveError } = await sb.from("reservations").update({ precheckin_completed_at: new Date().toISOString(), travel_purpose: data.travelPurpose, ...(data.locator && isOtaReservation(r) && !otaLocator(r) ? { ota_locator: data.locator } : {}), ...(primary ? { guest_name: primary.full_name, guest_phone: primary.phone || null, guest_email: primary.email || null, guest_document: normalizeDocument(primary.document) || null } : {}) }).eq("id", r.id);
     if (saveError) throw Error("Não foi possível finalizar as fichas.");
     return { ok: true };
   });

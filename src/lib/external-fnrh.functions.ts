@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { externalStaySchema, linkTokenSchema, formattedAddress, type ExternalStay } from "@/lib/external-fnrh";
+import { externalStaySchema, linkTokenSchema, formattedAddress, withOrigin, type ExternalStay } from "@/lib/external-fnrh";
 import { submitFnrh } from "@/lib/fnrh.server";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -68,7 +68,7 @@ export const saveExternalFnrh = createServerFn({ method: "POST" })
       const cep = person.address.cep.replace(/\D/g, "");
       if (!places.has(cep)) places.set(cep, await lookup(cep));
     }
-    const payload = { ...data.form, people: data.form.people.map(p => {
+    const payload = { ...withOrigin(data.form), people: data.form.people.map(p => {
       const place = places.get(p.address.cep.replace(/\D/g, ""));
       const address = place ? { ...p.address, city: place.city, state: place.state, street: p.address.street || place.street, district: p.address.district || place.district, ibge: place.ibge } : p.address;
       return { ...p, address, flatAddress: formattedAddress(address), fnrh_data: { address, previous: p.previous, next: p.next } };

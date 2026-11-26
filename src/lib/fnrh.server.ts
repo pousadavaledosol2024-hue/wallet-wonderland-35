@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { buildFnrhPayload, cepOf, fnrhBase, fnrhErrorMessage, type FnrhStatus, type Place } from "@/lib/fnrh";
 import type { Guest } from "@/lib/guests";
-import { otaLocator } from "@/lib/ota-reservation";
+import { isOtaReservation, otaLocator } from "@/lib/ota-reservation";
 
 async function lookupCep(cep: string): Promise<Place | null> {
   try {
@@ -15,11 +15,11 @@ async function lookupCep(cep: string): Promise<Place | null> {
 
 /** Sends the reservation's occupants to FNRH Digital (POST /hospedagem/registrar) and records the outcome. */
 export async function submitFnrh(supabase: SupabaseClient<Database>, account: string, reservationId: string, trigger: "checkin" | "manual") {
-  const { data: stay } = await supabase.from("reservations").select("id, check_in, check_out, status, guests_count, travel_purpose, notes, source, import_feed_id, ota_locator, fnrh_status, fnrh_protocol").eq("id", reservationId).eq("user_id", account).single();
+  const { data: stay } = await supabase.from("reservations").select("id, check_in, check_out, status, guests_count, travel_purpose, notes, source, import_feed_id, ota_locator, origin_kind, fnrh_status, fnrh_protocol").eq("id", reservationId).eq("user_id", account).single();
   if (!stay) throw Error("Reserva não encontrada.");
   if (stay.status !== "hospedado") return { status: "pendente" as FnrhStatus, message: "Fichas recebidas. O envio à FNRH Digital ocorre no check-in.", protocol: null };
   if (stay.fnrh_status === "enviado" && stay.fnrh_protocol) return { status: "enviado" as FnrhStatus, message: null, protocol: stay.fnrh_protocol };
-  const locator = otaLocator(stay);
+  const locator = isOtaReservation(stay) ? otaLocator(stay) : null;
   if (locator && !stay.ota_locator?.trim()) {
     const { error } = await supabase.from("reservations").update({ ota_locator: locator }).eq("id", reservationId).eq("user_id", account);
     if (error) throw Error("Não foi possível salvar o localizador encontrado nas observações.");

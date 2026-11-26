@@ -1,3 +1,6 @@
+import { calculateStay, finalPrice } from "@/lib/pricing";
+import { applyPartnerDiscount } from "@/lib/partner-discount";
+
 /** Money received from the site is a quoted net total, never a payment confirmation. */
 export function parseReservationAmount(value: unknown): number | null {
   if (typeof value === "number") return Number.isFinite(value) && value >= 0 && value <= 1_000_000 ? Math.round(value * 100) / 100 : null;
@@ -35,4 +38,20 @@ export function reservationFinancialSummary(reservation: { total_amount: number;
     siteTotal: /valor\s+l[ií]quido\s+(?:cobrado|enviado\s+pelo\s+site)/i.test(notes),
     discountApplied: partner || /desconto[^\n]*(?:\d\s*%|R\$)/i.test(notes),
   };
+}
+/**
+ * Suggested stay total from "Tarifas e reajustes" for a stored reservation (pets are not known here).
+ * Guest composition comes from the notes written at booking; otherwise every guest counts as an adult.
+ */
+export function suggestedStayTotal(reservation: { check_in: string; check_out: string; guests_count: number; breakfast: boolean; company_id?: string | null; notes?: string | null }, roomRate: number, settings: Record<string, string>): number | null {
+  const notes = reservation.notes ?? "";
+  const count = (pattern: RegExp) => { const m = pattern.exec(notes); return m ? Number(m[1]) : null; };
+  const adults = count(/(\d+)\s*adulto/i) ?? reservation.guests_count;
+  const infants = count(/(\d+)\s*crian[çc]a\(s\)\s*0-3/i) ?? 0;
+  const children = count(/(\d+)\s*crian[çc]a\(s\)\s*4-10/i) ?? count(/(\d+)\s*crian[çc]a(?!\(s\)\s*0-3)/i) ?? 0;
+  try {
+    const stay = calculateStay(roomRate, reservation.check_in, reservation.check_out, { adults, children, infants, petSmall: 0, petMedium: 0, petLarge: 0 }, settings, reservation.breakfast);
+    const total = finalPrice(stay.total, settings, reservation.breakfast).total;
+    return reservation.company_id ? applyPartnerDiscount(total, reservation.breakfast).net : total;
+  } catch { return null; }
 }

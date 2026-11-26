@@ -1044,6 +1044,7 @@ export type Database = {
           id: string
           import_feed_id: string | null
           notes: string | null
+          origin_kind: string | null
           ota_locator: string | null
           paid_amount: number
           payment_method: string | null
@@ -1080,6 +1081,7 @@ export type Database = {
           id?: string
           import_feed_id?: string | null
           notes?: string | null
+          origin_kind?: string | null
           ota_locator?: string | null
           paid_amount?: number
           payment_method?: string | null
@@ -1116,6 +1118,7 @@ export type Database = {
           id?: string
           import_feed_id?: string | null
           notes?: string | null
+          origin_kind?: string | null
           ota_locator?: string | null
           paid_amount?: number
           payment_method?: string | null

@@ -31,6 +31,7 @@ function Precheckin() {
   const [info, setInfo] = useState<Awaited<ReturnType<typeof getPrecheckin>> | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [purpose, setPurpose] = useState<FnrhPurpose | "">("");
+  const [locator, setLocator] = useState("");
   const [error, setError] = useState(""), [ok, setOk] = useState(false), [busy, setBusy] = useState(false);
   useEffect(() => { get({ data: { token } }).then(res => {
     setInfo(res); setPurpose(res.travelPurpose as FnrhPurpose | "");
@@ -48,7 +49,7 @@ function Precheckin() {
     if (problem) return setError(problem);
     if (!purpose) return setError("Selecione o motivo da viagem.");
     setBusy(true);
-    try { await save({ data: { token, travelPurpose: purpose, people } }); setOk(true); window.scrollTo(0, 0); }
+    try { await save({ data: { token, travelPurpose: purpose, people, ...(info?.needsLocator && locator.trim() ? { locator: locator.trim() } : {}) } }); setOk(true); window.scrollTo(0, 0); }
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar."); } finally { setBusy(false); }
   }
 
@@ -57,12 +58,14 @@ function Precheckin() {
     <section className="mb-6 rounded-lg border bg-card p-4 text-sm">
       <p className="font-medium">Reserva de {info.guestName}</p>
       <p className="text-muted-foreground">{info.room} · Entrada {fmt(info.checkIn)} · Saída {fmt(info.checkOut)} · {info.guestsCount} hóspede(s)</p>
+      <p className="text-muted-foreground">Origem da reserva: {info.origin}{info.channel ? ` · ${info.channel}` : ""}</p>
     </section>
     {ok && <p role="status" className="mb-4 rounded-lg border bg-card p-4 text-sm font-medium">Fichas salvas com sucesso! Obrigado — sua chegada será mais rápida. Você pode voltar a este link para corrigir os dados.</p>}
     <form className="space-y-6" onSubmit={submit}>
       <div className="space-y-1 rounded-lg border bg-card p-4"><Label htmlFor="travel-purpose">Motivo da viagem *</Label>
         <select id="travel-purpose" required className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={purpose} onChange={e => setPurpose(e.target.value as FnrhPurpose)}>
           <option value="" disabled>Selecione</option>{Object.entries(FNRH_PURPOSES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div>
+      {info.needsLocator && <div className="space-y-1 rounded-lg border bg-card p-4"><Label htmlFor="ota-locator">Código da reserva no {info.channel || "parceiro"}</Label><Input id="ota-locator" maxLength={120} value={locator} onChange={e => setLocator(e.target.value)} /><p className="text-sm text-muted-foreground">É o número de confirmação enviado pelo site onde você reservou. Se não tiver, deixe em branco.</p></div>}
       {people.map((p, i) => <fieldset key={p.id ?? i} className="space-y-3 rounded-lg border bg-card p-4">
         <div className="flex items-center justify-between"><legend className="font-medium">{p.is_primary ? "Titular" : `Acompanhante ${i}`}</legend>
           {!p.is_primary && !p.id && <Button type="button" size="sm" variant="ghost" onClick={() => setPeople(l => l.filter((_, j) => j !== i))}>Remover</Button>}</div>

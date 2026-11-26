@@ -7,22 +7,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FNRH_PURPOSES, FNRH_TRANSPORTS, type FnrhPurpose } from "@/lib/fnrh";
-import { OTA_CHANNELS, blankExternalPerson, externalStaySchema, type ExternalStay } from "@/lib/external-fnrh";
+import { OTA_CHANNELS, blankExternalPerson, externalChannel, externalStaySchema, type ExternalStay } from "@/lib/external-fnrh";
 import { getExternalFnrh, saveExternalFnrh } from "@/lib/external-fnrh.functions";
+import { ORIGIN_LABELS, type OriginKind } from "@/lib/ota-reservation";
 import { CheckCircle2, Send, UserPlus } from "lucide-react";
 
 export const Route = createFileRoute("/fnrh-externos/$token")({
   head: () => ({ meta: [
-    { title: "FNRH de parceiros — Pousada Vale do Sol" },
-    { name: "description", content: "Pré-check-in e ficha FNRH para hóspedes de Booking.com, Airbnb e outros parceiros da Pousada Vale do Sol." },
-    { property: "og:title", content: "FNRH de parceiros — Pousada Vale do Sol" },
+    { title: "FNRH Digital — Pousada Vale do Sol" },
+    { name: "description", content: "Pré-check-in e ficha FNRH para hóspedes com reserva direta ou por Booking.com, Airbnb e outros parceiros da Pousada Vale do Sol." },
+    { property: "og:title", content: "FNRH Digital — Pousada Vale do Sol" },
     { property: "og:description", content: "Envie suas fichas de hospedagem antes da chegada à Pousada Vale do Sol." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow" },
   ] }),
   component: ExternalFnrhPage,
 });
 
-const initial = (): ExternalStay => ({ channel: "Booking.com", otherChannel: "", locator: "", checkIn: "", checkOut: "", roomId: "", guestsCount: 1, breakfast: true, travelPurpose: "LAZER_FERIAS", purposeOther: "", transport: "AUTOMOVEL", people: [blankExternalPerson()] });
+const initial = (): ExternalStay => ({ origin: "ota", channel: "Booking.com", otherChannel: "", locator: "", checkIn: "", checkOut: "", roomId: "", guestsCount: 1, breakfast: true, travelPurpose: "LAZER_FERIAS", purposeOther: "", transport: "AUTOMOVEL", people: [blankExternalPerson()] });
 const selectClass = "h-10 w-full rounded-md border bg-background px-3 text-sm";
 
 function ExternalFnrhPage() {
@@ -34,6 +35,7 @@ function ExternalFnrhPage() {
   const [purpose, setPurpose] = useState<FnrhPurpose | "OUTROS" | "">("");
   const [otherCategory, setOtherCategory] = useState<FnrhPurpose | "">("");
   const [channel, setChannel] = useState<ExternalStay["channel"] | "">("");
+  const [origin, setOrigin] = useState<OriginKind | "">("");
   const [error, setError] = useState(""); const [status, setStatus] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
@@ -43,7 +45,7 @@ function ExternalFnrhPage() {
     setReceipt(id);
     void get({ data: { token, receipt: id } }).then(result => {
       if (!active) return; setInfo(result);
-      if (result.saved) { setForm(result.saved.form); setChannel(result.saved.form.channel); setPurpose(result.saved.form.purposeOther ? "OUTROS" : result.saved.form.travelPurpose); setOtherCategory(result.saved.form.travelPurpose); setStatus(result.saved.status); }
+      if (result.saved) { const kind = result.saved.form.origin ?? "ota"; setForm({ ...result.saved.form, origin: kind }); setOrigin(kind); setChannel(kind === "ota" ? result.saved.form.channel : ""); setPurpose(result.saved.form.purposeOther ? "OUTROS" : result.saved.form.travelPurpose); setOtherCategory(result.saved.form.travelPurpose); setStatus(result.saved.status); }
     }).catch(e => { if (active) setError(e instanceof Error ? e.message : "Link inválido."); });
     return () => { active = false; };
   }, [token]);
@@ -55,11 +57,12 @@ function ExternalFnrhPage() {
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError("");
-    if (!channel) return setError("Selecione o canal da reserva.");
+    if (!origin) return setError("Selecione como a reserva foi feita.");
+    if (origin === "ota" && !channel) return setError("Selecione o canal da reserva.");
     if (!purpose) return setError("Selecione o motivo da viagem.");
     if (purpose === "OUTROS" && !form.purposeOther.trim()) return setError("Descreva o motivo da viagem.");
     if (purpose === "OUTROS" && !otherCategory) return setError("Selecione a categoria oficial correspondente ao motivo.");
-    const candidate = { ...form, channel, travelPurpose: purpose === "OUTROS" ? otherCategory : purpose, purposeOther: purpose === "OUTROS" ? form.purposeOther : "" };
+    const candidate = { ...form, origin, channel: origin === "ota" ? channel : "Outros", otherChannel: origin === "ota" ? form.otherChannel : "", locator: origin === "ota" ? form.locator : "", travelPurpose: purpose === "OUTROS" ? otherCategory : purpose, purposeOther: purpose === "OUTROS" ? form.purposeOther : "" };
     const parsed = externalStaySchema.safeParse(candidate);
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Confira as fichas.");
     setBusy(true);
@@ -67,12 +70,13 @@ function ExternalFnrhPage() {
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível enviar as fichas."); } finally { setBusy(false); }
   }
   if (!info) return <PublicShell title="FNRH Digital"><p role={error ? "alert" : "status"} className={error ? "text-destructive" : "text-muted-foreground"}>{error || "Carregando…"}</p></PublicShell>;
-  if (status) return <PublicShell title="FNRH Digital"><section className="space-y-4 py-4"><CheckCircle2 className="h-10 w-10 text-success" /><h2 className="text-2xl font-semibold">FNRH preenchida</h2><p className="text-muted-foreground">Suas fichas foram recebidas pela Pousada Vale do Sol.</p><dl className="grid grid-cols-2 gap-4 border-y py-4 text-sm"><div><dt className="text-muted-foreground">Parceiro</dt><dd>{form.channel === "Outros" ? form.otherChannel : form.channel}</dd></div><div><dt className="text-muted-foreground">Hóspedes</dt><dd>{form.guestsCount}</dd></div><div><dt className="text-muted-foreground">Entrada</dt><dd>{form.checkIn.split("-").reverse().join("/")}</dd></div><div><dt className="text-muted-foreground">Saída</dt><dd>{form.checkOut.split("-").reverse().join("/")}</dd></div></dl><p className="text-sm text-muted-foreground">{status === "vinculada" ? "Fichas vinculadas à reserva. A transmissão ao Ministério do Turismo ocorre no check-in." : status === "dispensada" ? "Entre em contato com a recepção para conferir sua reserva." : "A recepção está conferindo o vínculo com sua reserva e a acomodação. Nenhuma reserva duplicada foi criada."}</p></section></PublicShell>;
+  if (status) return <PublicShell title="FNRH Digital"><section className="space-y-4 py-4"><CheckCircle2 className="h-10 w-10 text-success" /><h2 className="text-2xl font-semibold">FNRH preenchida</h2><p className="text-muted-foreground">Suas fichas foram recebidas pela Pousada Vale do Sol.</p><dl className="grid grid-cols-2 gap-4 border-y py-4 text-sm"><div><dt className="text-muted-foreground">Origem da reserva</dt><dd>{externalChannel(form)}</dd></div><div><dt className="text-muted-foreground">Hóspedes</dt><dd>{form.guestsCount}</dd></div><div><dt className="text-muted-foreground">Entrada</dt><dd>{form.checkIn.split("-").reverse().join("/")}</dd></div><div><dt className="text-muted-foreground">Saída</dt><dd>{form.checkOut.split("-").reverse().join("/")}</dd></div></dl><p className="text-sm text-muted-foreground">{status === "vinculada" ? "Fichas vinculadas à reserva. A transmissão ao Ministério do Turismo ocorre no check-in." : status === "dispensada" ? "Entre em contato com a recepção para conferir sua reserva." : "A recepção está conferindo o vínculo com sua reserva e a acomodação. Nenhuma reserva duplicada foi criada."}</p></section></PublicShell>;
   return <PublicShell title="FNRH Digital"><form onSubmit={submit} className="space-y-6">
     <section className="space-y-4"><h2 className="text-xl font-semibold">Sua reserva</h2><div className="grid gap-3 sm:grid-cols-2">
-      <div className="space-y-1"><Label htmlFor="external-channel">Canal / parceiro da reserva *</Label><select id="external-channel" required className={selectClass} value={channel} onChange={e => { const v = e.target.value as ExternalStay["channel"]; setChannel(v); change("channel", v); }}><option value="" disabled>Selecione o parceiro</option>{OTA_CHANNELS.map(c => <option key={c}>{c}</option>)}</select></div>
-      <div className="space-y-1"><Label htmlFor="external-locator">Código / localizador da reserva</Label><Input id="external-locator" maxLength={120} value={form.locator} onChange={e => change("locator", e.target.value)} /></div>
-      {channel === "Outros" && <div className="space-y-1 sm:col-span-2"><Label htmlFor="external-other">Nome do site / parceiro *</Label><Input id="external-other" required maxLength={100} value={form.otherChannel} onChange={e => change("otherChannel", e.target.value)} /></div>}
+      <div className="space-y-1 sm:col-span-2"><Label htmlFor="external-origin">Como você fez a reserva? *</Label><select id="external-origin" required className={selectClass} value={origin} onChange={e => { const v = e.target.value as OriginKind; setOrigin(v); change("origin", v); }}><option value="" disabled>Selecione a origem</option>{(Object.keys(ORIGIN_LABELS) as OriginKind[]).map(k => <option key={k} value={k}>{ORIGIN_LABELS[k]}</option>)}</select><p className="text-sm text-muted-foreground">{origin === "balcao" ? "Reserva feita direto com a pousada (recepção, telefone ou WhatsApp)." : origin === "site" ? "Reserva feita pelo site da pousada." : origin === "ota" ? "Reserva feita em um site parceiro, como Booking.com ou Airbnb." : "Escolha a opção que corresponde à sua reserva."}</p></div>
+      {origin === "ota" && <div className="space-y-1"><Label htmlFor="external-channel">Canal / parceiro da reserva *</Label><select id="external-channel" required className={selectClass} value={channel} onChange={e => { const v = e.target.value as ExternalStay["channel"]; setChannel(v); change("channel", v); }}><option value="" disabled>Selecione o parceiro</option>{OTA_CHANNELS.map(c => <option key={c}>{c}</option>)}</select></div>}
+      {origin === "ota" && <div className="space-y-1"><Label htmlFor="external-locator">Código da reserva no parceiro</Label><Input id="external-locator" maxLength={120} value={form.locator} onChange={e => change("locator", e.target.value)} /></div>}
+      {origin === "ota" && channel === "Outros" && <div className="space-y-1 sm:col-span-2"><Label htmlFor="external-other">Nome do site / parceiro *</Label><Input id="external-other" required maxLength={100} value={form.otherChannel} onChange={e => change("otherChannel", e.target.value)} /></div>}
       <div className="space-y-1"><Label htmlFor="external-in">Data de check-in *</Label><Input id="external-in" required type="date" value={form.checkIn} onChange={e => change("checkIn", e.target.value)} /></div>
       <div className="space-y-1"><Label htmlFor="external-out">Data de check-out *</Label><Input id="external-out" required type="date" min={form.checkIn} value={form.checkOut} onChange={e => change("checkOut", e.target.value)} /></div>
       <div className="space-y-1 sm:col-span-2"><Label htmlFor="external-room">Suíte / acomodação reservada</Label><select id="external-room" className={selectClass} value={form.roomId} onChange={e => change("roomId", e.target.value)}><option value="">Não sei — confirmar na recepção</option>{info.rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>

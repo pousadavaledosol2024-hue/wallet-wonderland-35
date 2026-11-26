@@ -1,5 +1,11 @@
 # Roadmap
 
+- [ ] Connect GitHub API in the new workspace (requested 26/11 00:38 UTC).
+- [ ] Origem da reserva (Balcão / Site / OTA com canal e código) no pré-check-in e link FNRH externo; não forçar OTA em diretas.
+- [ ] FNRH: exigir/enviar numero_reserva_OTA só para OTA; diretas enviam sem código.
+- [ ] Valor cobrado editável inclusive após check-in, recalculando saldo/financeiro.
+- [ ] Campo editável "Número da reserva OTA" nos detalhes quando OTA, com reenvio FNRH.
+
 - [x] Connect GitHub API in the new workspace (requested 26/11 00:18 UTC); test call accepted.
 
 - [x] Separar bloqueios iCal de chegadas e ocupação de hóspedes; classificar eventos sem inventar reservas/café.

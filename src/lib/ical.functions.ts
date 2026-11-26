@@ -57,3 +57,24 @@ export const resolveConflict = createServerFn({ method: "POST" }).middleware([re
   if (error) throw Error(error.code === "P0001" ? "Há hóspede em check-in nessas datas; não é possível aceitar o bloqueio do canal." : error.code === "42501" ? "Apenas administradores podem resolver alertas." : "Não foi possível resolver o alerta.");
   return { ok: true };
 });
+
+const CHANNEL_BLOCK_FIELDS = "id,room_id,import_feed_id,check_in,check_out,guest_id,company_id,total_amount,paid_amount,payment_method,ota_locator,precheckin_completed_at";
+/** Lists upcoming channel blocks that have no guest data, for the manager's bulk cleanup. */
+export const getChannelBlocks = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  const { data, error } = await context.supabase.from("reservations").select(CHANNEL_BLOCK_FIELDS).eq("status", "bloqueio").not("import_feed_id", "is", null).gt("check_out", today).order("check_in");
+  if (error) throw Error("Não foi possível carregar os bloqueios dos canais.");
+  return data ?? [];
+});
+/** Releases imported channel blocks chosen by a manager. Rows carrying any guest, payment or FNRH data are never touched; the sync keeps them released while the channel repeats the same dates. */
+export const dismissChannelBlocks = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data) => z.object({ ids: z.array(z.string().uuid()).min(1).max(1000) }).parse(data)).handler(async ({ context, data }) => {
+  const { data: allowed } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!allowed) throw Error("Apenas administradores podem remover bloqueios dos canais.");
+  const { data: account } = await context.supabase.rpc("account_owner");
+  if (!account) throw Error("Sem acesso.");
+  const { data: rows, error } = await context.supabase.from("reservations").update({ status: "cancelada", ical_dismissed_at: new Date().toISOString() })
+    .in("id", data.ids).eq("user_id", account).eq("status", "bloqueio").not("import_feed_id", "is", null)
+    .is("guest_id", null).is("company_id", null).eq("paid_amount", 0).eq("total_amount", 0).is("ota_locator", null).is("precheckin_completed_at", null).select("id");
+  if (error) throw Error("Não foi possível remover os bloqueios.");
+  return { removed: rows?.length ?? 0, kept: data.ids.length - (rows?.length ?? 0) };
+});

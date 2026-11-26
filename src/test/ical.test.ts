@@ -3,7 +3,7 @@ import { parseCalendar, exportCalendar, allowedFeedUrl } from "@/lib/ical";
 describe("iCal availability", () => {
   it("round-trips exclusive checkout dates without guest information", () => {
     const text = exportCalendar([{ id: "safe-id", check_in: "2026-11-01", check_out: "2026-11-04" }]);
-    expect(parseCalendar(text)).toEqual([{ uid: "safe-id@valedosol", start: "2026-11-01", end: "2026-11-04" }]);
+    expect(parseCalendar(text)).toEqual([{ uid: "safe-id@valedosol", start: "2026-11-01", end: "2026-11-04", kind: "block", summary: "Indisponível" }]);
     expect(text).toContain("SUMMARY:Indisponível");
   });
   it("rejects private addresses and deceptive provider hosts", () => {

@@ -51,3 +51,28 @@ export function allowedFeedUrl(value: string) {
   if (u.protocol !== "https:" || u.username || u.password || u.port && u.port !== "443" || !feedHosts.some((d) => host === d || host.endsWith(`.${d}`))) throw Error("Use um link HTTPS de Airbnb, Booking.com, TripAdvisor, Vrbo, Expedia, Decolar, TripLar ou Google Agenda. Para outro provedor, importe o arquivo .ics.");
   return u.href;
 }
+export type IcalDiagnosticEvent = { uid: string; rawStart: string; rawEnd: string; start: string | null; end: string | null; summary: string; kind: IcalKind | null; skipped: string | null };
+/** Lists the events of a feed that touch [from, to) with their raw DTSTART/DTEND lines and the dates the import uses (end = check-out day, exclusive). Read-only: used only for diagnostics. */
+export function inspectCalendar(text: string, from: string, to: string) {
+  const root = new ICAL.Component(ICAL.parse(text.replace(/^\uFEFF/, "")));
+  if (root.name !== "vcalendar") throw Error("Arquivo iCal inválido.");
+  const parsed = new Map(parseCalendar(text).map((e) => [e.uid, e]));
+  const all = root.getAllSubcomponents("vevent");
+  const events: IcalDiagnosticEvent[] = [];
+  for (const c of all) {
+    const uid = String(c.getFirstPropertyValue("uid") ?? "").slice(0, 500);
+    const rawStart = c.getFirstProperty("dtstart")?.toICALString() ?? "";
+    const rawEnd = c.getFirstProperty("dtend")?.toICALString() ?? "";
+    const hit = parsed.get(uid);
+    let start = hit?.start ?? null, end = hit?.end ?? null, skipped: string | null = null;
+    if (!hit) {
+      skipped = String(c.getFirstPropertyValue("status") ?? "").toUpperCase() === "CANCELLED" ? "Cancelado no canal" : c.getFirstProperty("rrule") ? "Evento recorrente (não importado)" : "Evento inválido ou repetido";
+      const digits = (raw: string) => { const m = /:(\d{4})(\d{2})(\d{2})/.exec(raw); return m ? `${m[1]}-${m[2]}-${m[3]}` : null; };
+      start = digits(rawStart); end = digits(rawEnd) ?? start;
+    }
+    if (!start || start >= to || (end ?? start) <= from && start < from) continue;
+    events.push({ uid, rawStart, rawEnd, start, end, summary: hit?.summary ?? String(c.getFirstPropertyValue("summary") ?? "").slice(0, 200), kind: hit?.kind ?? null, skipped });
+  }
+  events.sort((a, b) => (a.start ?? "").localeCompare(b.start ?? ""));
+  return { total: all.length, events };
+}

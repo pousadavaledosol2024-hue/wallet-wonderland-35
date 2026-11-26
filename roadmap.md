@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Connect GitHub API again in the new workspace (requested 26/11 00:48 UTC).
+
 - [x] Connect GitHub API in the new workspace (requested 26/11 00:38 UTC); test call accepted.
 - [ ] Origem da reserva (Balcão / Site / OTA com canal e código) no pré-check-in e link FNRH externo; não forçar OTA em diretas.
 - [ ] FNRH: exigir/enviar numero_reserva_OTA só para OTA; diretas enviam sem código.

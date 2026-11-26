@@ -52,6 +52,6 @@ describe("envio oficial compartilhado — sem registros reais no governo", () =>
   it("impede enviar OTA sem localizador e mostra a correção necessária", async () => {
     const c = client(); c.stay.ota_locator = ""; const f = fetcher({});
     const result = await submitFnrh(c.sb, "account-test", "reservation-test", "manual");
-    expect(result.status).toBe("erro"); expect(result.message).toContain("Número da reserva no parceiro (OTA)"); expect(f.sent).toHaveLength(0);
+    expect(result.status).toBe("erro"); expect(result.message).toContain("Número da reserva OTA"); expect(f.sent).toHaveLength(0);
   });
 });

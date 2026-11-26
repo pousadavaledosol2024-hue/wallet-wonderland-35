@@ -351,6 +351,13 @@
       "when": 1795618976312,
       "tag": "0049_cash_manual_platform_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795652022937,
+      "tag": "0050_ical_channel_blocks",
+      "breakpoints": true
     }
   ]
 }

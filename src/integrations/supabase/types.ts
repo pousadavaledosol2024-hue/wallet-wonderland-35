@@ -1040,6 +1040,7 @@ export type Database = {
           guest_name: string
           guest_phone: string | null
           guests_count: number
+          ical_dismissed_at: string | null
           id: string
           import_feed_id: string | null
           notes: string | null
@@ -1075,6 +1076,7 @@ export type Database = {
           guest_name: string
           guest_phone?: string | null
           guests_count?: number
+          ical_dismissed_at?: string | null
           id?: string
           import_feed_id?: string | null
           notes?: string | null
@@ -1110,6 +1112,7 @@ export type Database = {
           guest_name?: string
           guest_phone?: string | null
           guests_count?: number
+          ical_dismissed_at?: string | null
           id?: string
           import_feed_id?: string | null
           notes?: string | null

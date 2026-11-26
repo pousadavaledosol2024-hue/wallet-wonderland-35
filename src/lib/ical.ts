@@ -6,6 +6,14 @@ export function icalDay(t: ICAL.Time) {
   if (t.isDate || !t.zone || t.zone === ICAL.Timezone.localTimezone) return literal;
   return SP_DATE.format(t.toJSDate());
 }
+export type IcalKind = "block" | "reservation";
+const BLOCK_WORDS = /not available|unavailable|closed|blocked|\bblock\b|indispon|bloque|fechad|manuten|maintenance/i;
+const BOOKING_WORDS = /\b(reserved|reservation|booked|reserva|reservas|reservado|reservada)\b/i;
+/** Channels only name a guest booking explicitly (Airbnb "Reserved", Vrbo "Reserved - …"). Closures, maintenance and untitled events are date blocks, never guest reservations. */
+export function classifyIcalEvent(summary: string | null | undefined): IcalKind {
+  const text = (summary ?? "").trim();
+  return !BLOCK_WORDS.test(text) && BOOKING_WORDS.test(text) ? "reservation" : "block";
+}
 /** Parses provider calendars event by event: invalid, recurring or cancelled events are skipped instead of failing the whole import. */
 export function parseCalendar(text: string) {
   const root = new ICAL.Component(ICAL.parse(text.replace(/^\uFEFF/, "")));
@@ -13,7 +21,7 @@ export function parseCalendar(text: string) {
   for (const tz of root.getAllSubcomponents("vtimezone")) { try { ICAL.TimezoneService.register(tz); } catch { /* keep default zone handling */ } }
   const events = root.getAllSubcomponents("vevent");
   if (events.length > 1000) throw Error("O calendário excede 1.000 eventos.");
-  const out: { uid: string; start: string; end: string }[] = []; const seen = new Set<string>();
+  const out: { uid: string; start: string; end: string; kind: IcalKind; summary: string }[] = []; const seen = new Set<string>();
   for (const c of events) {
     try {
       if (String(c.getFirstPropertyValue("status") ?? "").toUpperCase() === "CANCELLED") continue;
@@ -23,7 +31,8 @@ export function parseCalendar(text: string) {
       let end = event.endDate ? icalDay(event.endDate) : start;
       if (end <= start) { const d = new Date(`${start}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); end = d.toISOString().slice(0, 10); }
       const uid = event.uid.slice(0, 500); if (seen.has(uid)) continue; seen.add(uid);
-      out.push({ uid, start, end });
+      const summary = String(event.summary ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+      out.push({ uid, start, end, kind: classifyIcalEvent(summary), summary });
     } catch { /* skip malformed event */ }
   }
   return out;

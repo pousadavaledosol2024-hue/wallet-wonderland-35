@@ -25,7 +25,7 @@ export const updateFeed = createServerFn({ method: "POST" }).middleware([require
   const { data: feed, error: accessError } = await context.supabase.from("ical_feeds").select("id").eq("id", data.id).eq("user_id", account).single();
   if (accessError || !feed) throw Error("Calendário não encontrado ou sem permissão.");
   if (data.remove) {
-    const { error: cancelError } = await context.supabase.from("reservations").update({ status: "cancelada" }).eq("import_feed_id", data.id).in("status", ["confirmada", "pre_reserva"]);
+    const { error: cancelError } = await context.supabase.from("reservations").update({ status: "cancelada" }).eq("import_feed_id", data.id).in("status", ["confirmada", "pre_reserva", "bloqueio"]);
     if (cancelError) throw Error("Não foi possível liberar os bloqueios importados.");
     const { error: detachError } = await context.supabase.from("reservations").update({ import_feed_id: null }).eq("import_feed_id", data.id);
     if (detachError) throw Error("Não foi possível preservar o histórico de reservas.");

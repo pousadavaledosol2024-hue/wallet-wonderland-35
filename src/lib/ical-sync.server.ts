@@ -4,7 +4,7 @@ import { allowedFeedUrl, parseCalendar } from "@/lib/ical";
 
 const MAX_BYTES = 2_000_000;
 type Client = SupabaseClient<Database>;
-export type SyncResult = { ok: boolean; count: number; conflicts: number; message?: string };
+export type SyncResult = { ok: boolean; count: number; blocks: number; reservations: number; conflicts: number; message?: string };
 
 /** Downloads a provider calendar with an allowlisted host on every redirect, a timeout and a size cap. */
 export async function readCalendar(url: string, timeoutMs = 15_000) {
@@ -41,12 +41,12 @@ export async function syncFeed(client: Client, feed: { id: string; import_url: s
     const events = parseCalendar(text);
     const { data, error } = await client.rpc("sync_ical_feed", { _feed: feed.id, _events: events });
     if (error) throw Error(error.code === "42501" ? "Apenas administradores podem sincronizar calendários." : "Não foi possível aplicar o calendário.");
-    const result = data as { imported: number; conflicts: unknown[] };
+    const result = data as { imported: number; blocks?: number; reservations?: number; conflicts: unknown[] };
     const conflicts = result.conflicts.length;
-    return { ok: true, count: result.imported, conflicts, ...(conflicts ? { message: `${conflicts} reserva(s) externa(s) coincidem com reservas do painel. Resolva o alerta em Canais / iCal.` } : {}) };
+    return { ok: true, count: result.imported, blocks: result.blocks ?? 0, reservations: result.reservations ?? 0, conflicts, ...(conflicts ? { message: `${conflicts} reserva(s) externa(s) coincidem com reservas do painel. Resolva o alerta em Canais / iCal.` } : {}) };
   } catch (e) {
     const message = e instanceof Error && e.name !== "TimeoutError" ? e.message : "O provedor demorou para responder.";
     await client.from("ical_feeds").update({ last_error: message, last_attempted_at: new Date().toISOString() }).eq("id", feed.id);
-    return { ok: false, count: 0, conflicts: 0, message };
+    return { ok: false, count: 0, blocks: 0, reservations: 0, conflicts: 0, message };
   }
 }

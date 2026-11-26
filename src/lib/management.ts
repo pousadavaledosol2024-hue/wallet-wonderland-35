@@ -9,8 +9,14 @@ export const todayISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Amer
 export const dateISO = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 export const formatDate = (date: string) => date.split("-").reverse().join("/");
 export const blocksDates = (r: Reservation) => ["pre_reserva", "confirmada", "hospedado", "bloqueio"].includes(r.status);
-export const isManualBlock = (r: Reservation) => r.status === "bloqueio";
-export const origin = (r: Reservation) => r.status === "bloqueio" ? "Bloqueio manual" : /ical/i.test(r.source ?? "") ? r.source || "iCal" : r.source || "Direta";
+type BlockLike = Pick<Reservation, "status" | "import_feed_id">;
+/** Any unavailability row: dates are occupied, but it is not a guest, an arrival or revenue. */
+export const isBlock = (r: Pick<Reservation, "status">) => r.status === "bloqueio";
+/** A block imported from a channel calendar (Booking.com, Airbnb…), as opposed to one typed in by the team. */
+export const isChannelBlock = (r: BlockLike) => r.status === "bloqueio" && Boolean(r.import_feed_id);
+/** Guest stays still to arrive or to be confirmed. Blocks of any kind are never listed as arrivals. */
+export const pendingArrivals = <T extends Pick<Reservation, "status" | "check_out">>(reservations: T[], today: string) => reservations.filter((r) => ["pre_reserva", "confirmada"].includes(r.status) && r.check_out > today);
+export const origin = (r: Reservation) => isChannelBlock(r) ? `Bloqueio de canal${(r.source ?? "").replace(/^iCal/i, "")}` : r.status === "bloqueio" ? "Bloqueio manual" : /ical/i.test(r.source ?? "") ? r.source || "iCal" : r.source || "Direta";
 export const managementOptions = queryOptions({
   queryKey: ["management"],
   queryFn: async () => {

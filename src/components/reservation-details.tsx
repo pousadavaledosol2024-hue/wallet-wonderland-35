@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, money, origin, todayISO, managementOptions, type Reservation } from "@/lib/management";
+import { formatDate, money, origin, todayISO, managementOptions, isChannelBlock, type Reservation } from "@/lib/management";
 import { canCheckIn, paymentAmount, paymentStatus } from "@/lib/reservation-flow";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -17,6 +17,7 @@ import { FileText, LogIn, CreditCard, UserPlus, X, Users } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { ManualBlockForm } from "@/components/manual-block-dialog";
+import { ChannelBlockDialog } from "@/components/channel-block-dialog";
 import { ageGroup, guestAge, reservationGuestsOptions } from "@/lib/reservation-guests";
 import type { Guest } from "@/lib/guests";
 import { fnrhLabel, type FnrhStatus } from "@/lib/fnrh";
@@ -43,6 +44,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
   const [fields, setFields] = useState({ name: "", phone: "", email: "", document: "", notes: "", locator: "" });
   useEffect(() => { setEditing(false); if (reservation) setFields({ name: reservation.guest_name, phone: reservation.guest_phone ?? "", email: reservation.guest_email ?? "", document: reservation.guest_document ?? "", notes: reservation.notes ?? "", locator: otaLocator(reservation) ?? "" }); }, [reservation]);
   useEffect(() => { setPaymentOpen(false); setAmount(""); setKind("integral"); setMethod("Pix"); setChannel(""); setOtaTotal(""); }, [reservation?.id]);
+  if (reservation && isChannelBlock(reservation)) return <ChannelBlockDialog block={reservation} roomName={roomName ?? room?.name} admin={config.role === "admin"} onClose={onClose} />;
   if (reservation?.status === "bloqueio") return <ManualBlockForm rooms={config.rooms} block={reservation} open onOpenChange={(open) => { if (!open) onClose(); }} />;
   const financial = reservation ? reservationFinancialSummary(reservation) : null;
   const locked = Boolean(reservation?.import_feed_id) || !["pre_reserva", "confirmada", "hospedado"].includes(reservation?.status ?? "");

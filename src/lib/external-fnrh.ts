@@ -72,7 +72,8 @@ export function fillFnrhCep(person: ExternalPerson, cep: string, place: { city: 
   if (person.address.cep.replace(/\D/g, "") !== cep || person.address.country !== "BR") return person;
   return { ...person, address: { ...person.address, city: place.city, state: place.state, street: place.street || person.address.street, district: place.district || person.address.district } };
 }
-export function externalCandidates<T extends { status: string; check_in: string; check_out: string; room_id: string; guest_name: string; ota_locator?: string | null; external_uid?: string | null }>(rows: T[], s: ExternalStay): T[] {
+export function externalCandidates<T extends { status: string; check_in: string; check_out: string; room_id: string; guest_name: string; ota_locator?: string | null; external_uid?: string | null; import_feed_id?: string | null }>(rows: T[], s: ExternalStay): T[] {
   const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-  return rows.filter(r => ["pre_reserva", "confirmada", "hospedado"].includes(r.status) && Boolean((s.locator && [r.ota_locator, r.external_uid].includes(s.locator)) || (r.check_in === s.checkIn && r.check_out === s.checkOut && (fold(r.guest_name) === fold(s.people[0]?.full_name ?? "") || (s.roomId && r.room_id === s.roomId)))));
+  // Channels such as Booking.com export guest bookings as plain blocks, so an imported block on the same room and dates is a valid target.
+  return rows.filter(r => (["pre_reserva", "confirmada", "hospedado"].includes(r.status) || (r.status === "bloqueio" && Boolean(r.import_feed_id))) && Boolean((s.locator && [r.ota_locator, r.external_uid].includes(s.locator)) || (r.check_in === s.checkIn && r.check_out === s.checkOut && (fold(r.guest_name) === fold(s.people[0]?.full_name ?? "") || (s.roomId && r.room_id === s.roomId)))));
 }

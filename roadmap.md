@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Connect GitHub API in the new workspace (requested 26/11 00:18 UTC).
+
 - [ ] Separar bloqueios iCal de chegadas e ocupação de hóspedes; classificar eventos sem inventar reservas/café.
 - [ ] Adicionar limpeza confirmada pelo gestor, preservando reservas reais e impedindo reimportação dos bloqueios removidos.
 - [ ] Validar importação, disponibilidade, limpeza e telas autenticadas.

@@ -70,7 +70,7 @@ export function inspectCalendar(text: string, from: string, to: string) {
       const digits = (raw: string) => { const m = /:(\d{4})(\d{2})(\d{2})/.exec(raw); return m ? `${m[1]}-${m[2]}-${m[3]}` : null; };
       start = digits(rawStart); end = digits(rawEnd) ?? start;
     }
-    if (!start || start >= to || (end ?? start) <= from && start < from) continue;
+    if (!start || start >= to || (end && end > start ? end : start) < from || (end && end > start && end <= from)) continue;
     events.push({ uid, rawStart, rawEnd, start, end, summary: hit?.summary ?? String(c.getFirstPropertyValue("summary") ?? "").slice(0, 200), kind: hit?.kind ?? null, skipped });
   }
   events.sort((a, b) => (a.start ?? "").localeCompare(b.start ?? ""));

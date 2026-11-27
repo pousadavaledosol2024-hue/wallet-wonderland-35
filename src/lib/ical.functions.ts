@@ -78,3 +78,33 @@ export const dismissChannelBlocks = createServerFn({ method: "POST" }).middlewar
   if (error) throw Error("Não foi possível remover os bloqueios.");
   return { removed: rows?.length ?? 0, kept: data.ids.length - (rows?.length ?? 0) };
 });
+
+/** Admin-only, read-only diagnostics: downloads every feed of the account now and compares the events of the window with what the panel stored. Never writes. */
+export const getIcalDiagnostics = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data) => z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).refine((d) => d.from < d.to && (Date.parse(d.to) - Date.parse(d.from)) / 86_400_000 <= 186, "Período inválido (máximo de 6 meses).").parse(data)).handler(async ({ context, data }) => {
+  const { data: allowed } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!allowed) throw Error("Apenas administradores podem ver o diagnóstico iCal.");
+  const { data: account } = await context.supabase.rpc("account_owner");
+  if (!account) throw Error("Sem acesso.");
+  const { data: feeds, error } = await context.supabase.from("ical_feeds").select("id,room_id,provider,import_url,active,last_synced_at,last_attempted_at,last_error").eq("user_id", account).order("created_at");
+  if (error) throw Error("Não foi possível carregar os calendários.");
+  const ids = (feeds ?? []).map((f) => f.id);
+  const { data: stored, error: storedError } = ids.length ? await context.supabase.from("reservations").select("id,import_feed_id,external_uid,check_in,check_out,status,ical_dismissed_at,updated_at").in("import_feed_id", ids).lt("check_in", data.to).gt("check_out", data.from).order("check_in") : { data: [], error: null };
+  if (storedError) throw Error("Não foi possível carregar as datas importadas.");
+  const { readCalendarDetailed, CalendarFetchError } = await import("@/lib/ical-sync.server");
+  const { inspectCalendar } = await import("@/lib/ical");
+  const checkedAt = new Date().toISOString();
+  const results = await Promise.all((feeds ?? []).map(async (feed) => {
+    const panel = (stored ?? []).filter((r) => r.import_feed_id === feed.id).map((r) => ({ id: r.id, uid: r.external_uid, check_in: r.check_in, check_out: r.check_out, status: r.status, dismissed: Boolean(r.ical_dismissed_at), updated_at: r.updated_at }));
+    const base = { id: feed.id, room_id: feed.room_id, provider: feed.provider, import_url: feed.import_url, active: feed.active, last_synced_at: feed.last_synced_at, last_attempted_at: feed.last_attempted_at, last_error: feed.last_error, panel };
+    if (!feed.import_url) return { ...base, http: null, bytes: 0, total: 0, events: [], fetchError: "Sem link de importação (calendário por arquivo .ics)." };
+    try {
+      const { text, status, bytes } = await readCalendarDetailed(feed.import_url, 12_000);
+      const { total, events } = inspectCalendar(text, data.from, data.to);
+      return { ...base, http: status, bytes, total, events, fetchError: null };
+    } catch (e) {
+      const message = e instanceof Error && e.name !== "TimeoutError" ? e.message : "O provedor demorou para responder.";
+      return { ...base, http: e instanceof CalendarFetchError ? e.status : null, bytes: 0, total: 0, events: [], fetchError: message };
+    }
+  }));
+  return { checkedAt, from: data.from, to: data.to, feeds: results };
+});

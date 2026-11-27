@@ -8,6 +8,14 @@ export type SyncResult = { ok: boolean; count: number; blocks: number; reservati
 
 /** Downloads a provider calendar with an allowlisted host on every redirect, a timeout and a size cap. */
 export async function readCalendar(url: string, timeoutMs = 15_000) {
+  return (await readCalendarDetailed(url, timeoutMs)).text;
+}
+
+/** Failure of a calendar download, keeping the provider's HTTP status for diagnostics. */
+export class CalendarFetchError extends Error { constructor(message: string, readonly status: number | null) { super(message); } }
+
+/** Same download as readCalendar, also reporting the final HTTP status and size (used by the iCal diagnostics). */
+export async function readCalendarDetailed(url: string, timeoutMs = 15_000): Promise<{ text: string; status: number; bytes: number }> {
   let next = allowedFeedUrl(url);
   for (let redirects = 0; redirects <= 5; redirects++) {
     const response = await fetch(next, { redirect: "manual", signal: AbortSignal.timeout(timeoutMs), headers: { Accept: "text/calendar", "Cache-Control": "no-cache, no-store", Pragma: "no-cache", "User-Agent": "Mozilla/5.0 (compatible; PousadaValeDoSol-iCal/1.0)" } });
@@ -17,18 +25,18 @@ export async function readCalendar(url: string, timeoutMs = 15_000) {
       next = allowedFeedUrl(new URL(location, next).href);
       continue;
     }
-    if (!response.ok) throw Error(`O provedor não disponibilizou o calendário (HTTP ${response.status}).`);
-    if (Number(response.headers.get("content-length") ?? 0) > MAX_BYTES) throw Error("Arquivo acima de 2 MB.");
+    if (!response.ok) throw new CalendarFetchError(`O provedor não disponibilizou o calendário (HTTP ${response.status}).`, response.status);
+    if (Number(response.headers.get("content-length") ?? 0) > MAX_BYTES) throw new CalendarFetchError("Arquivo acima de 2 MB.", response.status);
     const reader = response.body?.getReader();
-    if (!reader) throw Error("Calendário vazio.");
+    if (!reader) throw new CalendarFetchError("Calendário vazio.", response.status);
     const decoder = new TextDecoder(); let size = 0, text = "";
     while (true) {
       const { done, value } = await reader.read(); if (done) break;
       size += value.byteLength;
-      if (size > MAX_BYTES) { await reader.cancel(); throw Error("Arquivo acima de 2 MB."); }
+      if (size > MAX_BYTES) { await reader.cancel(); throw new CalendarFetchError("Arquivo acima de 2 MB.", response.status); }
       text += decoder.decode(value, { stream: true });
     }
-    return text + decoder.decode();
+    return { text: text + decoder.decode(), status: response.status, bytes: size };
   }
   throw Error("O provedor excedeu o limite de redirecionamentos.");
 }

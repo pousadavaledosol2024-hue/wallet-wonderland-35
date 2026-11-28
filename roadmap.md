@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Calendário mensal opcional com dados/cores existentes; preservar grade e regras atuais; diagnóstico iCal por quarto para dezembro/2026 e janeiro/2027 e sincronização existente.
+- [ ] NFS-e: configuração fiscal segura, emissão por reserva/check-out, tomador PF/PJ e histórico/status, sem bloquear operação. Integração real depende do emissor e credenciais/certificado.
+
 - [x] Connect GitHub API again in the new workspace (requested 26/11 00:48 UTC); test call accepted.
 
 - [x] Connect GitHub API in the new workspace (requested 26/11 00:38 UTC); test call accepted.

@@ -265,6 +265,163 @@ export type Database = {
           },
         ]
       }
+      fiscal_config: {
+        Row: {
+          certificate_name: string | null
+          certificate_path: string | null
+          cnpj: string
+          endpoint: string
+          environment: string
+          issuer: string
+          legal_name: string
+          municipal_registration: string
+          service_code: string
+          tax_regime: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          certificate_name?: string | null
+          certificate_path?: string | null
+          cnpj?: string
+          endpoint?: string
+          environment?: string
+          issuer?: string
+          legal_name?: string
+          municipal_registration?: string
+          service_code?: string
+          tax_regime?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          certificate_name?: string | null
+          certificate_path?: string | null
+          cnpj?: string
+          endpoint?: string
+          environment?: string
+          issuer?: string
+          legal_name?: string
+          municipal_registration?: string
+          service_code?: string
+          tax_regime?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      fiscal_documents: {
+        Row: {
+          amount: number
+          authorized_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          invoice_number: string | null
+          issuer_snapshot: Json
+          last_error: string | null
+          payload: Json
+          pdf_url: string | null
+          protocol: string | null
+          reservation_id: string
+          status: string
+          updated_at: string
+          user_id: string
+          verification_code: string | null
+          xml_url: string | null
+        }
+        Insert: {
+          amount?: number
+          authorized_at?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          invoice_number?: string | null
+          issuer_snapshot?: Json
+          last_error?: string | null
+          payload?: Json
+          pdf_url?: string | null
+          protocol?: string | null
+          reservation_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          verification_code?: string | null
+          xml_url?: string | null
+        }
+        Update: {
+          amount?: number
+          authorized_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          invoice_number?: string | null
+          issuer_snapshot?: Json
+          last_error?: string | null
+          payload?: Json
+          pdf_url?: string | null
+          protocol?: string | null
+          reservation_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          verification_code?: string | null
+          xml_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_documents_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: true
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fiscal_events: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          document_id: string
+          id: string
+          message: string | null
+          snapshot: Json
+          status: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          document_id: string
+          id?: string
+          message?: string | null
+          snapshot?: Json
+          status: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          document_id?: string
+          id?: string
+          message?: string | null
+          snapshot?: Json
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiscal_events_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "fiscal_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fnrh_submissions: {
         Row: {
           created_at: string
@@ -1661,6 +1818,34 @@ export type Database = {
           _publish: boolean
         }
         Returns: undefined
+      }
+      save_nfse_draft: {
+        Args: { _payload: Json; _request?: boolean; _reservation: string }
+        Returns: {
+          amount: number
+          authorized_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          invoice_number: string | null
+          issuer_snapshot: Json
+          last_error: string | null
+          payload: Json
+          pdf_url: string | null
+          protocol: string | null
+          reservation_id: string
+          status: string
+          updated_at: string
+          user_id: string
+          verification_code: string | null
+          xml_url: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "fiscal_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_member_role: {
         Args: {

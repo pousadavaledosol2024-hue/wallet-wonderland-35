@@ -365,6 +365,13 @@
       "when": 1795653725532,
       "tag": "0051_reservation_origin_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1795825452513,
+      "tag": "0052_nfse_fiscal_drafts_and_audit",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import { isOtaPayment, paymentBase, paymentWithChannel } from "@/lib/payment-met
 import { checkoutAmounts } from "@/lib/ota-checkout";
 import { money } from "@/lib/operations";
 import { formatDate } from "@/lib/management";
+import { NfseReservationAction } from "@/components/nfse-reservation";
 import { toast } from "sonner";
 
 export function CheckOutDialog({ data, onClose, onSaved }: { data: { room: Tables<"rooms">; res: Tables<"reservations"> } | null; onClose: () => void; onSaved: () => void }) {
@@ -49,6 +50,7 @@ export function CheckOutDialog({ data, onClose, onSaved }: { data: { room: Table
       {isOtaPayment(method) && <div className="border-y py-3"><p className="font-semibold text-primary">Pago via OTA (Repasse Plataforma)</p><p className="mt-1">Saldo pela plataforma: <strong>{money(amounts.platform)}</strong></p><p className="text-muted-foreground">Sem nova cobrança da hospedagem ao hóspede.</p></div>}
       {loading && <p role="status">Carregando consumo…</p>}{loadError && <p role="alert" className="text-destructive">Não foi possível carregar o consumo. Feche e abra novamente.</p>}
       {tabs.length > 0 && <section className="space-y-2 border-b pb-3"><p className="font-semibold">Consumo na lanchonete</p>{tabs.map(order => <p key={order.id} className="flex justify-between gap-2"><span>Comanda #{order.number}</span><span>{money(order.total)}</span></p>)}{isOtaPayment(method) && tabsTotal > 0 && <PaymentMethodSelect id="checkout-consumption" value={consumptionMethod} onChange={setConsumptionMethod} directOnly disabled={saving} label="Pagamento do consumo adicional" />}</section>}
+      <section className="space-y-2 border-t pt-3"><NfseReservationAction reservationId={res.id} disabled={saving} /><p className="text-xs text-muted-foreground">NFS-e pode ser registrada agora ou depois na ficha da reserva, sem impedir o check-out.</p></section>
       <p className="flex flex-wrap justify-between gap-2 text-base font-semibold"><span>A receber no balcão</span><span className="text-success">{money(amounts.counter)}</span></p>
     </div>}
     <DialogFooter><Button variant="destructive" disabled={saving || loading || loadError || !amounts?.valid} onClick={() => void confirm()}>{saving ? "Concluindo…" : "Confirmar check-out"}</Button></DialogFooter>

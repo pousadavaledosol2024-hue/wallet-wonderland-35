@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -166,6 +167,7 @@ function FinanceiroPage() {
       <AdminHeader />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
+        <div className="flex justify-end"><Button asChild variant="outline" size="sm"><Link to="/fiscal">Notas fiscais / NFS-e</Link></Button></div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" onClick={() => shiftMonth(-1)} aria-label="Mês anterior">

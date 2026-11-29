@@ -1,7 +1,8 @@
 # Roadmap
 
 - [ ] Calendário mensal opcional com dados/cores existentes; preservar grade e regras atuais; diagnóstico iCal por quarto para dezembro/2026 e janeiro/2027 e sincronização existente.
-- [ ] NFS-e: configuração fiscal segura, emissão por reserva/check-out, tomador PF/PJ e histórico/status, sem bloquear operação. Integração real depende do emissor e credenciais/certificado.
+- [ ] NFS-e Mobile / Portal Nacional: configurar emissor 57.263.029/0001-83 e serviço 09.01.01; preparar descrições com/sem café e empresa, copiar, registrar manualmente número/chave/status/observações, histórico na reserva/check-out e acesso em Caixa/Financeiro; sem bloquear operação. API futura não conectada.
+- [ ] Revalidar origem Balcão/Site/OTA, localizador OTA condicional e valor editável após check-in; manter repasses Booking/Airbnb/OTA separados do caixa físico.
 
 - [x] Connect GitHub API again in the new workspace (requested 26/11 00:48 UTC); test call accepted.
 

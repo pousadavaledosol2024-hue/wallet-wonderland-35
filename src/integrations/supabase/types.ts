@@ -320,6 +320,7 @@ export type Database = {
           invoice_number: string | null
           issuer_snapshot: Json
           last_error: string | null
+          observations: string
           payload: Json
           pdf_url: string | null
           protocol: string | null
@@ -339,6 +340,7 @@ export type Database = {
           invoice_number?: string | null
           issuer_snapshot?: Json
           last_error?: string | null
+          observations?: string
           payload?: Json
           pdf_url?: string | null
           protocol?: string | null
@@ -358,6 +360,7 @@ export type Database = {
           invoice_number?: string | null
           issuer_snapshot?: Json
           last_error?: string | null
+          observations?: string
           payload?: Json
           pdf_url?: string | null
           protocol?: string | null
@@ -1778,6 +1781,42 @@ export type Database = {
         Args: { _payload: Json; _receipt: string; _token: string }
         Returns: Json
       }
+      record_nfse_mobile: {
+        Args: {
+          _key?: string
+          _notes?: string
+          _number?: string
+          _payload: Json
+          _reservation: string
+          _status: string
+        }
+        Returns: {
+          amount: number
+          authorized_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          invoice_number: string | null
+          issuer_snapshot: Json
+          last_error: string | null
+          observations: string
+          payload: Json
+          pdf_url: string | null
+          protocol: string | null
+          reservation_id: string
+          status: string
+          updated_at: string
+          user_id: string
+          verification_code: string | null
+          xml_url: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "fiscal_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       record_shift_receipt: {
         Args: {
           _amount: number
@@ -1830,6 +1869,7 @@ export type Database = {
           invoice_number: string | null
           issuer_snapshot: Json
           last_error: string | null
+          observations: string
           payload: Json
           pdf_url: string | null
           protocol: string | null

@@ -27,6 +27,7 @@ import { Copy, MessageCircle } from "lucide-react";
 import { reservationFinancialSummary, suggestedStayTotal } from "@/lib/reservation-amount";
 import { ORIGIN_CHANNELS, ORIGIN_LABELS, isOtaReservation, originChannel, otaLocator, reservationOrigin, type OriginKind } from "@/lib/ota-reservation";
 import { isOtaPayment } from "@/lib/payment-methods";
+import { NfseReservationAction } from "@/components/nfse-reservation";
 import { PaymentMethodSelect } from "@/components/payment-method-select";
 
 export function ReservationDetails({ reservation, roomName, onClose }: { reservation: Reservation | null; roomName?: string | undefined; onClose: () => void }) {
@@ -77,6 +78,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
         <PrecheckinLink reservation={reservation} />
         <OriginDetails key={reservation.id} reservation={reservation} />
         <FnrhStatusPanel reservation={reservation} disabled={busy || editing} />
+        <NfseReservationAction key={`nfse-${reservation.id}`} reservationId={reservation.id} disabled={busy} />
         {reservation.payment_proof_path && <Button type="button" variant="outline" size="sm" disabled={config.role !== "admin"} onClick={async () => { const { data, error } = await supabase.storage.from("booking-receipts").createSignedUrl(reservation.payment_proof_path ?? "", 60); if (error || !data) return void toast.error("Sem acesso ao comprovante."); window.open(data.signedUrl, "_blank", "noopener,noreferrer"); }}><FileText className="h-4 w-4" />Ver comprovante enviado</Button>}
         {["pre_reserva", "confirmada", "hospedado"].includes(reservation.status) && <section className="space-y-3 border-t pt-4">
           <div className="flex flex-wrap gap-2">

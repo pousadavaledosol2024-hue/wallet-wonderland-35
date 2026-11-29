@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { checkFiscalAdjustment, fiscalConfigSchema, fiscalDraftSchema, NFSE_UNCONFIGURED } from "@/lib/nfse";
+import { checkFiscalAdjustment, fiscalConfigSchema, fiscalDraftSchema, fiscalRecordSchema, NFSE_UNCONFIGURED } from "@/lib/nfse";
 
 export const getFiscalDashboard = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  const { data: account } = await context.supabase.rpc("account_owner"); if (!account) throw Error("Sem acesso à conta.");
@@ -26,21 +26,22 @@ export const testFiscalConnection = createServerFn({ method: "POST" }).middlewar
 });
 export const getFiscalReservation = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d)).handler(async ({ context, data }) => {
  const { data: account } = await context.supabase.rpc("account_owner"); if (!account) throw Error("Sem acesso.");
- const { data: r, error } = await context.supabase.from("reservations").select("id,user_id,guest_id,company_id,guest_name,guest_document,guest_email,check_in,check_out,status,total_amount,paid_amount").eq("id", data.id).eq("user_id", account).single();
+ const { data: r, error } = await context.supabase.from("reservations").select("id,user_id,guest_id,company_id,guest_name,guest_document,guest_email,check_in,check_out,breakfast,guests_count,status,total_amount,paid_amount").eq("id", data.id).eq("user_id", account).single();
  if (error || !r || r.status === "bloqueio") throw Error("Reserva não disponível.");
  const [occupant, guest, company, document, admin] = await Promise.all([
-  context.supabase.from("reservation_guests").select("fnrh_snapshot").eq("reservation_id", r.id).eq("is_primary", true).maybeSingle(),
+  context.supabase.from("reservation_guests").select("fnrh_snapshot,is_primary,guest:guests(full_name)").eq("reservation_id", r.id).order("is_primary", { ascending: false }),
   r.guest_id ? context.supabase.from("guests").select("full_name,document,address,email").eq("id", r.guest_id).eq("user_id", account).maybeSingle() : Promise.resolve({ data: null, error: null }),
-  r.company_id ? context.supabase.from("guests").select("full_name,document,address,email").eq("id", r.company_id).eq("user_id", account).eq("person_type", "PJ").maybeSingle() : Promise.resolve({ data: null, error: null }),
+  r.company_id ? context.supabase.from("guests").select("full_name,document,address,email").eq("id", r.company_id).eq("user_id", account).eq("person_type", "pj").maybeSingle() : Promise.resolve({ data: null, error: null }),
   context.supabase.from("fiscal_documents").select("*").eq("reservation_id", r.id).eq("user_id", account).maybeSingle(),
   context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
  ]);
  if (occupant.error || guest.error || company.error || document.error || admin.error) throw Error("Não foi possível carregar os dados fiscais.");
- const snapshot = (occupant.data?.fnrh_snapshot ?? {}) as Record<string, unknown>;
+ const snapshot = (occupant.data?.find((o) => o.is_primary)?.fnrh_snapshot ?? {}) as Record<string, unknown>;
  const str = (key: string, fallback: string | null | undefined) => typeof snapshot[key] === "string" ? String(snapshot[key]) : fallback ?? "";
  const { data: events, error: evError } = document.data ? await context.supabase.from("fiscal_events").select("id,action,status,message,created_at").eq("document_id", document.data.id).eq("user_id", account).order("created_at", { ascending: false }) : { data: [], error: null };
  if (evError) throw Error("Não foi possível carregar o histórico fiscal.");
- return { reservation: r, admin: Boolean(admin.data), guest: { name: str("full_name", guest.data?.full_name ?? r.guest_name), document: str("document", guest.data?.document ?? r.guest_document), address: str("address", guest.data?.address), email: str("email", guest.data?.email ?? r.guest_email) }, company: company.data ? { name: company.data.full_name, document: company.data.document ?? "", address: company.data.address ?? "", email: company.data.email ?? "" } : null, document: document.data, events: events ?? [] };
+ const names = (occupant.data ?? []).map((o) => { const snap = o.fnrh_snapshot as Record<string, unknown> | null; return typeof snap?.["full_name"] === "string" ? String(snap["full_name"]) : o.guest?.full_name ?? ""; }).filter(Boolean);
+ return { reservation: r, names: names.length ? names : [r.guest_name], admin: Boolean(admin.data), guest: { name: str("full_name", guest.data?.full_name ?? r.guest_name), document: str("document", guest.data?.document ?? r.guest_document), address: str("address", guest.data?.address), email: str("email", guest.data?.email ?? r.guest_email) }, company: company.data ? { name: company.data.full_name, document: company.data.document ?? "", address: company.data.address ?? "", email: company.data.email ?? "" } : null, document: document.data, events: events ?? [] };
 });
 export const saveFiscalDraft = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => z.object({ id: z.string().uuid(), draft: fiscalDraftSchema, request: z.boolean() }).parse(d)).handler(async ({ context, data }) => {
  const { data: account } = await context.supabase.rpc("account_owner");
@@ -69,4 +70,15 @@ export const uploadFiscalCertificate = createServerFn({ method: "POST" }).middle
  const { error } = await context.supabase.from("fiscal_config").update({ certificate_path: path, certificate_name: file.name.replace(/[^a-zA-Z0-9._ -]/g, "").slice(0, 120), updated_at: new Date().toISOString() }).eq("user_id", account);
  if (error) throw Error("Certificado guardado, mas não vinculado. Tente novamente.");
  return { ok: true, message: "Certificado guardado em área privada, ainda não validado para emissão. A senha será solicitada em campo protegido quando o emissor estiver definido." };
+});
+
+export const recordFiscalMobile = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => fiscalRecordSchema.parse(d)).handler(async ({ context, data }) => {
+ const { data: account } = await context.supabase.rpc("account_owner");
+ const { data: admin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+ if (!account || !admin) throw Error("Apenas administradores podem registrar notas fiscais.");
+ const { data: r } = await context.supabase.from("reservations").select("total_amount").eq("id", data.id).eq("user_id", account).single(); if (!r) throw Error("Reserva não encontrada.");
+ const draft = checkFiscalAdjustment(data.draft, Number(r.total_amount));
+ const { data: result, error } = await context.supabase.rpc("record_nfse_mobile", { _reservation: data.id, _payload: { ...draft, guest_names: data.guest_names }, _status: data.status, _number: data.number, _key: data.key, _notes: data.notes });
+ if (error) throw Error(error.code === "P0001" ? error.message : "Não foi possível registrar a nota fiscal.");
+ return { document: result };
 });

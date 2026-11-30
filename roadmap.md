@@ -1,8 +1,8 @@
 # Roadmap
 
-- [ ] Calendário mensal opcional com dados/cores existentes; preservar grade e regras atuais; diagnóstico iCal por quarto para dezembro/2026 e janeiro/2027 e sincronização existente.
-- [ ] NFS-e Mobile / Portal Nacional: configurar emissor 57.263.029/0001-83 e serviço 09.01.01; preparar descrições com/sem café e empresa, copiar, registrar manualmente número/chave/status/observações, histórico na reserva/check-out e acesso em Caixa/Financeiro; sem bloquear operação. API futura não conectada.
-- [ ] Revalidar origem Balcão/Site/OTA, localizador OTA condicional e valor editável após check-in; manter repasses Booking/Airbnb/OTA separados do caixa físico.
+- [x] Calendário mensal opcional e diagnóstico iCal por quarto preservando grade e regras; feed Booking consultado sem datas do período, nenhum bloqueio real alterado.
+- [x] NFS-e Mobile / Portal Nacional: emissor 57.263.029/0001-83 e serviço 09.01.01; descrições com/sem café/empresa, cópia e registro manual número/chave/status/observações com histórico; acesso por reserva, check-out, Caixa/Financeiro. CPF/PJ, salvamento/releitura, mobile e check-out com erro fiscal verificados; testes temporários removidos. API futura não conectada.
+- [x] Origem Balcão/Site/OTA, localizador condicional, valor pós-check-in e repasses separados já implementados; regressões revalidadas sem alterar regras existentes.
 
 - [x] Connect GitHub API again in the new workspace (requested 26/11 00:48 UTC); test call accepted.
 

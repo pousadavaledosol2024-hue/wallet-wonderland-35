@@ -1,13 +1,28 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Sun } from "lucide-react";
+import { MessageCircle, Sun } from "lucide-react";
+import {
+  RESEND_COOLDOWN_SECONDS,
+  RESET_REQUEST_TIMEOUT_MS,
+  SUPPORT_CONTACT,
+  SUPPORT_WHATSAPP_DISPLAY,
+  SUPPORT_WHATSAPP_URL,
+  describeRecoveryError,
+  resolveResetRedirect,
+  withTimeout,
+  type RecoveryErrorInfo,
+} from "@/lib/password-recovery";
+
+type AuthSearch = { modo?: "recuperar" };
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>): AuthSearch =>
+    search["modo"] === "recuperar" ? { modo: "recuperar" } : {},
   head: () => ({
     meta: [
       { title: "Entrar — Pousada Vale do Sol" },
@@ -21,67 +36,129 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+type Mode = "login" | "signup" | "forgot";
+
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const search = Route.useSearch();
+  const [mode, setMode] = useState<Mode>(search.modo === "recuperar" ? "forgot" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "error" | "info"; text: string } | null>(null);
+  const [recoveryError, setRecoveryError] = useState<RecoveryErrorInfo | null>(null);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const inFlight = useRef(false);
+
+  const cooldownLeft = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
+
+  useEffect(() => {
+    if (cooldownUntil <= Date.now()) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [cooldownUntil]);
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setMessage(null);
+    setRecoveryError(null);
+  }
+
+  async function requestReset() {
+    if (cooldownLeft > 0) return;
+    const redirectTo = resolveResetRedirect(window.location.origin);
+    try {
+      const { error } = await withTimeout(
+        supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo }),
+        RESET_REQUEST_TIMEOUT_MS,
+      );
+      if (error) {
+        const info = describeRecoveryError(error);
+        console.warn("[recuperar-senha]", info.kind, info.technical);
+        setRecoveryError(info);
+        if (info.retryAfterSeconds) {
+          setNow(Date.now());
+          setCooldownUntil(Date.now() + info.retryAfterSeconds * 1000);
+        }
+      } else {
+        setMessage({
+          type: "info",
+          text: `Pedido enviado. Se ${email.trim()} tiver acesso ao painel, chegará em instantes um link para redefinir a senha (válido por 1 hora). Confira também o spam e use sempre o e-mail mais recente.`,
+        });
+        setNow(Date.now());
+        setCooldownUntil(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
+      }
+    } catch (err) {
+      const info = describeRecoveryError(err as Error & { code?: string; status?: number });
+      console.warn("[recuperar-senha]", info.kind, info.technical);
+      setRecoveryError(info);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
     setMessage(null);
+    setRecoveryError(null);
 
-    if (mode === "forgot") {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-      if (error) {
-        setMessage({
-          type: "error",
-          text: "Não foi possível enviar o e-mail de redefinição. Tente novamente em instantes.",
-        });
+    try {
+      if (mode === "forgot") {
+        await requestReset();
+      } else if (mode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          setMessage({ type: "error", text: "E-mail ou senha incorretos." });
+        } else {
+          navigate({ to: "/visao-geral" });
+        }
       } else {
-        setMessage({
-          type: "info",
-          text: "Enviamos um link de redefinição para o seu e-mail. Confira também a caixa de spam.",
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin },
         });
+        if (error) {
+          const alreadyRegistered =
+            error.message.toLowerCase().includes("already registered") ||
+            error.message.toLowerCase().includes("already been registered") ||
+            error.status === 422;
+          setMessage({
+            type: "error",
+            text: alreadyRegistered
+              ? "Este e-mail já possui cadastro. Faça login para acessar."
+              : "Não foi possível criar a conta. Verifique os dados e tente novamente.",
+          });
+        } else {
+          setMessage({
+            type: "info",
+            text: "Conta criada! Confira seu e-mail para confirmar o cadastro.",
+          });
+        }
       }
-    } else if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setMessage({ type: "error", text: "E-mail ou senha incorretos." });
-      } else {
-        navigate({ to: "/visao-geral" });
-      }
-    } else {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: window.location.origin },
-      });
-      if (error) {
-        const alreadyRegistered =
-          error.message.toLowerCase().includes("already registered") ||
-          error.message.toLowerCase().includes("already been registered") ||
-          error.status === 422;
-        setMessage({
-          type: "error",
-          text: alreadyRegistered
-            ? "Este e-mail já possui cadastro. Faça login para acessar."
-            : "Não foi possível criar a conta. Verifique os dados e tente novamente.",
-        });
-      } else {
-        setMessage({
-          type: "info",
-          text: "Conta criada! Confira seu e-mail para confirmar o cadastro.",
-        });
-      }
+    } catch {
+      setMessage({ type: "error", text: "Sem conexão com o servidor. Verifique sua internet e tente novamente." });
+    } finally {
+      inFlight.current = false;
+      setLoading(false);
     }
-    setLoading(false);
   }
+
+  const submitLabel = loading
+    ? mode === "forgot"
+      ? "Enviando..."
+      : "Aguarde..."
+    : mode === "login"
+      ? "Entrar"
+      : mode === "signup"
+        ? "Criar conta"
+        : cooldownLeft > 0
+          ? `Reenviar link em ${cooldownLeft}s`
+          : message
+            ? "Reenviar link de redefinição"
+            : "Enviar link de redefinição";
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -107,6 +184,7 @@ function AuthPage() {
                 id="email"
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="voce@email.com"
@@ -120,6 +198,7 @@ function AuthPage() {
                   type="password"
                   required
                   minLength={6}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -128,28 +207,54 @@ function AuthPage() {
             )}
             {message && (
               <p
+                role={message.type === "error" ? "alert" : "status"}
                 className={`text-sm ${message.type === "error" ? "text-destructive" : "text-success"}`}
               >
                 {message.text}
               </p>
             )}
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading
-                ? "Aguarde..."
-                : mode === "login"
-                  ? "Entrar"
-                  : mode === "signup"
-                    ? "Criar conta"
-                    : "Enviar link de redefinição"}
+            {recoveryError && (
+              <div role="alert" className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                <p className="font-medium text-destructive">{recoveryError.title}</p>
+                <p className="text-foreground">{recoveryError.text}</p>
+                <p className="break-words text-xs text-muted-foreground">
+                  Detalhe técnico: {recoveryError.technical}
+                </p>
+              </div>
+            )}
+            {recoveryError?.showAdminFallback && (
+              <div className="space-y-2 rounded-md border bg-muted/50 p-3 text-sm">
+                <p className="font-medium text-foreground">Alternativa sem e-mail</p>
+                <p className="text-muted-foreground">
+                  Peça ao gestor do painel para redefinir sua senha em Lovable Cloud → Usuários (localize seu e-mail e
+                  envie a recuperação ou defina uma senha provisória). Ou fale com o suporte:
+                </p>
+                <p className="text-foreground">
+                  E-mail:{" "}
+                  <a className="font-medium text-primary underline underline-offset-4" href={`mailto:${SUPPORT_CONTACT}`}>
+                    {SUPPORT_CONTACT}
+                  </a>
+                </p>
+                <Button asChild variant="outline" size="sm" className="w-full">
+                  <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle className="h-4 w-4" />
+                    WhatsApp {SUPPORT_WHATSAPP_DISPLAY}
+                  </a>
+                </Button>
+              </div>
+            )}
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={loading || (mode === "forgot" && cooldownLeft > 0)}
+            >
+              {submitLabel}
             </Button>
           </form>
           {mode === "login" && (
             <button
               type="button"
-              onClick={() => {
-                setMode("forgot");
-                setMessage(null);
-              }}
+              onClick={() => switchMode("forgot")}
               className="mt-3 w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
             >
               Esqueci minha senha
@@ -157,10 +262,7 @@ function AuthPage() {
           )}
           <button
             type="button"
-            onClick={() => {
-              setMode(mode === "login" ? "signup" : "login");
-              setMessage(null);
-            }}
+            onClick={() => switchMode(mode === "login" ? "signup" : "login")}
             className="mt-4 w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
           >
             {mode === "login"

@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Recuperação de senha: motivo real do erro, retorno /redefinir-senha, bloqueio de clique duplo e alternativa administrativa.
+- [x] Mostrar e-mail pousadavaledosol2024@gmail.com e WhatsApp (13) 99199-9253 quando o envio falhar.
+- [ ] Publicar e conferir a tela de recuperação em admin.pousadavaledosol2024.com.br.
+
 - [x] Calendário mensal opcional e diagnóstico iCal por quarto preservando grade e regras; feed Booking consultado sem datas do período, nenhum bloqueio real alterado.
 - [x] NFS-e Mobile / Portal Nacional: emissor 57.263.029/0001-83 e serviço 09.01.01; descrições com/sem café/empresa, cópia e registro manual número/chave/status/observações com histórico; acesso por reserva, check-out, Caixa/Financeiro. CPF/PJ, salvamento/releitura, mobile e check-out com erro fiscal verificados; testes temporários removidos. API futura não conectada.
 - [x] Origem Balcão/Site/OTA, localizador condicional, valor pós-check-in e repasses separados já implementados; regressões revalidadas sem alterar regras existentes.

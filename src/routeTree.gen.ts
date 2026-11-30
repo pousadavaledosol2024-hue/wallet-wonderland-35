@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CadastroEmpresaRouteImport } from './routes/cadastro-empresa'
 import { Route as CardapioRouteImport } from './routes/cardapio'
+import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedCaixaRouteImport } from './routes/_authenticated/caixa'
 import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authenticated/calendario'
@@ -77,6 +78,11 @@ const CadastroEmpresaRoute = CadastroEmpresaRouteImport.update({
 const CardapioRoute = CardapioRouteImport.update({
   id: '/cardapio',
   path: '/cardapio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
+  id: '/redefinir-senha',
+  path: '/redefinir-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -287,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/cadastro-empresa': typeof CadastroEmpresaRoute
   '/cardapio': typeof CardapioRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/caixa': typeof AuthenticatedCaixaRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
@@ -333,6 +340,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/cadastro-empresa': typeof CadastroEmpresaRoute
   '/cardapio': typeof CardapioRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/caixa': typeof AuthenticatedCaixaRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
@@ -381,6 +389,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/cadastro-empresa': typeof CadastroEmpresaRoute
   '/cardapio': typeof CardapioRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/caixa': typeof AuthenticatedCaixaRoute
   '/_authenticated/calendario': typeof AuthenticatedCalendarioRoute
@@ -429,6 +438,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cadastro-empresa'
     | '/cardapio'
+    | '/redefinir-senha'
     | '/reset-password'
     | '/caixa'
     | '/calendario'
@@ -475,6 +485,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cadastro-empresa'
     | '/cardapio'
+    | '/redefinir-senha'
     | '/reset-password'
     | '/caixa'
     | '/calendario'
@@ -522,6 +533,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cadastro-empresa'
     | '/cardapio'
+    | '/redefinir-senha'
     | '/reset-password'
     | '/_authenticated/caixa'
     | '/_authenticated/calendario'
@@ -570,6 +582,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CadastroEmpresaRoute: typeof CadastroEmpresaRoute
   CardapioRoute: typeof CardapioRoute
+  RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiAcomodacoesRoute: typeof ApiAcomodacoesRoute
   ApiCardapioRoute: typeof ApiCardapioRoute
@@ -629,6 +642,13 @@ declare module '@tanstack/react-router' {
       path: '/cardapio'
       fullPath: '/cardapio'
       preLoaderRoute: typeof CardapioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/redefinir-senha': {
+      id: '/redefinir-senha'
+      path: '/redefinir-senha'
+      fullPath: '/redefinir-senha'
+      preLoaderRoute: typeof RedefinirSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -965,6 +985,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CadastroEmpresaRoute: CadastroEmpresaRoute,
   CardapioRoute: CardapioRoute,
+  RedefinirSenhaRoute: RedefinirSenhaRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiAcomodacoesRoute: ApiAcomodacoesRoute,
   ApiCardapioRoute: ApiCardapioRoute,

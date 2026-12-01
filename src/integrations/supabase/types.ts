@@ -22,6 +22,7 @@ export type Database = {
           reservation_id: string
           room_id: string
         }
+        ComputedFields: never
         Insert: {
           check_in: string
           check_out: string
@@ -68,6 +69,7 @@ export type Database = {
           user_id: string
           voided_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           cash_register_id: string
@@ -131,9 +133,9 @@ export type Database = {
         Row: {
           closed_at: string | null
           closing_amount: number | null
-          closing_history: Json
+          closing_history: NonNullable<Json>
           closing_report: Json | null
-          correction_audit: Json
+          correction_audit: NonNullable<Json>
           created_at: string
           expected_amount: number | null
           id: string
@@ -148,12 +150,13 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           closing_amount?: number | null
-          closing_history?: Json
+          closing_history?: NonNullable<Json>
           closing_report?: Json | null
-          correction_audit?: Json
+          correction_audit?: NonNullable<Json>
           created_at?: string
           expected_amount?: number | null
           id?: string
@@ -171,9 +174,9 @@ export type Database = {
         Update: {
           closed_at?: string | null
           closing_amount?: number | null
-          closing_history?: Json
+          closing_history?: NonNullable<Json>
           closing_report?: Json | null
-          correction_audit?: Json
+          correction_audit?: NonNullable<Json>
           created_at?: string
           expected_amount?: number | null
           id?: string
@@ -198,6 +201,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -219,18 +223,19 @@ export type Database = {
           created_at: string
           id: string
           link_id: string
-          payload: Json
+          payload: NonNullable<Json>
           receipt: string
           reservation_id: string | null
           resolved_at: string | null
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           link_id: string
-          payload: Json
+          payload: NonNullable<Json>
           receipt: string
           reservation_id?: string | null
           resolved_at?: string | null
@@ -241,7 +246,7 @@ export type Database = {
           created_at?: string
           id?: string
           link_id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           receipt?: string
           reservation_id?: string | null
           resolved_at?: string | null
@@ -280,6 +285,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           certificate_name?: string | null
           certificate_path?: string | null
@@ -318,10 +324,10 @@ export type Database = {
           created_by: string
           id: string
           invoice_number: string | null
-          issuer_snapshot: Json
+          issuer_snapshot: NonNullable<Json>
           last_error: string | null
           observations: string
-          payload: Json
+          payload: NonNullable<Json>
           pdf_url: string | null
           protocol: string | null
           reservation_id: string
@@ -331,6 +337,7 @@ export type Database = {
           verification_code: string | null
           xml_url: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           authorized_at?: string | null
@@ -338,10 +345,10 @@ export type Database = {
           created_by: string
           id?: string
           invoice_number?: string | null
-          issuer_snapshot?: Json
+          issuer_snapshot?: NonNullable<Json>
           last_error?: string | null
           observations?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           pdf_url?: string | null
           protocol?: string | null
           reservation_id: string
@@ -358,10 +365,10 @@ export type Database = {
           created_by?: string
           id?: string
           invoice_number?: string | null
-          issuer_snapshot?: Json
+          issuer_snapshot?: NonNullable<Json>
           last_error?: string | null
           observations?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           pdf_url?: string | null
           protocol?: string | null
           reservation_id?: string
@@ -389,10 +396,11 @@ export type Database = {
           document_id: string
           id: string
           message: string | null
-          snapshot: Json
+          snapshot: NonNullable<Json>
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id: string
@@ -400,7 +408,7 @@ export type Database = {
           document_id: string
           id?: string
           message?: string | null
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           status: string
           user_id: string
         }
@@ -411,7 +419,7 @@ export type Database = {
           document_id?: string
           id?: string
           message?: string | null
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           status?: string
           user_id?: string
         }
@@ -437,6 +445,7 @@ export type Database = {
           trigger: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           http_status?: number | null
@@ -496,6 +505,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           birth_date?: string | null
@@ -578,6 +588,7 @@ export type Database = {
           sunday_interval: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           active?: boolean
@@ -626,11 +637,12 @@ export type Database = {
           employee_id: string | null
           id: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
           period: string
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           created_at?: string
@@ -638,7 +650,7 @@ export type Database = {
           employee_id?: string | null
           id?: string
           kind: string
-          payload?: Json
+          payload?: NonNullable<Json>
           period?: string
           status?: string
           updated_at?: string
@@ -650,7 +662,7 @@ export type Database = {
           employee_id?: string | null
           id?: string
           kind?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           period?: string
           status?: string
           updated_at?: string
@@ -679,6 +691,7 @@ export type Database = {
           recorded_at: string
           sequence: number
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           accuracy: number
@@ -730,6 +743,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           check_in: string
           check_out: string
@@ -782,6 +796,7 @@ export type Database = {
           room_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -832,6 +847,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           business_unit?: string
           created_at?: string
@@ -868,6 +884,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -897,6 +914,7 @@ export type Database = {
           unit_price: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -905,7 +923,7 @@ export type Database = {
           product_id?: string | null
           product_name: string
           quantity?: number
-          total?: number | null
+          total?: never
           unit_price: number
           user_id: string
         }
@@ -917,7 +935,7 @@ export type Database = {
           product_id?: string | null
           product_name?: string
           quantity?: number
-          total?: number | null
+          total?: never
           unit_price?: number
           user_id?: string
         }
@@ -965,6 +983,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_received?: number | null
           cash_register_id?: string | null
@@ -1056,6 +1075,7 @@ export type Database = {
           quantity: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           ingredient_id: string
@@ -1108,6 +1128,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category?: string
@@ -1146,6 +1167,7 @@ export type Database = {
           reservation_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fnrh_snapshot?: Json | null
@@ -1219,6 +1241,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           block_reason?: string | null
           breakfast?: boolean
@@ -1327,7 +1350,7 @@ export type Database = {
       rooms: {
         Row: {
           amenities: string[]
-          bed_configuration: Json
+          bed_configuration: NonNullable<Json>
           capacity: number
           created_at: string
           daily_rate: number
@@ -1343,9 +1366,10 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amenities?: string[]
-          bed_configuration?: Json
+          bed_configuration?: NonNullable<Json>
           capacity?: number
           created_at?: string
           daily_rate?: number
@@ -1363,7 +1387,7 @@ export type Database = {
         }
         Update: {
           amenities?: string[]
-          bed_configuration?: Json
+          bed_configuration?: NonNullable<Json>
           capacity?: number
           created_at?: string
           daily_rate?: number
@@ -1383,17 +1407,18 @@ export type Database = {
       }
       site_settings: {
         Row: {
-          settings: Json
+          settings: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          settings?: Json
+          settings?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
-          settings?: Json
+          settings?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -1411,6 +1436,7 @@ export type Database = {
           unit_cost: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1465,6 +1491,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           base_rate_with_breakfast: number
           base_rate_without_breakfast: number
@@ -1499,6 +1526,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           business_unit?: string
@@ -1571,6 +1599,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           id?: string
@@ -1600,6 +1629,7 @@ export type Database = {
           status: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       low_stock_alerts: {
@@ -1612,6 +1642,7 @@ export type Database = {
           unit: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string | null
           min_stock?: number | null
@@ -1643,11 +1674,12 @@ export type Database = {
           saldo: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
-      account_owner: { Args: never; Returns: string }
+      account_owner: { Args: Record<PropertyKey, never>; Returns: string }
       apply_external_fnrh: {
         Args: { _reservation: string; _room: string; _submission: string }
         Returns: string
@@ -1797,10 +1829,10 @@ export type Database = {
           created_by: string
           id: string
           invoice_number: string | null
-          issuer_snapshot: Json
+          issuer_snapshot: NonNullable<Json>
           last_error: string | null
           observations: string
-          payload: Json
+          payload: NonNullable<Json>
           pdf_url: string | null
           protocol: string | null
           reservation_id: string
@@ -1867,10 +1899,10 @@ export type Database = {
           created_by: string
           id: string
           invoice_number: string | null
-          issuer_snapshot: Json
+          issuer_snapshot: NonNullable<Json>
           last_error: string | null
           observations: string
-          payload: Json
+          payload: NonNullable<Json>
           pdf_url: string | null
           protocol: string | null
           reservation_id: string

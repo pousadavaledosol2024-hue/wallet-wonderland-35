@@ -17,9 +17,10 @@ import { managementOptions, todayISO } from "@/lib/management";
 import { calculateStay, finalPrice } from "@/lib/pricing";
 import { PAYMENT_METHODS, TRAVEL_PURPOSES, isRoomFree, stayProblem } from "@/lib/counter-reservation";
 import { createCounterReservation } from "@/lib/counter-reservation.functions";
+import { GuestAutofill, guestDirectoryOptions, keepTyped } from "@/components/guest-autofill";
 
 type Companion = { full_name: string; document: string; birth_date: string; nationality: string; child: boolean };
-const emptyHolder = { full_name: "", document: "", birth_date: "", phone: "", email: "", nationality: "Brasileira", cep: "", address: "" };
+const emptyHolder = { full_name: "", document: "", birth_date: "", phone: "", email: "", nationality: "Brasileira", cep: "", address: "", rg: "", rg_issuer: "" };
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export function CounterReservationButton({ rooms, reservations, settings }: { rooms: Tables<"rooms">[]; reservations: Tables<"reservations">[]; settings: Record<string, string> }) {
@@ -63,6 +64,7 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
       r.warnings.forEach(w => toast.warning(w));
       toast.success(r.fnrh === "enviada" ? "Reserva registrada e FNRH acionada" : r.fnrh === "incompleta" ? "Check-in feito; complete as fichas para enviar a FNRH" : "Reserva de balcão registrada");
       await qc.invalidateQueries({ queryKey: managementOptions.queryKey });
+      void qc.invalidateQueries({ queryKey: guestDirectoryOptions.queryKey });
       onClose();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); }
     finally { setBusy(false); }
@@ -112,7 +114,13 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
         </section>
         <section className="grid gap-3 border-t pt-4 sm:grid-cols-2">
           <h4 className="font-semibold sm:col-span-2">Titular (FNRH)</h4>
-          {H("full_name", "Nome completo *")}{H("document", "CPF / Documento *")}{H("birth_date", "Data de nascimento", "date")}{H("nationality", "Nacionalidade")}
+          {H("full_name", "Nome completo *")}{H("document", "CPF / Documento *")}
+          <GuestAutofill name={holder.full_name} document={holder.document} onFill={c => {
+            setHolder(s => ({ full_name: keepTyped(s.full_name, c.full_name), document: keepTyped(s.document, c.document), birth_date: keepTyped(s.birth_date, c.birth_date), phone: keepTyped(s.phone, c.phone), email: keepTyped(s.email, c.email), nationality: keepTyped(s.nationality, c.nationality), cep: keepTyped(s.cep, c.cep), address: keepTyped(s.address, c.address), rg: keepTyped(s.rg, c.rg), rg_issuer: keepTyped(s.rg_issuer, c.rg_issuer) }));
+            if (c.companyId && companies.some(x => x.id === c.companyId)) set({ companyId: c.companyId });
+          }} />
+          {H("birth_date", "Data de nascimento", "date")}{H("nationality", "Nacionalidade")}
+          {H("rg", "RG")}{H("rg_issuer", "Órgão emissor do RG")}
           {H("phone", "Telefone / WhatsApp", "tel")}{H("email", "E-mail", "email")}{H("cep", "CEP")}{H("address", "Endereço")}
         </section>
         <section className="space-y-3 border-t pt-4">
@@ -124,6 +132,7 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
                 {(["full_name", "document", "birth_date", "nationality"] as const).map(k => (
                   <div key={k} className="space-y-1"><Label>{{ full_name: "Nome completo", document: "Documento", birth_date: "Nascimento", nationality: "Nacionalidade" }[k]}</Label>
                     <Input type={k === "birth_date" ? "date" : "text"} value={c[k]} onChange={e => setCompanions(l => l.map((x, j) => j === i ? { ...x, [k]: e.target.value } : x))} /></div>))}
+                <GuestAutofill label="acompanhante" name={c.full_name} document={c.document} onFill={g => setCompanions(l => l.map((x, j) => j === i ? { ...x, full_name: keepTyped(x.full_name, g.full_name), document: keepTyped(x.document, g.document), birth_date: keepTyped(x.birth_date, g.birth_date), nationality: keepTyped(x.nationality, g.nationality) } : x))} />
                 <label className="flex items-center gap-2 text-sm"><Checkbox checked={c.child} onCheckedChange={v => setCompanions(l => l.map((x, j) => j === i ? { ...x, child: v === true } : x))} />Criança</label>
                 <Button variant="ghost" size="sm" className="justify-self-end" onClick={() => setCompanions(l => l.filter((_, j) => j !== i))}><Trash2 className="mr-1 h-4 w-4" />Remover</Button>
               </div>))}

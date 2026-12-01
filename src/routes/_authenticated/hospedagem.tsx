@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { normalizeDocument } from "@/lib/guests";
 import type { Tables } from "@/integrations/supabase/types";
 import { AdminHeader } from "@/components/admin-header";
 import { Button } from "@/components/ui/button";
@@ -37,6 +36,7 @@ import { managementOptions, useManagementRealtime, todayISO, pendingArrivals, is
 import { CrudActions } from "@/components/crud-actions";
 import { deleteCatalogItem } from "@/lib/catalog.functions";
 import { ReservationDetails } from "@/components/reservation-details";
+import { GuestAutofill, keepTyped } from "@/components/guest-autofill";
 import { MonthlyOccupancy } from "@/components/monthly-occupancy";
 import { QuoteSimulator } from "@/components/quote-simulator";
 import { ManualBlockButton } from "@/components/manual-block-dialog";
@@ -480,17 +480,17 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor="gdoc">CPF / Documento *</Label>
-              <Input id="gdoc" value={f.guest_document} onChange={set("guest_document")} onBlur={async () => {
-                const doc = normalizeDocument(f.guest_document); if (!doc) return;
-                const { data: g } = await supabase.from("guests").select("full_name, phone, email").eq("document", doc).maybeSingle();
-                if (g) { setF((p) => ({ ...p, guest_name: p.guest_name || g.full_name, guest_phone: p.guest_phone || (g.phone ?? ""), guest_email: p.guest_email || (g.email ?? "") })); toast.success(`Cliente encontrado: ${g.full_name}`); }
-              }} />
+              <Input id="gdoc" value={f.guest_document} onChange={set("guest_document")} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="gphone">Telefone</Label>
               <Input id="gphone" inputMode="tel" value={f.guest_phone} onChange={set("guest_phone")} />
             </div>
           </div>
+          <GuestAutofill className="" name={f.guest_name} document={f.guest_document} onFill={(c) => {
+            setF((p) => ({ ...p, guest_name: keepTyped(p.guest_name, c.full_name), guest_document: keepTyped(p.guest_document, c.document), guest_phone: keepTyped(p.guest_phone, c.phone), guest_email: keepTyped(p.guest_email, c.email) }));
+            if (c.companyId && companies.some((x) => x.id === c.companyId)) setCompanyId(c.companyId);
+          }} />
           <div className="grid gap-1.5">
             <Label htmlFor="gmail">E-mail</Label>
             <Input id="gmail" type="email" value={f.guest_email} onChange={set("guest_email")} />

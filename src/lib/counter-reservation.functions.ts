@@ -19,6 +19,7 @@ const schema = z.object({
     full_name: z.string().trim().min(1).max(200), document: z.string().trim().min(1).max(60), birth_date: optDate,
     phone: z.string().trim().max(30), email: z.union([z.string().trim().email().max(254), z.literal("")]),
     nationality: z.string().trim().max(60), cep: z.string().trim().max(12), address: z.string().trim().max(300),
+    rg: z.string().trim().max(30).optional(), rg_issuer: z.string().trim().max(30).optional(),
   }),
   companions: z.array(person).max(30),
 });
@@ -51,7 +52,9 @@ export const createCounterReservation = createServerFn({ method: "POST" }).middl
 
     const warnings: string[] = [];
     if (created.guest_id) {
-      const h = data.holder, patch: { birth_date?: string; nationality?: string; address?: string } = {};
+      const h = data.holder, patch: { birth_date?: string; nationality?: string; address?: string; rg?: string; rg_issuer?: string } = {};
+      if (h.rg) patch.rg = h.rg;
+      if (h.rg_issuer) patch.rg_issuer = h.rg_issuer;
       if (h.birth_date) patch.birth_date = h.birth_date;
       if (h.nationality) patch.nationality = h.nationality;
       const addr = [h.address, h.cep && `CEP ${h.cep}`].filter(Boolean).join(" — ");

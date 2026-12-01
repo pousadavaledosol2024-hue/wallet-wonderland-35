@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { candidateMatches } from "@/lib/guest-autofill";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, money, origin, todayISO, managementOptions, isChannelBlock, type Reservation } from "@/lib/management";
 import { canCheckIn, paymentAmount, paymentStatus } from "@/lib/reservation-flow";
@@ -111,7 +112,7 @@ function ReservationGuests({ reservationId }: { reservationId: string }) {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const linkedIds = new Set(linked.map(l => l.guest_id));
-  const candidates = allGuests.filter(g => !linkedIds.has(g.id) && (!search || `${g.full_name} ${g.document ?? ""}`.toLowerCase().includes(search.toLowerCase())));
+  const candidates = allGuests.filter(g => !linkedIds.has(g.id) && (!search.trim() || candidateMatches({ full_name: g.full_name, document: g.document ?? "" }, search)));
   const refresh = () => qc.invalidateQueries({ queryKey: ["reservation-guests", reservationId] });
   const add = async (guestId: string) => {
     setBusy(true);

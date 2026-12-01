@@ -12,9 +12,11 @@ import {
   SUPPORT_CONTACT,
   SUPPORT_WHATSAPP_DISPLAY,
   SUPPORT_WHATSAPP_URL,
+  describeLoginError,
   describeRecoveryError,
   resolveResetRedirect,
   withTimeout,
+  type LoginErrorInfo,
   type RecoveryErrorInfo,
 } from "@/lib/password-recovery";
 
@@ -46,7 +48,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "error" | "info"; text: string } | null>(null);
-  const [recoveryError, setRecoveryError] = useState<RecoveryErrorInfo | null>(null);
+  const [recoveryError, setRecoveryError] = useState<RecoveryErrorInfo | LoginErrorInfo | null>(null);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const inFlight = useRef(false);
@@ -108,9 +110,14 @@ function AuthPage() {
       if (mode === "forgot") {
         await requestReset();
       } else if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await withTimeout(
+          supabase.auth.signInWithPassword({ email: email.trim(), password }),
+          RESET_REQUEST_TIMEOUT_MS,
+        );
         if (error) {
-          setMessage({ type: "error", text: "E-mail ou senha incorretos." });
+          const info = describeLoginError(error);
+          console.warn("[login]", info.kind, info.technical);
+          setRecoveryError(info);
         } else {
           navigate({ to: "/visao-geral" });
         }
@@ -138,8 +145,10 @@ function AuthPage() {
           });
         }
       }
-    } catch {
-      setMessage({ type: "error", text: "Sem conexão com o servidor. Verifique sua internet e tente novamente." });
+    } catch (err) {
+      const info = describeLoginError(err as Error & { code?: string; status?: number });
+      console.warn("[auth]", info.kind, info.technical);
+      setRecoveryError(info);
     } finally {
       inFlight.current = false;
       setLoading(false);

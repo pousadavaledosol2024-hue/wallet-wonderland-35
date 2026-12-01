@@ -2,6 +2,7 @@
 
 - [x] Recuperação de senha: motivo real do erro, retorno /redefinir-senha, bloqueio de clique duplo e alternativa administrativa.
 - [x] Mostrar e-mail pousadavaledosol2024@gmail.com e WhatsApp (13) 99199-9253 quando o envio falhar.
+- [x] Login urgente: conferir backend usado pelo painel, mensagens reais de falha no login e tratamento de acesso sem permissão (sem alterar nota fiscal).
 - [ ] Publicar e conferir a tela de recuperação em admin.pousadavaledosol2024.com.br.
 
 - [x] Calendário mensal opcional e diagnóstico iCal por quarto preservando grade e regras; feed Booking consultado sem datas do período, nenhum bloqueio real alterado.

@@ -80,3 +80,17 @@ describe("support contacts", () => {
     expect(m.SUPPORT_WHATSAPP_URL.startsWith("https://wa.me/5513991999253")).toBe(true);
   });
 });
+
+describe("describeLoginError", () => {
+  it("only rejected credentials say e-mail ou senha incorretos", async () => {
+    const { describeLoginError } = await import("@/lib/password-recovery");
+    expect(describeLoginError({ code: "invalid_credentials", status: 400, message: "Invalid login credentials" }).title).toBe(
+      "E-mail ou senha incorretos",
+    );
+    const paused = describeLoginError({ name: "AuthRetryableFetchError", status: 530, message: "{}" });
+    expect(paused.kind).toBe("unavailable");
+    expect(paused.title).not.toContain("incorretos");
+    expect(describeLoginError({ code: "email_not_confirmed", status: 400 }).kind).toBe("email_not_confirmed");
+    expect(describeLoginError({ code: "over_request_rate_limit", status: 429 }).kind).toBe("rate_limit");
+  });
+});

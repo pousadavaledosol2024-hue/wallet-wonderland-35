@@ -280,3 +280,58 @@ export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
     );
   });
 }
+
+export type LoginErrorKind = "invalid_credentials" | "email_not_confirmed" | "banned" | RecoveryErrorKind;
+
+export interface LoginErrorInfo {
+  kind: LoginErrorKind;
+  title: string;
+  text: string;
+  technical: string;
+  showAdminFallback: boolean;
+}
+
+/**
+ * Sign-in failures: only a real credential rejection says "E-mail ou senha
+ * incorretos"; server, network and rate-limit problems are reported as such.
+ */
+export function describeLoginError(error: AuthLikeError): LoginErrorInfo {
+  const code = (error.code ?? "").toLowerCase();
+  const message = (error.message ?? "").toLowerCase();
+  const technical = technicalDetail(error);
+  if (code === "invalid_credentials" || message.includes("invalid login credentials")) {
+    return {
+      kind: "invalid_credentials",
+      title: "E-mail ou senha incorretos",
+      text: "O servidor recusou esta combinação de e-mail e senha. Confira se o teclado não está com Caps Lock ou use “Esqueci minha senha”.",
+      technical,
+      showAdminFallback: false,
+    };
+  }
+  if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
+    return {
+      kind: "email_not_confirmed",
+      title: "E-mail ainda não confirmado",
+      text: "Abra o e-mail de confirmação enviado no cadastro e clique no link antes de entrar. Se não o encontrar, peça ao gestor para confirmar seu acesso.",
+      technical,
+      showAdminFallback: true,
+    };
+  }
+  if (code === "user_banned" || message.includes("banned")) {
+    return {
+      kind: "banned",
+      title: "Acesso bloqueado",
+      text: "Este usuário está temporariamente bloqueado. Fale com o gestor do painel.",
+      technical,
+      showAdminFallback: true,
+    };
+  }
+  const info = describeRecoveryError(error);
+  if (info.kind === "rate_limit") {
+    return { ...info, title: "Muitas tentativas", text: "Foram feitas muitas tentativas de acesso em pouco tempo. Aguarde alguns minutos e tente novamente." };
+  }
+  if (info.kind === "unknown") {
+    return { ...info, title: "Não foi possível entrar", text: "O servidor recusou o acesso por um motivo inesperado. Veja o detalhe técnico abaixo." };
+  }
+  return info;
+}

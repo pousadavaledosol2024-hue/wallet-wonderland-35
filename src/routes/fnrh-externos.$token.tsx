@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FNRH_PURPOSES, FNRH_TRANSPORTS, type FnrhPurpose } from "@/lib/fnrh";
-import { OTA_CHANNELS, blankExternalPerson, externalChannel, externalStaySchema, type ExternalStay } from "@/lib/external-fnrh";
+import { OTA_CHANNELS, blankExternalPerson, externalChannel, externalStaySchema, newExternalFnrhOpening, type ExternalStay } from "@/lib/external-fnrh";
 import { getExternalFnrh, saveExternalFnrh } from "@/lib/external-fnrh.functions";
 import { ORIGIN_LABELS, type OriginKind } from "@/lib/ota-reservation";
 import { CheckCircle2, Send, UserPlus } from "lucide-react";
@@ -39,13 +39,12 @@ function ExternalFnrhPage() {
   const [error, setError] = useState(""); const [status, setStatus] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
-    const key = `fnrh-receipt-${token}`;
-    let id: string = crypto.randomUUID();
-    try { const prior = localStorage.getItem(key); if (prior && /^[0-9a-f-]{36}$/.test(prior)) id = prior; localStorage.setItem(key, id); } catch { /* The form still works without persistent browser storage. */ }
-    setReceipt(id);
-    void get({ data: { token, receipt: id } }).then(result => {
+    const opening = newExternalFnrhOpening(token);
+    setReceipt(opening.receipt);
+    setInfo(null); setForm(initial()); setStatus(""); setError("");
+    setOrigin(""); setChannel(""); setPurpose(""); setOtherCategory("");
+    void get({ data: opening.request }).then(result => {
       if (!active) return; setInfo(result);
-      if (result.saved) { const kind = result.saved.form.origin ?? "ota"; setForm({ ...result.saved.form, origin: kind }); setOrigin(kind); setChannel(kind === "ota" ? result.saved.form.channel : ""); setPurpose(result.saved.form.purposeOther ? "OUTROS" : result.saved.form.travelPurpose); setOtherCategory(result.saved.form.travelPurpose); setStatus(result.saved.status); }
     }).catch(e => { if (active) setError(e instanceof Error ? e.message : "Link inválido."); });
     return () => { active = false; };
   }, [token]);

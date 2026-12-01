@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Corrigir link compartilhado FNRH: não restaurar recibo antigo, manter URL limpa e validar botão autenticado, nova aba e acesso anônimo com ficha vazia; 23 testes aprovados, sem alterar reservas.
+
 - [x] Recuperação de senha: motivo real do erro, retorno /redefinir-senha, bloqueio de clique duplo e alternativa administrativa.
 - [x] Mostrar e-mail pousadavaledosol2024@gmail.com e WhatsApp (13) 99199-9253 quando o envio falhar.
 - [x] Login urgente: conferir backend usado pelo painel, mensagens reais de falha no login e tratamento de acesso sem permissão (sem alterar nota fiscal).

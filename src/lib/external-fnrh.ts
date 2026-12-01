@@ -3,6 +3,8 @@ import { countryCode, FNRH_PURPOSES, FNRH_TRANSPORTS } from "@/lib/fnrh";
 
 export const OTA_CHANNELS = ["Booking.com", "Airbnb", "Tripadvisor", "Expedia", "Vrbo", "Decolar", "Outros"] as const;
 export const externalFnrhPath = (token: string) => `/fnrh-externos/${token}`;
+/** A shared link always starts a new form; the receipt only deduplicates this opening's retries. */
+export const newExternalFnrhOpening = (token: string) => ({ request: { token }, receipt: crypto.randomUUID() });
 export const linkTokenSchema = z.string().regex(/^[a-f0-9]{64}$/);
 export const officialPurposeSchema = z.enum(Object.keys(FNRH_PURPOSES) as [keyof typeof FNRH_PURPOSES, ...(keyof typeof FNRH_PURPOSES)[]]);
 const text = (max = 120) => z.string().trim().min(1, "Preencha este campo.").max(max);

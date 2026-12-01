@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Autopreenchimento da ficha do hóspede por nome ou CPF em Hospedagem (balcão, check-in, acompanhantes), com lista de sugestões e empresas parceiras; CPF com pontuação, nome sem acento, lista e ficha manual conferidos.
+- [ ] Connect GitHub API in the new workspace (requested 01/12 22:14 UTC).
+
 - [x] Corrigir link compartilhado FNRH: não restaurar recibo antigo, manter URL limpa e validar botão autenticado, nova aba e acesso anônimo com ficha vazia; 23 testes aprovados, sem alterar reservas.
 
 - [x] Recuperação de senha: motivo real do erro, retorno /redefinir-senha, bloqueio de clique duplo e alternativa administrativa.

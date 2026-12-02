@@ -965,13 +965,18 @@ export type Database = {
       orders: {
         Row: {
           amount_received: number | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           cash_register_id: string | null
           change_amount: number
+          change_log: NonNullable<Json>
           closed_at: string | null
           created_at: string
           customer_document: string | null
           customer_name: string | null
           discount: number
+          guest_token: string
           id: string
           kitchen_status: string | null
           number: number
@@ -992,13 +997,18 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount_received?: number | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           cash_register_id?: string | null
           change_amount?: number
+          change_log?: NonNullable<Json>
           closed_at?: string | null
           created_at?: string
           customer_document?: string | null
           customer_name?: string | null
           discount?: number
+          guest_token?: string
           id?: string
           kitchen_status?: string | null
           number?: number
@@ -1018,13 +1028,18 @@ export type Database = {
         }
         Update: {
           amount_received?: number | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           cash_register_id?: string | null
           change_amount?: number
+          change_log?: NonNullable<Json>
           closed_at?: string | null
           created_at?: string
           customer_document?: string | null
           customer_name?: string | null
           discount?: number
+          guest_token?: string
           id?: string
           kitchen_status?: string | null
           number?: number
@@ -1700,6 +1715,21 @@ export type Database = {
         Args: { _events: Json; _feed: string }
         Returns: number
       }
+      apply_order_cancel: {
+        Args: { _by: string; _order: string; _reason: string }
+        Returns: undefined
+      }
+      apply_order_change: {
+        Args: {
+          _by: string
+          _items: Json
+          _menu_only: boolean
+          _notes: string
+          _order: string
+          _reason: string
+        }
+        Returns: Json
+      }
       approve_menu_room_charge: {
         Args: { _order: string; _reservation: string }
         Returns: string
@@ -1762,6 +1792,12 @@ export type Database = {
         Returns: string
       }
       external_fnrh_name: { Args: { _name: string }; Returns: string }
+      guest_cancel_order: { Args: { _token: string }; Returns: undefined }
+      guest_change_order: {
+        Args: { _items: Json; _notes: string; _token: string }
+        Returns: Json
+      }
+      guest_order_guard: { Args: { _token: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1817,6 +1853,7 @@ export type Database = {
         Args: { _amount: number; _operator: string }
         Returns: string
       }
+      order_lines_snapshot: { Args: { _order: string }; Returns: Json }
       public_site_snapshot: {
         Args: { _from: string; _to: string }
         Returns: Json
@@ -1966,6 +2003,15 @@ export type Database = {
         }
         Returns: Json
       }
+      staff_cancel_order: {
+        Args: { _order: string; _reason?: string }
+        Returns: undefined
+      }
+      staff_change_order: {
+        Args: { _items: Json; _notes: string; _order: string; _reason?: string }
+        Returns: Json
+      }
+      staff_order_guard: { Args: { _order: string }; Returns: undefined }
       sync_ical_feed: { Args: { _events: Json; _feed: string }; Returns: Json }
       valid_stay_payment: { Args: { _method: string }; Returns: boolean }
     }

@@ -386,6 +386,13 @@
       "when": 1796170328006,
       "tag": "0054_catalog_barcodes_internal_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796172829097,
+      "tag": "0055_menu_order_changes_cancellation",
+      "breakpoints": true
     }
   ]
 }

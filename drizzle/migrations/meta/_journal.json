@@ -379,6 +379,13 @@
       "when": 1795929186277,
       "tag": "0053_nfse_mobile_manual_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796170328006,
+      "tag": "0054_catalog_barcodes_internal_codes",
+      "breakpoints": true
     }
   ]
 }

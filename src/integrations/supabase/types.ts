@@ -835,9 +835,11 @@ export type Database = {
       }
       ingredients: {
         Row: {
+          barcode: string | null
           business_unit: string
           created_at: string
           id: string
+          internal_code: string | null
           min_stock: number
           name: string
           stock_quantity: number
@@ -849,9 +851,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          barcode?: string | null
           business_unit?: string
           created_at?: string
           id?: string
+          internal_code?: string | null
           min_stock?: number
           name: string
           stock_quantity?: number
@@ -862,9 +866,11 @@ export type Database = {
           user_id: string
         }
         Update: {
+          barcode?: string | null
           business_unit?: string
           created_at?: string
           id?: string
+          internal_code?: string | null
           min_stock?: number
           name?: string
           stock_quantity?: number
@@ -1117,11 +1123,13 @@ export type Database = {
       products: {
         Row: {
           active: boolean
+          barcode: string | null
           category: string
           cost: number
           created_at: string
           description: string | null
           id: string
+          internal_code: string | null
           name: string
           on_menu: boolean
           price: number
@@ -1131,11 +1139,13 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          barcode?: string | null
           category?: string
           cost?: number
           created_at?: string
           description?: string | null
           id?: string
+          internal_code?: string | null
           name: string
           on_menu?: boolean
           price?: number
@@ -1144,11 +1154,13 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          barcode?: string | null
           category?: string
           cost?: number
           created_at?: string
           description?: string | null
           id?: string
+          internal_code?: string | null
           name?: string
           on_menu?: boolean
           price?: number

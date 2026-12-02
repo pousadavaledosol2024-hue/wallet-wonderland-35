@@ -21,6 +21,9 @@ import { CrudActions } from "@/components/crud-actions";
 import { CatalogDialog } from "@/components/catalog-dialog";
 import { deleteCatalogItem } from "@/lib/catalog.functions";
 import { toast } from "sonner";
+import { BarcodeField } from "@/components/barcode-field";
+import { catalogWriteError } from "@/components/catalog-dialog";
+import { barcodeForSave, barcodeProblem, catalogCode, findByCode, matchesCatalogSearch } from "@/lib/barcode";
 
 export const Route = createFileRoute("/_authenticated/pdv")({
   loader: ({ context }) => context.queryClient.ensureQueryData(configOptions),
@@ -105,7 +108,7 @@ function PdvPage() {
   const order = orders.find((o) => o.id === selected) ?? null;
   const total = items.reduce((s, i) => s + Number(i.total ?? 0), 0);
   const shown = useMemo(
-    () => products.filter((p) => (cat === "Todos" || p.category === cat) && p.name.toLowerCase().includes(q.toLowerCase())),
+    () => products.filter((p) => (cat === "Todos" || p.category === cat) && matchesCatalogSearch(p, q)),
     [products, cat, q],
   );
 
@@ -134,6 +137,17 @@ function PdvPage() {
         });
     if (error) return void toast.error("Não foi possível adicionar o item.");
     refresh();
+  }
+
+  // Barcode scanners type the code and press Enter: an exact barcode / internal code adds the item at once.
+  function searchKey(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const hit = findByCode(products, q) ?? (shown.length === 1 ? shown[0] : null);
+    if (!hit) { if (q.trim() && shown.length === 0) toast.error("Nenhum produto com este código ou nome no cardápio."); return; }
+    if (!order) return void toast.info("Selecione ou abra uma comanda primeiro.");
+    setQ("");
+    void addProduct(hit);
   }
 
   async function changeQty(i: Item, d: number) {
@@ -211,7 +225,7 @@ function PdvPage() {
             <CardHeader className="space-y-3 pb-2">
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input className="pl-8" placeholder="Buscar produto..." value={q} onChange={(e) => setQ(e.target.value)} />
+                <Input className="pl-8" aria-label="Buscar produto ou código" placeholder="Buscar produto, código ou ler código de barras..." value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={searchKey} />
               </div>
               <Tabs value={cat} onValueChange={setCat}>
                 <TabsList className="flex-wrap">
@@ -228,7 +242,7 @@ function PdvPage() {
                     <article key={p.id} className="min-w-0 rounded-lg border bg-card p-3">
                       <Button variant="ghost" className="h-auto w-full flex-col items-start whitespace-normal p-0 text-left" onClick={() => addProduct(p)} disabled={!order}>
                       <p className="font-medium leading-tight">{p.name}</p>
-                      <p className="text-xs text-muted-foreground">{p.category}</p>
+                      <p className="text-xs text-muted-foreground">{p.category}{catalogCode(p) && <> · <span className="font-mono">{catalogCode(p)}</span></>}</p>
                       <p className="mt-1 font-semibold text-primary">{brl.format(Number(p.price))}</p>
                       </Button><div className="mt-3"><CrudActions name={p.name} disabled={config.role !== "admin"} onEdit={() => setEditingProduct(p)} onDelete={async () => { try { await removeCatalog({ data: { id: p.id, kind: "products" } }); await load(); toast.success("Produto excluído"); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível excluir"); throw e; } }} description="O produto será retirado do catálogo, preservando suas vendas anteriores." /></div>
                     </article>
@@ -434,7 +448,7 @@ function PayDialog({ order, total, onClose, onPaid }: { order: Order | null; tot
 type RecipeLine = { ingredient_id: string; quantity: string };
 
 function ProductDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
-  const empty = { name: "", category: "Lanches", price: "", cost: "" };
+  const empty = { name: "", category: "Lanches", price: "", cost: "", barcode: "" };
   const [f, setF] = useState(empty);
   const [ings, setIngs] = useState<Ingredient[]>([]);
   const [recipe, setRecipe] = useState<RecipeLine[]>([]);
@@ -461,10 +475,12 @@ function ProductDialog({ open, onClose, onSaved }: { open: boolean; onClose: () 
 
   async function save() {
     if (!f.name.trim() || !f.price) return void toast.error("Informe nome e preço.");
+    const invalid = barcodeProblem(f.barcode);
+    if (invalid) return void toast.error(invalid);
     setSaving(true);
     const user_id = await uid();
     const { data, error } = await supabase.from("products").insert({
-      user_id, name: f.name.trim(), category: f.category, price: num(f.price), cost: num(f.cost || "0"),
+      user_id, name: f.name.trim(), category: f.category, price: num(f.price), cost: num(f.cost || "0"), barcode: barcodeForSave(f.barcode),
     }).select().single();
     if (!error) {
       const lines = recipe.filter((r) => r.ingredient_id && num(r.quantity) > 0);
@@ -474,8 +490,9 @@ function ProductDialog({ open, onClose, onSaved }: { open: boolean; onClose: () 
         );
     }
     setSaving(false);
-    if (error) return void toast.error("Não foi possível salvar o produto.");
-    toast.success("Produto cadastrado.");
+    if (error) return void toast.error(catalogWriteError(error, "Não foi possível salvar o produto."));
+    const code = catalogCode(data);
+    toast.success(code ? `Produto cadastrado — código ${code}` : "Produto cadastrado.");
     onClose();
     onSaved();
   }
@@ -487,7 +504,8 @@ function ProductDialog({ open, onClose, onSaved }: { open: boolean; onClose: () 
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Novo produto</DialogTitle></DialogHeader>
         <div className="grid gap-3">
-          <div className="grid gap-1.5"><Label>Nome</Label><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: X-Burguer" /></div>
+          <BarcodeField id="product-barcode" kind="products" value={f.barcode} onChange={(barcode) => setF((x) => ({ ...x, barcode }))} currentName={f.name} onUseDescription={(name) => setF((x) => ({ ...x, name }))} />
+          <div className="grid gap-1.5"><Label htmlFor="product-name">Nome</Label><Input id="product-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: X-Burguer" /></div>
           <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-1.5">
               <Label>Categoria</Label>

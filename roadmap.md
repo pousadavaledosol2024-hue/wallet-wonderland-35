@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Adicionar botão de copiar/enviar o cardápio em Hospedagem e Cardápio & Pedidos, com confirmação e acesso público sem login.
-- [ ] Connect GitHub API in the new workspace (requested 02/12 00:27 UTC); connection card interrupted by the menu-button request.
+- [x] Adicionar botão de copiar/enviar o cardápio em Hospedagem e Cardápio & Pedidos; cópia, alternativa WhatsApp, celular e cardápio publicado sem login verificados; 12 testes passaram. Botões novos ainda não publicados.
+- [x] Connect GitHub API in the new workspace (requested 02/12 00:27 UTC); linked and verified with GET /user (HTTP 200).
 
 - [x] Código de barras (EAN/GTIN) em produtos e estoque, busca automática da descrição (cadastros e base pública Open Food Facts) e código interno INT-0001 para itens sem código; exibido na ficha, estoque e PDV, com leitura rápida por Enter.
 

@@ -53,6 +53,7 @@ import { Route as ApiPublicPricingRouteImport } from './routes/api/public/pricin
 import { Route as ApiPublicReservationsRouteImport } from './routes/api/public/reservations'
 import { Route as ApiPublicRoomsRouteImport } from './routes/api/public/rooms'
 import { Route as ApiPublicSettingsRouteImport } from './routes/api/public/settings'
+import { Route as CardapioPedidoTokenRouteImport } from './routes/cardapio_.pedido.$token'
 import { Route as ApiPublicIcalTokenRouteImport } from './routes/api/public/ical/$token'
 import { Route as ApiPublicJobsSyncIcalRouteImport } from './routes/api/public/jobs/sync-ical'
 
@@ -277,6 +278,11 @@ const ApiPublicSettingsRoute = ApiPublicSettingsRouteImport.update({
   path: '/api/public/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CardapioPedidoTokenRoute = CardapioPedidoTokenRouteImport.update({
+  id: '/cardapio_/pedido/$token',
+  path: '/cardapio/pedido/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicIcalTokenRoute = ApiPublicIcalTokenRouteImport.update({
   id: '/api/public/ical/$token',
   path: '/api/public/ical/$token',
@@ -332,6 +338,7 @@ export interface FileRoutesByFullPath {
   '/api/public/reservations': typeof ApiPublicReservationsRoute
   '/api/public/rooms': typeof ApiPublicRoomsRoute
   '/api/public/settings': typeof ApiPublicSettingsRoute
+  '/cardapio/pedido/$token': typeof CardapioPedidoTokenRoute
   '/api/public/ical/$token': typeof ApiPublicIcalTokenRoute
   '/api/public/jobs/sync-ical': typeof ApiPublicJobsSyncIcalRoute
 }
@@ -379,6 +386,7 @@ export interface FileRoutesByTo {
   '/api/public/reservations': typeof ApiPublicReservationsRoute
   '/api/public/rooms': typeof ApiPublicRoomsRoute
   '/api/public/settings': typeof ApiPublicSettingsRoute
+  '/cardapio/pedido/$token': typeof CardapioPedidoTokenRoute
   '/api/public/ical/$token': typeof ApiPublicIcalTokenRoute
   '/api/public/jobs/sync-ical': typeof ApiPublicJobsSyncIcalRoute
 }
@@ -428,6 +436,7 @@ export interface FileRoutesById {
   '/api/public/reservations': typeof ApiPublicReservationsRoute
   '/api/public/rooms': typeof ApiPublicRoomsRoute
   '/api/public/settings': typeof ApiPublicSettingsRoute
+  '/cardapio_/pedido/$token': typeof CardapioPedidoTokenRoute
   '/api/public/ical/$token': typeof ApiPublicIcalTokenRoute
   '/api/public/jobs/sync-ical': typeof ApiPublicJobsSyncIcalRoute
 }
@@ -477,6 +486,7 @@ export interface FileRouteTypes {
     | '/api/public/reservations'
     | '/api/public/rooms'
     | '/api/public/settings'
+    | '/cardapio/pedido/$token'
     | '/api/public/ical/$token'
     | '/api/public/jobs/sync-ical'
   fileRoutesByTo: FileRoutesByTo
@@ -524,6 +534,7 @@ export interface FileRouteTypes {
     | '/api/public/reservations'
     | '/api/public/rooms'
     | '/api/public/settings'
+    | '/cardapio/pedido/$token'
     | '/api/public/ical/$token'
     | '/api/public/jobs/sync-ical'
   id:
@@ -572,6 +583,7 @@ export interface FileRouteTypes {
     | '/api/public/reservations'
     | '/api/public/rooms'
     | '/api/public/settings'
+    | '/cardapio_/pedido/$token'
     | '/api/public/ical/$token'
     | '/api/public/jobs/sync-ical'
   fileRoutesById: FileRoutesById
@@ -603,6 +615,7 @@ export interface RootRouteChildren {
   ApiPublicReservationsRoute: typeof ApiPublicReservationsRoute
   ApiPublicRoomsRoute: typeof ApiPublicRoomsRoute
   ApiPublicSettingsRoute: typeof ApiPublicSettingsRoute
+  CardapioPedidoTokenRoute: typeof CardapioPedidoTokenRoute
   ApiPublicIcalTokenRoute: typeof ApiPublicIcalTokenRoute
   ApiPublicJobsSyncIcalRoute: typeof ApiPublicJobsSyncIcalRoute
 }
@@ -917,6 +930,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cardapio_/pedido/$token': {
+      id: '/cardapio_/pedido/$token'
+      path: '/cardapio/pedido/$token'
+      fullPath: '/cardapio/pedido/$token'
+      preLoaderRoute: typeof CardapioPedidoTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/ical/$token': {
       id: '/api/public/ical/$token'
       path: '/api/public/ical/$token'
@@ -1006,6 +1026,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicReservationsRoute: ApiPublicReservationsRoute,
   ApiPublicRoomsRoute: ApiPublicRoomsRoute,
   ApiPublicSettingsRoute: ApiPublicSettingsRoute,
+  CardapioPedidoTokenRoute: CardapioPedidoTokenRoute,
   ApiPublicIcalTokenRoute: ApiPublicIcalTokenRoute,
   ApiPublicJobsSyncIcalRoute: ApiPublicJobsSyncIcalRoute,
 }

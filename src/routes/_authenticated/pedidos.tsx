@@ -14,18 +14,21 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { kitchenStatus, menuCategories, type KitchenStatus } from "@/lib/night-menu";
+import { parseChangeLog, staffChangeBlock } from "@/lib/menu-order-changes";
+import { OrderHistory, StaffOrderCancelDialog, StaffOrderEditDialog } from "@/components/order-change-dialogs";
 
 type Product = { id: string; name: string; description: string | null; category: string; price: number; on_menu: boolean; active: boolean };
-type Order = { id: string; number: number; customer_name: string | null; table_label: string | null; total: number; kitchen_status: KitchenStatus; origin: string; order_notes: string | null; opened_at: string; reservation_id: string | null; requested_room_id: string | null; status: string; order_items: { id: string; product_name: string; quantity: number; total: number }[] };
+type Order = { id: string; number: number; customer_name: string | null; table_label: string | null; total: number; kitchen_status: KitchenStatus; origin: string; order_notes: string | null; opened_at: string; reservation_id: string | null; requested_room_id: string | null; status: string; change_log: unknown; cancelled_at: string | null; cancel_reason: string | null; cancelled_by: string | null; order_items: { id: string; product_id: string | null; product_name: string; quantity: number; unit_price: number; total: number; created_at: string }[] };
 
 const nightOptions = queryOptions({ queryKey: ["cardapio-noturno"], queryFn: async () => {
   const since = new Date(Date.now() - 36 * 3600000).toISOString();
   const [p, o] = await Promise.all([
     supabase.from("products").select("id, name, description, category, price, on_menu, active").in("category", [...menuCategories]).eq("active", true).order("name"),
-    supabase.from("orders").select("id, number, customer_name, table_label, total, kitchen_status, origin, order_notes, opened_at, reservation_id, requested_room_id, status, order_items(id, product_name, quantity, total)").not("kitchen_status", "is", null).or(`kitchen_status.neq.entregue,opened_at.gte.${since}`).order("opened_at", { ascending: false }).limit(100),
+    supabase.from("orders").select("id, number, customer_name, table_label, total, kitchen_status, origin, order_notes, opened_at, reservation_id, requested_room_id, status, change_log, cancelled_at, cancel_reason, cancelled_by, order_items(id, product_id, product_name, quantity, unit_price, total, created_at)").not("kitchen_status", "is", null).or(`kitchen_status.in.(pendente,em_preparo),opened_at.gte.${since}`).order("opened_at", { ascending: false }).limit(100),
   ]);
   if (p.error) throw p.error; if (o.error) throw o.error;
-  return { products: p.data as Product[], orders: o.data as unknown as Order[] };
+  const orders = (o.data as unknown as Order[]).map(x => ({ ...x, order_items: [...x.order_items].sort((a, b) => a.created_at.localeCompare(b.created_at)) }));
+  return { products: p.data as Product[], orders };
 } });
 
 export const Route = createFileRoute("/_authenticated/pedidos")({
@@ -35,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/pedidos")({
 });
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v));
-const tone: Record<KitchenStatus, string> = { pendente: "bg-destructive text-destructive-foreground", em_preparo: "bg-accent text-accent-foreground", entregue: "bg-secondary text-secondary-foreground" };
+const tone: Record<KitchenStatus, string> = { pendente: "bg-destructive text-destructive-foreground", em_preparo: "bg-accent text-accent-foreground", entregue: "bg-secondary text-secondary-foreground", cancelado: "bg-muted text-muted-foreground" };
 const empty = { name: "", description: "", category: menuCategories[0] as string, price: "" };
 
 function PedidosPage() {
@@ -44,6 +47,8 @@ function PedidosPage() {
   const [form, setForm] = useState<typeof empty & { id?: string } | null>(null);
   const [charge, setCharge] = useState<{ order: Order; reservation: { id: string; guest_name: string } } | null>(null);
   const [chargeBusy, setChargeBusy] = useState(false);
+  const [editing, setEditing] = useState<Order | null>(null);
+  const [cancelling, setCancelling] = useState<Order | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["cardapio-noturno"] });
   useEffect(() => {
     const ch = supabase.channel(`pedidos-${Math.random().toString(36).slice(2)}`)
@@ -106,13 +111,27 @@ function PedidosPage() {
           <div className="flex items-start justify-between gap-2"><div><p className="font-semibold">#{o.number} · {o.table_label || "Balcão"}</p><p className="text-muted-foreground">{o.customer_name || "Sem nome"} · {new Date(o.opened_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</p></div><span className={`rounded px-2 py-0.5 text-xs ${tone[o.kitchen_status]}`}>{o.origin === "cardapio" ? "Site" : "Painel"}</span></div>
           <ul className="space-y-0.5">{o.order_items.map(i => <li key={i.id} className="flex justify-between gap-2"><span>{Number(i.quantity)}x {i.product_name}</span><span>{brl(i.total)}</span></li>)}</ul>
           {o.order_notes && <p className="text-xs text-muted-foreground">Obs.: {o.order_notes}</p>}
+          {parseChangeLog(o.change_log).some(h => h.kind === "alterado") && <Badge variant="outline" className="border-primary/50 text-primary">Pedido alterado</Badge>}
           <div className="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>{brl(o.total)}</span></div>
           {o.origin === 'cardapio' && o.requested_room_id && !o.reservation_id && o.status === 'aberta' && <Button variant="outline" size="sm" className="min-h-9 h-auto w-full whitespace-normal" disabled={chargeBusy} onClick={() => void reviewCharge(o)}>Confirmar cobrança na conta do quarto</Button>}
+          <OrderHistory entries={parseChangeLog(o.change_log)} />
+          {staffChangeBlock(o) ? <p className="text-xs text-muted-foreground">{staffChangeBlock(o)}</p> : <div className="grid grid-cols-2 gap-2">
+            <Button size="sm" variant="outline" onClick={() => setEditing(o)}>Alterar</Button>
+            <Button size="sm" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground" onClick={() => setCancelling(o)}>Cancelar</Button>
+          </div>}
           {col === "pendente" && <Button size="sm" className="w-full" onClick={() => void setStatus(o, "em_preparo")}>Iniciar preparo</Button>}
           {col === "em_preparo" && <Button size="sm" className="w-full" onClick={() => void setStatus(o, "entregue")}>{o.reservation_id ? "Entregue / adicionar à conta do quarto" : "Marcar como entregue"}</Button>}
           {col === "entregue" && <p className="text-xs text-muted-foreground">{o.reservation_id ? "Na conta do quarto — cobrado no check-out." : "Sem quarto vinculado — receba no PDV."}</p>}
         </article>)}
       </div>)}</div>
+      {data.orders.some(o => o.kitchen_status === "cancelado") && <div className="space-y-2 rounded-lg border bg-card p-3"><h4 className="font-semibold">Cancelados recentemente</h4>
+        <ul className="grid gap-2 md:grid-cols-2">{data.orders.filter(o => o.kitchen_status === "cancelado").map(o => <li key={o.id} className="space-y-1 rounded-md border bg-background p-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">#{o.number} · {o.table_label || "Balcão"} · {o.customer_name || "Sem nome"}</p><span className={`rounded px-2 py-0.5 text-xs ${tone.cancelado}`}>Cancelado {o.cancelled_by === "hospede" ? "pelo hóspede" : "pela pousada"}</span></div>
+          <p className="text-muted-foreground line-through">{o.order_items.map(i => `${Number(i.quantity)}x ${i.product_name}`).join(", ")}</p>
+          <p className="text-xs text-muted-foreground">{o.cancelled_at ? new Date(o.cancelled_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : ""}{o.cancel_reason ? ` · Motivo: ${o.cancel_reason}` : ""} · Itens devolvidos ao estoque · Valor não cobrado</p>
+          <OrderHistory entries={parseChangeLog(o.change_log)} />
+        </li>)}</ul>
+      </div>}
     </section>
     <section className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-semibold">Cardápio noturno</h3><Button onClick={() => setForm({ ...empty })}><Plus className="h-4 w-4" />Incluir item</Button></div>
       {menuCategories.map(cat => <div key={cat} className="space-y-2 rounded-lg border bg-card p-3"><h4 className="font-semibold">{cat}</h4>
@@ -127,6 +146,8 @@ function PedidosPage() {
     <Dialog open={Boolean(charge)} onOpenChange={open => { if (!open && !chargeBusy) setCharge(null); }}><DialogContent><DialogHeader><DialogTitle>Confirmar cobrança na estadia</DialogTitle></DialogHeader>
       {charge && <div className="space-y-4 text-sm"><p>Pedido #{charge.order.number} · {charge.order.table_label} · <strong>{brl(charge.order.total)}</strong></p><p>Hóspede da estadia: <strong>{charge.reservation.guest_name}</strong></p><p className="text-muted-foreground">Valor a cobrar no check-out desta estadia.</p><div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={chargeBusy} onClick={() => setCharge(null)}>Cancelar</Button><Button disabled={chargeBusy} onClick={() => void confirmCharge()}>{chargeBusy ? 'Confirmando…' : 'Lançar na estadia deste hóspede'}</Button></div></div>}
     </DialogContent></Dialog>
+    <StaffOrderEditDialog order={editing} products={data.products} onClose={() => setEditing(null)} onSaved={() => void refresh()} />
+    <StaffOrderCancelDialog order={cancelling} onClose={() => setCancelling(null)} onCancelled={() => void refresh()} />
     <Dialog open={!!form} onOpenChange={o => !o && setForm(null)}><DialogContent><DialogHeader><DialogTitle>{form?.id ? "Editar item" : "Novo item"}</DialogTitle></DialogHeader>
       {form && <div className="space-y-3">
         <div className="grid gap-1.5"><Label htmlFor="pn">Nome</Label><Input id="pn" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>

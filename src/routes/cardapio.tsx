@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { MessageCircle, Minus, Plus, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,9 @@ export const Route = createFileRoute("/cardapio")({
 
 type Item = { id: string; nome: string; descricao: string | null; categoria: string; preco: number };
 type Menu = { categorias: string[]; quartos: { id: string; nome: string }[]; itens: Item[] };
-type Priced = { local: string; itens: { nome: string; quantidade: number; total: number }[]; total: number; numero?: number };
+type Priced = { local: string; itens: { nome: string; quantidade: number; total: number }[]; total: number; numero?: number; token?: string };
+type Recent = { token: string; numero: number; at: string };
+const RECENT_KEY = "vds-cardapio-pedidos";
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
 
 function CardapioPage() {
@@ -29,6 +31,9 @@ function CardapioPage() {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [nome, setNome] = useState(""); const [quarto, setQuarto] = useState(""); const [obs, setObs] = useState("");
   const [busy, setBusy] = useState(false); const [done, setDone] = useState<Priced | null>(null);
+  const [recent, setRecent] = useState<Recent[]>([]);
+  // Tracking links of this device's recent orders, so the guest can come back to change or cancel.
+  useEffect(() => { try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]"); if (Array.isArray(v)) setRecent(v.filter((r): r is Recent => typeof r?.token === "string" && typeof r?.numero === "number").slice(0, 5)); } catch { /* ignore */ } }, []);
   useEffect(() => { fetch("/api/cardapio").then(r => r.ok ? r.json() : Promise.reject()).then(setMenu).catch(() => setError("Cardápio indisponível no momento.")); }, []);
   const lines = useMemo(() => Object.entries(cart).filter(([, q]) => q > 0), [cart]);
   const estimate = lines.reduce((s, [id, q]) => s + (menu?.itens.find(i => i.id === id)?.preco ?? 0) * q, 0);
@@ -44,7 +49,14 @@ function CardapioPage() {
       const body = await res.json();
       if (!res.ok) throw Error(body.error ?? "Não foi possível enviar.");
       const priced = body as Priced;
-      if (registrar) { setDone(priced); setCart({}); }
+      if (registrar) {
+        setDone(priced); setCart({});
+        if (priced.token && priced.numero) {
+          const next = [{ token: priced.token, numero: priced.numero, at: new Date().toISOString() }, ...recent.filter(r => r.token !== priced.token)].slice(0, 5);
+          setRecent(next);
+          try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+        }
+      }
       else {
         const text = orderWhatsappText(nome, priced.local, { lines: priced.itens.map(i => ({ id: "", name: i.nome, quantity: i.quantidade, unitPrice: 0, total: i.total })), total: priced.total }, obs);
         window.open(`https://wa.me/${POUSADA_WHATSAPP}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
@@ -56,7 +68,8 @@ function CardapioPage() {
   return <div className="min-h-screen bg-background pb-40">
     <header className="border-b bg-card"><div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4"><img src="/logo.png" alt="" className="h-10 w-10 rounded-full object-contain" /><div><h1 className="text-xl font-semibold">Cardápio Noturno</h1><p className="text-sm text-muted-foreground">Pousada Vale do Sol</p></div></div></header>
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-      {done && <div role="status" className="rounded-lg border border-primary/40 bg-card p-4"><p className="font-semibold">Pedido nº {done.numero} recebido!</p><p className="text-sm text-muted-foreground">Total {brl(done.total)} · {done.local}. A cozinha já foi avisada.</p></div>}
+      {done && <div role="status" className="rounded-lg border border-primary/40 bg-card p-4"><p className="font-semibold">Pedido nº {done.numero} recebido!</p><p className="text-sm text-muted-foreground">Total {brl(done.total)} · {done.local}. A cozinha já foi avisada.</p>{done.token && <Button asChild size="sm" className="mt-2"><Link to="/cardapio/pedido/$token" params={{ token: done.token }}>Acompanhar, alterar ou cancelar</Link></Button>}</div>}
+      {recent.length > 0 && <section className="space-y-2 rounded-lg border bg-card p-4"><h2 className="font-semibold">Seus pedidos recentes</h2><ul className="flex flex-wrap gap-2">{recent.map(r => <li key={r.token}><Button asChild variant="outline" size="sm"><Link to="/cardapio/pedido/$token" params={{ token: r.token }}>Pedido nº {r.numero}</Link></Button></li>)}</ul></section>}
       {!menu && !error && <p className="text-muted-foreground">Carregando cardápio…</p>}
       {menu && menu.itens.length === 0 && <p className="text-muted-foreground">Nenhum item disponível agora.</p>}
       {menu?.categorias.map(cat => {

@@ -162,10 +162,9 @@ function PdvPage() {
 
   async function cancelOrder(o: Order) {
 
-    const { error: itemError } = await supabase.from("order_items").delete().eq("order_id", o.id);
-    if (itemError) throw Error("Não foi possível remover os itens.");
-    const { error } = await supabase.from("orders").update({ status: "cancelada", closed_at: new Date().toISOString() }).eq("id", o.id);
-    if (error) throw Error("Não foi possível cancelar a comanda.");
+    // Same cancellation as the kitchen: items stay in the history and their ingredients return to stock.
+    const { error } = await supabase.rpc("staff_cancel_order", { _order: o.id, _reason: "Cancelada no PDV" });
+    if (error) throw Error(error.code === "P0001" ? error.message : "Não foi possível cancelar a comanda.");
     setSelected(null);
     toast.success("Comanda cancelada.");
     load();

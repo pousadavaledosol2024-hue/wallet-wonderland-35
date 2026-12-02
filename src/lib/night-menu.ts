@@ -1,6 +1,6 @@
 export const menuCategories = ["Lanches", "Porções", "Refeições rápidas", "Bebidas"] as const;
 export const POUSADA_WHATSAPP = "5513991999253";
-export const kitchenStatus = { pendente: "Pendente", em_preparo: "Em preparo", entregue: "Entregue / Na conta do quarto" } as const;
+export const kitchenStatus = { pendente: "Pendente", em_preparo: "Em preparo", entregue: "Entregue / Na conta do quarto", cancelado: "Cancelado" } as const;
 export type KitchenStatus = keyof typeof kitchenStatus;
 
 export type MenuItem = { id: string; name: string; price: number };

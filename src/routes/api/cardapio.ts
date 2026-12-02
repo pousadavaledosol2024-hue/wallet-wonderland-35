@@ -43,10 +43,11 @@ export const Route = createFileRoute('/api/cardapio')({ server: { handlers: {
     if (!body.registrar) return resumo;
     const db = await admin();
     // A public room identifier is a delivery request, never authority to bill a stay.
-    const { data: order, error } = await db.from('orders').insert({ user_id: PUBLIC_ACCOUNT, customer_name: body.nome, table_label: place, requested_room_id: room?.id ?? null, reservation_id: null, status: 'aberta', kitchen_status: 'pendente', origin: 'cardapio', order_notes: body.observacoes || null }).select('id, number').single();
+    const { data: order, error } = await db.from('orders').insert({ user_id: PUBLIC_ACCOUNT, customer_name: body.nome, table_label: place, requested_room_id: room?.id ?? null, reservation_id: null, status: 'aberta', kitchen_status: 'pendente', origin: 'cardapio', order_notes: body.observacoes || null }).select('id, number, guest_token').single();
     if (error || !order) throw new ApiError(503, 'Não foi possível registrar o pedido.');
     const { error: itemsError } = await db.from('order_items').insert(priced.lines.map(l => ({ user_id: PUBLIC_ACCOUNT, order_id: order.id, product_id: l.id, product_name: l.name, quantity: l.quantity, unit_price: l.unitPrice })));
     if (itemsError) { await db.from('orders').delete().eq('id', order.id); throw new ApiError(503, 'Não foi possível registrar o pedido.'); }
-    return { ...resumo, id: order.id, numero: order.number, status: 'pendente' };
+    // The tracking token lets the guest follow, change or cancel this order before the kitchen starts.
+    return { ...resumo, id: order.id, numero: order.number, status: 'pendente', token: order.guest_token, acompanhar: `/cardapio/pedido/${order.guest_token}` };
   }),
 } } });

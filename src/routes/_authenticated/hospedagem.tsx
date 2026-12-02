@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { AdminHeader } from "@/components/admin-header";
+import { MenuShare } from "@/components/menu-share";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -131,6 +132,7 @@ function HospedagemPage() {
             <p className="text-sm text-muted-foreground">Ocupação, quartos e estadias</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <MenuShare />
             <CounterReservationButton rooms={rooms} reservations={reservations} settings={config.settings as Record<string, string>} />
             <QuoteSimulator rooms={rooms} />
             <ManualBlockButton rooms={rooms} />

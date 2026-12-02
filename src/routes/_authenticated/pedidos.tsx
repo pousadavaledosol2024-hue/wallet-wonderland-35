@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Copy, ExternalLink, Plus } from "lucide-react";
+import { ExternalLink, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ConfigShell, configHead } from "@/components/config-shell";
+import { MenuShare } from "@/components/menu-share";
 import { CrudActions } from "@/components/crud-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,10 +96,9 @@ function PedidosPage() {
     const { error } = await supabase.from("products").update({ active: false, on_menu: false }).eq("id", p.id);
     if (error) { toast.error("Não foi possível excluir."); throw error; } refresh();
   }
-  const link = typeof window !== "undefined" ? `${window.location.origin}/cardapio` : "/cardapio";
   const columns: KitchenStatus[] = ["pendente", "em_preparo", "entregue"];
 
-  return <ConfigShell title="Cardápio & Pedidos" action={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void navigator.clipboard.writeText(link).then(() => toast.success("Link do cardápio copiado."))}><Copy className="h-4 w-4" />Copiar link do cardápio</Button><Button variant="outline" asChild><a href="/cardapio" target="_blank" rel="noopener"><ExternalLink className="h-4 w-4" />Abrir cardápio</a></Button></div>}>
+  return <ConfigShell title="Cardápio & Pedidos" action={<div className="flex flex-wrap gap-2"><MenuShare /><Button variant="outline" asChild><a href="/cardapio" target="_blank" rel="noopener"><ExternalLink className="h-4 w-4" />Abrir cardápio</a></Button></div>}>
     <section className="space-y-3"><h3 className="text-lg font-semibold">Pedidos em tempo real</h3>
       <div className="grid gap-4 md:grid-cols-3">{columns.map(col => <div key={col} className="space-y-2 rounded-lg border bg-card p-3">
         <div className="flex items-center justify-between"><h4 className="font-semibold">{kitchenStatus[col]}</h4><Badge variant="outline">{data.orders.filter(o => o.kitchen_status === col).length}</Badge></div>

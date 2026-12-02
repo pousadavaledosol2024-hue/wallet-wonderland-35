@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Adicionar botão de copiar/enviar o cardápio em Hospedagem e Cardápio & Pedidos, com confirmação e acesso público sem login.
+- [ ] Connect GitHub API in the new workspace (requested 02/12 00:27 UTC); connection card interrupted by the menu-button request.
+
 - [x] Código de barras (EAN/GTIN) em produtos e estoque, busca automática da descrição (cadastros e base pública Open Food Facts) e código interno INT-0001 para itens sem código; exibido na ficha, estoque e PDV, com leitura rápida por Enter.
 
 - [x] Autopreenchimento da ficha do hóspede por nome ou CPF em Hospedagem (balcão, check-in, acompanhantes), com lista de sugestões e empresas parceiras; CPF com pontuação, nome sem acento, lista e ficha manual conferidos.

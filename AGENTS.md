@@ -36,4 +36,4 @@
 - Reservation occupants (adults and children) link to FNRH guest records through the account-scoped reservation_guests table; the titular stays in sync with reservations.guest_id via trigger, and the reservation details dialog lists, links and unlinks occupants client-side under RLS.
 - External FNRH uses scoped intake/snapshots for safety; see src/lib/AGENTS.md.
 
-- Menu order changes use token-scoped guest and account-scoped staff row-locked RPCs, with shared tested UI rules; cancellations retain lines and append history while returning stock once, so billing and stock stay consistent.
+- Menu order edits/cancellations follow src/lib/AGENTS.md.

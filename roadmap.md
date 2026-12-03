@@ -1,7 +1,7 @@
 # Roadmap
 
 - [x] Alterar/cancelar pedidos do cardápio: hóspede só antes do preparo (com confirmação e aviso), cozinha/admin a qualquer momento com motivo; estoque devolvido, totais e conta do quarto recalculados, histórico visível. Fluxo hóspede/cozinha verificado no navegador; pedidos de teste removidos.
-- [ ] Connect GitHub API in the new workspace (requested 02/12 20:15 UTC).
+- [x] Connect GitHub API in the new workspace (requested 02/12 20:15 UTC); linked and verified with GET /user (HTTP 200).
 
 - [x] Adicionar botão de copiar/enviar o cardápio em Hospedagem e Cardápio & Pedidos; cópia, alternativa WhatsApp, celular e cardápio publicado sem login verificados; 12 testes passaram. Botões novos ainda não publicados.
 - [x] Connect GitHub API in the new workspace (requested 02/12 00:27 UTC); linked and verified with GET /user (HTTP 200).

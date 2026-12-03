@@ -54,7 +54,9 @@ describe("histórico", () => {
   ]);
   it("descreve alteração e cancelamento", () => {
     expect(log).toHaveLength(2);
-    expect(describeChange(log[0]!)).toEqual(["X-Burguer: 2 → 1", "Refrigerante removido", "Suco adicionado (1)", "Observações alteradas"]);
-    expect(describeChange(log[1]!)).toEqual(["Pedido cancelado — Cancelado pelo hóspede antes do preparo"]);
+    const first = log[0], second = log[1];
+    if (!first || !second) throw Error("Missing history entries");
+    expect(describeChange(first)).toEqual(["X-Burguer: 2 → 1", "Refrigerante removido", "Suco adicionado (1)", "Observações alteradas"]);
+    expect(describeChange(second)).toEqual(["Pedido cancelado — Cancelado pelo hóspede antes do preparo"]);
   });
 });

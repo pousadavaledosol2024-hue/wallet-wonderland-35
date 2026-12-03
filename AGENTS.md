@@ -35,3 +35,5 @@
 - The public site is a separate project with its own backend; it reads and writes panel data only through the no-store `/api` routes (plan in docs/site-publico-sincronizacao.md), never shared keys or copied tables, so the panel stays the single source of truth.
 - Reservation occupants (adults and children) link to FNRH guest records through the account-scoped reservation_guests table; the titular stays in sync with reservations.guest_id via trigger, and the reservation details dialog lists, links and unlinks occupants client-side under RLS.
 - External FNRH uses scoped intake/snapshots for safety; see src/lib/AGENTS.md.
+
+- Menu order changes use token-scoped guest and account-scoped staff row-locked RPCs, with shared tested UI rules; cancellations retain lines and append history while returning stock once, so billing and stock stay consistent.

@@ -59,6 +59,17 @@ export const cepOf = (address: string | null | undefined) => address?.match(/\b(
 const houseNumber = (address: string) => address.replace(/\b\d{5}-?\d{3}\b/, "").match(/,\s*(?:n[ºo°.]?\s*)?(\d+[A-Za-z]?)/i)?.[1] ?? "S/N";
 
 /**
+ * Check-in moment as Brasília wall-clock time. The FNRH compares it with its own local clock, so a UTC value reads
+ * as hours in the future ("Data de checkin não pode ser superior a data atual"). Kept one minute behind "now" to
+ * absorb clock differences, without leaving the current local day.
+ */
+export function fnrhCheckInAt(ref: Date): string {
+  const wall = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(d).replace(" ", "T");
+  const now = wall(ref), earlier = wall(new Date(ref.getTime() - 60_000));
+  return `${earlier.slice(0, 10) === now.slice(0, 10) ? earlier : `${now.slice(0, 10)}T00:00:00`}Z`;
+}
+
+/**
  * Builds the FNRH v2 /hospedagem/registrar body from linked occupants (all with check-in done).
  * The layout lives only here; problems are reported per guest so the panel can show what to fix.
  */
@@ -73,7 +84,7 @@ export function buildFnrhPayload(stay: Stay, guests: { is_primary: boolean; gues
   const titularType = titular?.document_type?.toUpperCase().startsWith("PASS") ? "PASSAPORTE" : "CPF";
   let adults = 0, minors = 0;
   const motivo = purposeId(stay.travel_purpose || noteValue(stay.notes, "Motivo")), transporte = transportId(noteValue(stay.notes, "Transporte"));
-  const checkIn = ref.toISOString().replace(/\.\d{3}Z$/, "Z");
+  const checkIn = fnrhCheckInAt(ref);
   const checkedIn = stay.status === undefined || stay.status === "hospedado";
   const dados_hospede = guests.map(({ guest: g, is_primary }) => {
     const age = guestAge(g.birth_date, ref), faixa = ageGroup(age);

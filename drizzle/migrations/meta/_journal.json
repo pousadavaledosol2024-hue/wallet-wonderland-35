@@ -393,6 +393,13 @@
       "when": 1796172829097,
       "tag": "0055_menu_order_changes_cancellation",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796349596464,
+      "tag": "0056_reservation_guard_only_on_occupancy_change",
+      "breakpoints": true
     }
   ]
 }

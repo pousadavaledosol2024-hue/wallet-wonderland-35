@@ -35,7 +35,8 @@ export const manageReservation = createServerFn({ method: "POST" }).middleware([
   if (data.action === "amount") {
     // The charged amount stays editable for every open stay, including after check-in; the balance is always total − received.
     const total = Math.round(data.total * 100) / 100;
-    const { data: row } = await context.supabase.from("reservations").update({ total_amount: total }).eq("id", data.id).eq("user_id", account).in("status", ["pre_reserva", "confirmada", "hospedado"]).lte("paid_amount", total).select("id").maybeSingle();
+    const { data: row, error: amountError } = await context.supabase.from("reservations").update({ total_amount: total }).eq("id", data.id).eq("user_id", account).in("status", ["pre_reserva", "confirmada", "hospedado"]).lte("paid_amount", total).select("id").maybeSingle();
+    if (amountError) { console.error("reservation amount update failed", amountError.code, amountError.message); throw Error(`Não foi possível atualizar o valor cobrado: ${amountError.message}`); }
     if (!row) throw Error(Number(reservation.paid_amount) > total ? `O valor cobrado não pode ficar abaixo do que já foi recebido (R$ ${Number(reservation.paid_amount).toFixed(2).replace(".", ",")}). Corrija o recebimento no Caixa antes de reduzir.` : "Não foi possível atualizar o valor cobrado.");
     return { ok: true };
   }
@@ -58,7 +59,8 @@ export const manageReservation = createServerFn({ method: "POST" }).middleware([
     if (breakfastError || !row) throw Error("Não foi possível atualizar a opção de café da manhã.");
   } else {
     const { data: row, error: updateError } = await context.supabase.from("reservations").update({ guest_name: data.name, guest_phone: data.phone || null, guest_email: data.email || null, guest_document: data.document || null, notes: data.notes || null, ota_locator: isOtaReservation(reservation) ? otaLocator({ ota_locator: data.locator ?? reservation.ota_locator, notes: data.notes }) : null }).eq("id", data.id).eq("user_id", account).in("status", ["pre_reserva", "confirmada", "hospedado"]).select("id").single();
-    if (updateError || !row) throw Error("Não foi possível atualizar a ficha do hóspede.");
+    if (updateError) console.error("reservation edit failed", updateError.code, updateError.message);
+    if (updateError || !row) throw Error(updateError?.message ? `Não foi possível atualizar a ficha do hóspede: ${updateError.message}` : "Não foi possível atualizar a ficha do hóspede.");
   }
   return { ok: true };
 });

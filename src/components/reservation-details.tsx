@@ -3,7 +3,7 @@ import { candidateMatches } from "@/lib/guest-autofill";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, money, origin, todayISO, managementOptions, isChannelBlock, type Reservation } from "@/lib/management";
 import { canCheckIn, paymentAmount, paymentStatus } from "@/lib/reservation-flow";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { configOptions } from "@/lib/admin-config";
@@ -25,7 +25,7 @@ import { fnrhLabel, type FnrhStatus } from "@/lib/fnrh";
 import { resendFnrh } from "@/lib/fnrh.functions";
 import { precheckinPath, precheckinWhatsApp } from "@/lib/precheckin";
 import { Copy, MessageCircle } from "lucide-react";
-import { reservationFinancialSummary, suggestedStayTotal } from "@/lib/reservation-amount";
+import { parseReservationAmount, reservationFinancialSummary, suggestedStayTotal } from "@/lib/reservation-amount";
 import { ORIGIN_CHANNELS, ORIGIN_LABELS, isOtaReservation, originChannel, otaLocator, reservationOrigin, type OriginKind } from "@/lib/ota-reservation";
 import { isOtaPayment } from "@/lib/payment-methods";
 import { NfseReservationAction } from "@/components/nfse-reservation";
@@ -44,7 +44,11 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
   const [method, setMethod] = useState("Pix"), [channel, setChannel] = useState(""), [otaTotal, setOtaTotal] = useState("");
   const [editing, setEditing] = useState(false), [busy, setBusy] = useState(false);
   const [fields, setFields] = useState({ name: "", phone: "", email: "", document: "", notes: "", locator: "" });
-  useEffect(() => { setEditing(false); if (reservation) setFields({ name: reservation.guest_name, phone: reservation.guest_phone ?? "", email: reservation.guest_email ?? "", document: reservation.guest_document ?? "", notes: reservation.notes ?? "", locator: otaLocator(reservation) ?? "" }); }, [reservation]);
+  const editForm = useRef<HTMLFormElement>(null);
+  // Only a different reservation closes the edit form; background refreshes of the same one must not discard it.
+  useEffect(() => { setEditing(false); }, [reservation?.id]);
+  useEffect(() => { if (editing) { editForm.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); editForm.current?.querySelector("input")?.focus({ preventScroll: true }); } }, [editing]);
+  const startEditing = () => { if (!reservation) return; setFields({ name: reservation.guest_name, phone: reservation.guest_phone ?? "", email: reservation.guest_email ?? "", document: reservation.guest_document ?? "", notes: reservation.notes ?? "", locator: otaLocator(reservation) ?? "" }); setEditing(true); };
   useEffect(() => { setPaymentOpen(false); setAmount(""); setKind("integral"); setMethod("Pix"); setChannel(""); setOtaTotal(""); }, [reservation?.id]);
   if (reservation && isChannelBlock(reservation)) return <ChannelBlockDialog block={reservation} roomName={roomName ?? room?.name} admin={config.role === "admin"} onClose={onClose} />;
   if (reservation?.status === "bloqueio") return <ManualBlockForm rooms={config.rooms} block={reservation} open onOpenChange={(open) => { if (!open) onClose(); }} />;
@@ -96,8 +100,9 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
             <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? "Confirmando..." : "Confirmar recebimento"}</Button><Button type="button" variant="outline" disabled={busy} onClick={() => setPaymentOpen(false)}>Cancelar</Button></div>
           </form>}
         </section>}
-        <CrudActions name="reserva" disabled={busy || locked} deleteDisabled={config.role !== "admin" || reservation.status === "hospedado" || Number(reservation.paid_amount) > 0} reason="Reservas importadas, históricas ou com pagamentos/estadia devem ser preservadas." onEdit={() => setEditing(true)} deleteLabel="Cancelar" description="Cancelar esta reserva e liberar suas datas? O histórico será mantido. Reservas com comandas não podem ser canceladas aqui." onDelete={async () => { try { await manage({ data: { action: "cancel", id: reservation.id } }); await qc.invalidateQueries({ queryKey: ["management"] }); onClose(); toast.success("Reserva cancelada"); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível cancelar"); throw e; } }} />
-        {editing && <form className="space-y-3 border-t pt-4" onSubmit={async e => { e.preventDefault(); setBusy(true); try { await manage({ data: { action: "edit", id: reservation.id, ...fields } }); await qc.invalidateQueries({ queryKey: ["management"] }); toast.success("Ficha atualizada"); onClose(); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível alterar"); } finally { setBusy(false); } }}>{([["name", "Nome"], ["document", "Documento"], ["phone", "Telefone"], ["email", "E-mail"]] as const).map(([key, label]) => <div key={key} className="space-y-1"><Label htmlFor={`reservation-${key}`}>{label}</Label><Input id={`reservation-${key}`} type={key === "email" ? "email" : "text"} maxLength={key === "phone" ? 30 : key === "document" ? 60 : 120} required={key === "name"} value={fields[key]} onChange={e => setFields({ ...fields, [key]: e.target.value })} /></div>)}<Label htmlFor="reservation-notes">Observações</Label><Textarea id="reservation-notes" maxLength={5000} value={fields.notes} onChange={e => setFields({ ...fields, notes: e.target.value })} /><div className="flex gap-2"><Button type="submit" disabled={busy}>Salvar alterações</Button><Button type="button" variant="outline" disabled={busy} onClick={() => setEditing(false)}>Cancelar</Button></div></form>}
+        <CrudActions name="reserva" disabled={busy || locked} deleteDisabled={config.role !== "admin" || reservation.status === "hospedado" || Number(reservation.paid_amount) > 0} reason="Reservas importadas, históricas ou com pagamentos/estadia devem ser preservadas." onEdit={startEditing} deleteLabel="Cancelar" description="Cancelar esta reserva e liberar suas datas? O histórico será mantido. Reservas com comandas não podem ser canceladas aqui." onDelete={async () => { try { await manage({ data: { action: "cancel", id: reservation.id } }); await qc.invalidateQueries({ queryKey: ["management"] }); onClose(); toast.success("Reserva cancelada"); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível cancelar"); throw e; } }} />
+        {locked && Boolean(reservation.import_feed_id) && OPEN.includes(reservation.status) && <p className="text-sm text-muted-foreground">Reserva importada do canal: os dados do hóspede vêm das fichas FNRH. Use "Editar origem e número da reserva OTA" para alterar o localizador e as observações.</p>}
+        {editing && <form ref={editForm} className="space-y-3 border-t pt-4" onSubmit={async e => { e.preventDefault(); setBusy(true); try { await manage({ data: { action: "edit", id: reservation.id, ...fields } }); await qc.invalidateQueries({ queryKey: ["management"] }); toast.success("Ficha atualizada"); onClose(); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível alterar"); } finally { setBusy(false); } }}>{([["name", "Nome"], ["document", "Documento"], ["phone", "Telefone"], ["email", "E-mail"]] as const).map(([key, label]) => <div key={key} className="space-y-1"><Label htmlFor={`reservation-${key}`}>{label}</Label><Input id={`reservation-${key}`} type={key === "email" ? "email" : "text"} maxLength={key === "phone" ? 30 : key === "document" ? 60 : 120} required={key === "name"} value={fields[key]} onChange={e => setFields({ ...fields, [key]: e.target.value })} /></div>)}<Label htmlFor="reservation-notes">Observações</Label><Textarea id="reservation-notes" maxLength={5000} value={fields.notes} onChange={e => setFields({ ...fields, notes: e.target.value })} /><div className="flex gap-2"><Button type="submit" disabled={busy}>Salvar alterações</Button><Button type="button" variant="outline" disabled={busy} onClick={() => setEditing(false)}>Cancelar</Button></div></form>}
       </div>}
     </DialogContent>
   </Dialog>;
@@ -235,17 +240,19 @@ function AmountEditor({ reservation, roomRate, settings }: { reservation: Reserv
   if (!OPEN.includes(reservation.status)) return null;
   const total = Number(reservation.total_amount), paid = Number(reservation.paid_amount);
   const suggested = suggestedStayTotal(reservation, roomRate, settings);
-  const next = Number(value.replace(",", "."));
+  const next = parseReservationAmount(value);
+  const invalid = next === null ? "Informe um valor válido, por exemplo 145 ou 145,00." : next < paid ? `O valor não pode ficar abaixo do já recebido (${money.format(paid)}).` : null;
   return <div className="space-y-2">
     {total === 0 && <p className="text-warning">Valor cobrado ainda não informado. Informe o valor da estadia para calcular o saldo.</p>}
     <dl className="flex flex-wrap justify-between gap-2 text-muted-foreground"><dt>Saldo a receber</dt><dd className="font-medium text-foreground">{money.format(Math.max(0, total - paid))}</dd></dl>
-    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setValue(total > 0 ? total.toFixed(2) : ""); setOpen(!open); }}>Editar valor cobrado</Button>
-    {open && <form className="space-y-2" onSubmit={async event => { event.preventDefault(); setBusy(true); try { await manage({ data: { action: "amount", id: reservation.id, total: next } }); await qc.invalidateQueries({ queryKey: managementOptions.queryKey }); setOpen(false); toast.success(`Valor cobrado atualizado. Saldo a receber: ${money.format(Math.max(0, next - paid))}.`); } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível atualizar o valor."); } finally { setBusy(false); } }}>
+    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setValue(total > 0 ? total.toFixed(2).replace(".", ",") : ""); setOpen(!open); }}>Editar valor cobrado</Button>
+    {open && <form className="space-y-2" onSubmit={async event => { event.preventDefault(); if (next === null || invalid) return void toast.error(invalid ?? "Valor inválido."); setBusy(true); try { await manage({ data: { action: "amount", id: reservation.id, total: next } }); await qc.invalidateQueries({ queryKey: managementOptions.queryKey }); setOpen(false); toast.success(`Valor cobrado atualizado. Saldo a receber: ${money.format(Math.max(0, next - paid))}.`); } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível atualizar o valor."); } finally { setBusy(false); } }}>
       <Label htmlFor="reservation-total">Valor cobrado da estadia (R$)</Label>
-      <Input id="reservation-total" required type="number" inputMode="decimal" min={paid} max="1000000" step="0.01" disabled={busy} value={value} onChange={event => setValue(event.target.value)} />
+      <Input id="reservation-total" required type="text" inputMode="decimal" autoComplete="off" maxLength={14} placeholder="145,00" aria-invalid={value !== "" && invalid !== null} disabled={busy} value={value} onChange={event => setValue(event.target.value)} />
+      {value !== "" && invalid && <p className="text-destructive">{invalid}</p>}
       {paid > 0 && <p className="text-muted-foreground">Já recebido: {money.format(paid)}. O valor não pode ficar abaixo disso.</p>}
-      {suggested !== null && <Button type="button" size="sm" variant="ghost" className="h-auto whitespace-normal px-2 py-1 text-left" disabled={busy} onClick={() => setValue(suggested.toFixed(2))}>Usar tarifa configurada: {money.format(suggested)} (sem pets)</Button>}
-      <div className="flex flex-wrap gap-2"><Button type="submit" size="sm" disabled={busy || !Number.isFinite(next) || value === ""}>{busy ? "Salvando..." : "Salvar valor"}</Button><Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button></div>
+      {suggested !== null && <Button type="button" size="sm" variant="ghost" className="h-auto whitespace-normal px-2 py-1 text-left" disabled={busy} onClick={() => setValue(suggested.toFixed(2).replace(".", ","))}>Usar tarifa configurada: {money.format(suggested)} (sem pets)</Button>}
+      <div className="flex flex-wrap gap-2"><Button type="submit" size="sm" disabled={busy || value.trim() === ""}>{busy ? "Salvando..." : "Salvar valor"}</Button><Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button></div>
     </form>}
   </div>;
 }

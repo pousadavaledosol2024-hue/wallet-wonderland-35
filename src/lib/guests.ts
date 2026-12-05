@@ -34,3 +34,27 @@ export function isValidCnpj(value: string): boolean {
   return check(12) === Number(d[12]) && check(13) === Number(d[13]);
 }
 export const formatCnpj = (v: string) => v.replace(/\D/g, "").slice(0, 14).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+
+export type GuestForm = { full_name: string; document: string; document_type: string; birth_date: string; nationality: string; address: string; phone: string; email: string; rg: string; rg_issuer: string; marketing_opt_in: boolean; notes: string; person_type: string; trade_name: string; state_registration: string; contact_name: string };
+const blankToNull = (v: string | null | undefined) => (v ?? "").trim() || null;
+/** Only the columns the client form owns are written, so ids, links (employer, signup token), discounts and timestamps of the stored record are never sent back. */
+export function guestSaveFields(form: GuestForm) {
+  const pj = form.person_type === "pj";
+  const type = ["cpf", "passaporte", "outro"].includes(form.document_type) ? form.document_type : "cpf";
+  return {
+    person_type: pj ? "pj" : "pf", full_name: form.full_name.trim(), document: normalizeDocument(form.document ?? "") || null, document_type: pj ? "outro" : type,
+    birth_date: pj ? null : blankToNull(form.birth_date), nationality: blankToNull(form.nationality) ?? "Brasileira", address: blankToNull(form.address), phone: blankToNull(form.phone),
+    email: blankToNull(form.email)?.toLowerCase() ?? null, rg: pj ? null : blankToNull(form.rg), rg_issuer: pj ? null : blankToNull(form.rg_issuer), marketing_opt_in: form.marketing_opt_in === true, notes: blankToNull(form.notes),
+    trade_name: pj ? blankToNull(form.trade_name) : null, state_registration: pj ? blankToNull(form.state_registration)?.toUpperCase() ?? null : null, contact_name: pj ? blankToNull(form.contact_name) : null,
+  };
+}
+/** Turns a database failure into an actionable message that keeps the technical detail visible. */
+export function guestSaveError(error: { code?: string | null; message?: string | null; details?: string | null } | null | undefined): string {
+  const detail = [error?.message, error?.details].filter(Boolean).join(" — ") || "sem detalhe informado";
+  const code = error?.code ? ` (código ${error.code})` : "";
+  if (error?.code === "23505") return "Já existe um cliente com este documento.";
+  if (error?.code === "42501") return `Sem permissão para salvar este cadastro. Empresas e colaboradores vinculados só podem ser alterados por administradores. Detalhe: ${detail}${code}`;
+  if (error?.code === "23514") return `Um dos campos tem valor não aceito. Confira documento, nome e tipo de documento. Detalhe: ${detail}${code}`;
+  if (error?.code === "22P02" || error?.code === "22007" || error?.code === "22008") return `Um dos campos está em formato inválido (confira a data de nascimento). Detalhe: ${detail}${code}`;
+  return `Não foi possível salvar. Detalhe: ${detail}${code}`;
+}

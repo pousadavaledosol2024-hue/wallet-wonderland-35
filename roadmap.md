@@ -1,5 +1,10 @@
 # Roadmap
 
+- [ ] Clientes / FNRH: corrigir "Não foi possível salvar." ao editar a ficha do hóspede; confirmação visual, valores persistidos após recarregar (sem mexer em nascimento/titular) e detalhe técnico em caso de erro real.
+- [ ] Hospedagem: "Trocar quarto" em qualquer reserva (inclusive Airbnb/Booking) com quartos livres/ocupados nas datas, preservando hóspede, valores, pagamentos e FNRH.
+- [ ] Hospedagem: unificar/vincular reservas duplicadas no mesmo quarto e datas em um único registro consolidado.
+- [ ] Hospedagem: alerta visual de conflito de quarto com atalhos e aviso antes de salvar reserva manual em quarto ocupado.
+
 - [x] Alterar/cancelar pedidos do cardápio: hóspede só antes do preparo (com confirmação e aviso), cozinha/admin a qualquer momento com motivo; estoque devolvido, totais e conta do quarto recalculados, histórico visível. Fluxo hóspede/cozinha verificado no navegador; pedidos de teste removidos.
 - [x] Connect GitHub API in the new workspace (requested 02/12 20:15 UTC); linked and verified with GET /user (HTTP 200).
 

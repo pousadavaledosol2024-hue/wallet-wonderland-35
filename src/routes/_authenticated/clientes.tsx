@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatCnpj, isValidCnpj, fillPromo, normalizeDocument, selectAudience, whatsappLink, type Audience, type Guest } from "@/lib/guests";
+import { formatCnpj, guestSaveError, guestSaveFields, isValidCnpj, fillPromo, normalizeDocument, selectAudience, whatsappLink, type Audience, type Guest } from "@/lib/guests";
 
 type Stay = { id: string; guest_id: string | null; company_id: string | null; check_in: string; check_out: string; status: string; total_amount: number; guest_name: string; rooms: { name: string } | null };
 const clientsOptions = queryOptions({ queryKey: ["clientes"], queryFn: async () => {
@@ -43,7 +43,7 @@ function ClientesPage() {
   const [q, setQ] = useState(""); const [edit, setEdit] = useState<(typeof empty & { id?: string }) | null>(null); const [open, setOpen] = useState<string | null>(null);
   const [audience, setAudience] = useState<Audience>("todos"); const [manual, setManual] = useState<Set<string>>(new Set());
   const [promo, setPromo] = useState("Olá, [Nome do Cliente]! A Pousada Vale do Sol preparou uma oferta especial para você. Responda esta mensagem para saber mais.");
-  const [sendList, setSendList] = useState(false);
+  const [sendList, setSendList] = useState(false); const [busy, setBusy] = useState(false);
   const list = data.guests.filter((g) => !q || `${g.full_name} ${g.trade_name ?? ""} ${g.document ?? ""} ${g.email ?? ""} ${g.phone ?? ""}`.toLowerCase().includes(q.toLowerCase()));
   const selected = useMemo(() => selectAudience(data.guests, data.stays, audience, new Date(), manual), [data, audience, manual]);
   const emails = selected.filter((g) => g.email).map((g) => g.email!);
@@ -64,12 +64,23 @@ function ClientesPage() {
     if (!edit || !edit.full_name.trim()) return void toast.error(edit?.person_type === "pj" ? "Informe a razão social." : "Informe o nome completo.");
     const pj = edit.person_type === "pj";
     if (pj && !isValidCnpj(edit.document)) return void toast.error("CNPJ inválido. Confira os 14 dígitos.");
-    const { data: account } = await supabase.rpc("account_owner");
-    const row = { ...edit, document_type: pj ? "cnpj" : edit.document_type === "cnpj" ? "cpf" : edit.document_type, trade_name: pj ? edit.trade_name || null : null, state_registration: pj ? edit.state_registration.trim().toUpperCase() || null : null, contact_name: pj ? edit.contact_name || null : null, birth_date: pj ? null : edit.birth_date || null, rg: pj ? null : edit.rg || null, rg_issuer: pj ? null : edit.rg_issuer || null, document: normalizeDocument(edit.document) || null, address: edit.address || null, phone: edit.phone || null, email: edit.email.trim().toLowerCase() || null, notes: edit.notes || null };
-    const { id, ...fields } = row;
-    const res = id ? await supabase.from("guests").update(fields).eq("id", id) : await supabase.from("guests").insert({ ...fields, user_id: account as string });
-    if (res.error) return void toast.error(res.error.code === "23505" ? "Já existe um cliente com este documento." : "Não foi possível salvar.");
-    toast.success("Cliente salvo"); setEdit(null); void refresh();
+    if (busy) return; setBusy(true);
+    try {
+      const fields = guestSaveFields(edit);
+      if (edit.id) {
+        const res = await supabase.from("guests").update(fields).eq("id", edit.id).select("id");
+        if (res.error) return void toast.error(guestSaveError(res.error), { duration: 12000 });
+        if (!res.data.length) return void toast.error("O cadastro não foi alterado: ele não existe mais ou seu usuário não tem permissão para editá-lo (empresas e colaboradores vinculados exigem administrador).", { duration: 12000 });
+      } else {
+        const { data: account, error: accountError } = await supabase.rpc("account_owner");
+        if (accountError || !account) return void toast.error(guestSaveError(accountError ?? { message: "Conta não identificada. Entre novamente." }), { duration: 12000 });
+        const res = await supabase.from("guests").insert({ ...fields, user_id: account as string });
+        if (res.error) return void toast.error(guestSaveError(res.error), { duration: 12000 });
+      }
+    } catch (e) { return void toast.error(guestSaveError({ message: e instanceof Error ? e.message : "Falha de conexão." }), { duration: 12000 }); }
+    finally { setBusy(false); }
+    await refresh();
+    toast.success("Cliente salvo com sucesso", { description: "As alterações da ficha foram gravadas." }); setEdit(null);
   }
 
   return <ConfigShell title="Clientes / FNRH" action={<Button onClick={() => setEdit({ ...empty })}><Plus className="h-4 w-4" /> Novo cliente</Button>}>
@@ -116,7 +127,7 @@ function ClientesPage() {
 
     <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}><DialogContent className="max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{edit?.id ? "Editar cliente" : "Novo cliente"}</DialogTitle></DialogHeader>
       {edit && <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex gap-2 sm:col-span-2" role="radiogroup" aria-label="Tipo de cadastro">{([["pf", "PF - Pessoa Física"], ["pj", "PJ - Pessoa Jurídica"]] as const).map(([k, l]) => <Button key={k} type="button" role="radio" aria-checked={edit.person_type === k} className="flex-1" variant={edit.person_type === k ? "default" : "outline"} onClick={() => setEdit({ ...edit, person_type: k, document_type: k === "pj" ? "cnpj" : "cpf" })}>{l}</Button>)}</div>
+        <div className="flex gap-2 sm:col-span-2" role="radiogroup" aria-label="Tipo de cadastro">{([["pf", "PF - Pessoa Física"], ["pj", "PJ - Pessoa Jurídica"]] as const).map(([k, l]) => <Button key={k} type="button" role="radio" aria-checked={edit.person_type === k} className="flex-1" variant={edit.person_type === k ? "default" : "outline"} onClick={() => setEdit({ ...edit, person_type: k, document_type: k === "pj" ? "outro" : "cpf" })}>{l}</Button>)}</div>
         {edit.person_type === "pj" ? <>
           <div className="space-y-1 sm:col-span-2"><Label htmlFor="c-cnpj">CNPJ *</Label><div className="flex gap-2"><Input id="c-cnpj" inputMode="numeric" placeholder="00.000.000/0000-00" value={edit.document} onChange={(e) => setEdit({ ...edit, document: formatCnpj(e.target.value) || e.target.value })} /><Button type="button" variant="outline" onClick={() => void lookupCnpj()}>Buscar dados</Button></div>{edit.document && !isValidCnpj(edit.document) && <p className="text-xs text-destructive">CNPJ inválido.</p>}<p className="text-xs text-muted-foreground">Busca pública na Receita (BrasilAPI) para preencher razão social, nome fantasia, endereço e contato.</p></div>
           {([["full_name", "Razão social *"], ["trade_name", "Nome fantasia"], ["contact_name", "Contato / Responsável"], ["phone", "Telefone / WhatsApp da empresa"], ["email", "E-mail financeiro / reservas"]] as const).map(([k, l]) => <div key={k} className="space-y-1"><Label htmlFor={`c-${k}`}>{l}</Label><Input id={`c-${k}`} type={k === "email" ? "email" : "text"} value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} /></div>)}
@@ -127,7 +138,7 @@ function ClientesPage() {
         </>}
         <div className="space-y-1 sm:col-span-2"><Label htmlFor="c-address">Endereço completo</Label><Input id="c-address" value={edit.address} onChange={(e) => setEdit({ ...edit, address: e.target.value })} /></div>
         <label className="flex items-center gap-2 text-sm sm:col-span-2"><Checkbox checked={edit.marketing_opt_in} onCheckedChange={(v) => setEdit({ ...edit, marketing_opt_in: v === true })} /> O cliente autorizou receber promoções</label>
-        <Button className="sm:col-span-2" onClick={() => void save()}>Salvar</Button>
+        <Button className="sm:col-span-2" disabled={busy} onClick={() => void save()}>{busy ? "Salvando…" : "Salvar"}</Button>
       </div>}
     </DialogContent></Dialog>
   </ConfigShell>;

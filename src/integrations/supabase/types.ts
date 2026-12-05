@@ -1839,6 +1839,10 @@ export type Database = {
         Args: { _actor: string; _employee: string; _user: string }
         Returns: undefined
       }
+      merge_reservations: {
+        Args: { _duplicate: string; _keep: string; _total?: number }
+        Returns: string
+      }
       move_cash: {
         Args: {
           _amount: number
@@ -1846,6 +1850,10 @@ export type Database = {
           _register: string
           _type: string
         }
+        Returns: undefined
+      }
+      move_reservation_room: {
+        Args: { _old_room_status?: string; _reservation: string; _room: string }
         Returns: undefined
       }
       normalize_guest_document: { Args: { _doc: string }; Returns: string }

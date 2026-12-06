@@ -407,6 +407,13 @@
       "when": 1796429780032,
       "tag": "0057_reservation_room_move_and_merge",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796518923835,
+      "tag": "0058_reservation_merge_history_safety",
+      "breakpoints": true
     }
   ]
 }

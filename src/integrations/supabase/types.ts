@@ -1252,6 +1252,7 @@ export type Database = {
           ical_dismissed_at: string | null
           id: string
           import_feed_id: string | null
+          merged_into: string | null
           notes: string | null
           origin_kind: string | null
           ota_locator: string | null
@@ -1260,6 +1261,7 @@ export type Database = {
           payment_proof_path: string | null
           precheckin_completed_at: string | null
           precheckin_token: string | null
+          resolution_history: NonNullable<Json>
           room_id: string
           source: string | null
           status: string
@@ -1290,6 +1292,7 @@ export type Database = {
           ical_dismissed_at?: string | null
           id?: string
           import_feed_id?: string | null
+          merged_into?: string | null
           notes?: string | null
           origin_kind?: string | null
           ota_locator?: string | null
@@ -1298,6 +1301,7 @@ export type Database = {
           payment_proof_path?: string | null
           precheckin_completed_at?: string | null
           precheckin_token?: string | null
+          resolution_history?: NonNullable<Json>
           room_id: string
           source?: string | null
           status?: string
@@ -1327,6 +1331,7 @@ export type Database = {
           ical_dismissed_at?: string | null
           id?: string
           import_feed_id?: string | null
+          merged_into?: string | null
           notes?: string | null
           origin_kind?: string | null
           ota_locator?: string | null
@@ -1335,6 +1340,7 @@ export type Database = {
           payment_proof_path?: string | null
           precheckin_completed_at?: string | null
           precheckin_token?: string | null
+          resolution_history?: NonNullable<Json>
           room_id?: string
           source?: string | null
           status?: string
@@ -1363,6 +1369,13 @@ export type Database = {
             columns: ["import_feed_id"]
             isOneToOne: false
             referencedRelation: "ical_feeds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_merged_into_fkey"
+            columns: ["merged_into"]
+            isOneToOne: false
+            referencedRelation: "reservations"
             referencedColumns: ["id"]
           },
           {

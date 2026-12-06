@@ -37,3 +37,5 @@
 - External FNRH uses scoped intake/snapshots for safety; see src/lib/AGENTS.md.
 
 - Menu order edits/cancellations follow src/lib/AGENTS.md.
+
+- Guest saves and reservation resolution follow src/lib/AGENTS.md to preserve identity and receipts.

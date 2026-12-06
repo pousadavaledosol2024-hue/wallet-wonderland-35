@@ -1,3 +1,4 @@
+import { ReservationResolution } from "@/components/reservation-resolution";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { candidateMatches } from "@/lib/guest-autofill";
 import { Badge } from "@/components/ui/badge";
@@ -56,8 +57,9 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
   const locked = Boolean(reservation?.import_feed_id) || !["pre_reserva", "confirmada", "hospedado"].includes(reservation?.status ?? "");
   return <Dialog open={Boolean(reservation)} onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="max-h-[85vh] overflow-auto">
-      <DialogHeader><DialogTitle className="break-words">{reservation?.guest_name}</DialogTitle><DialogDescription>{roomName} · Detalhes da reserva</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle className="break-words">{reservation?.guest_name}</DialogTitle><DialogDescription>{room?.name ?? roomName} · Detalhes da reserva</DialogDescription></DialogHeader>
       {reservation && <div className="space-y-5">
+        <ReservationResolution key={reservation.id} reservation={reservation} rows={management.reservations} rooms={management.rooms} onComplete={onClose} />
         <div className="flex flex-wrap gap-2"><Badge variant="secondary">{reservation.status === "hospedado" ? "Hospedado" : reservation.status === "pre_reserva" ? "Pré-reserva" : reservation.status === "finalizada" ? "Finalizada" : "Confirmada"}</Badge><Badge variant="outline">{origin(reservation)}</Badge><Badge variant="outline" className="max-w-full whitespace-normal">{paymentStatus(Number(reservation.total_amount), Number(reservation.paid_amount), reservation.payment_method)}</Badge><Badge variant={reservation.breakfast ? "secondary" : "outline"}>{reservation.breakfast ? "Com Café" : "Sem Café"}</Badge>{reservation.precheckin_completed_at && <Badge variant="secondary">FNRH Preenchida</Badge>}{financial?.partner && <Badge>Empresa Parceira (-5%)</Badge>}{financial?.discountApplied && !financial.partner && <Badge variant="secondary">Desconto aplicado</Badge>}</div>
         {financial && <section className="space-y-2 border-y py-3 text-sm"><dl className="flex flex-wrap items-baseline justify-between gap-2 font-semibold"><dt>Valor líquido cobrado (vale este)</dt><dd className="text-lg">{money.format(financial.net)}</dd></dl>{financial.partner && <p className="text-muted-foreground">Desconto Empresa Parceira de 5% incluído no total.</p>}{financial.siteTotal && <Badge variant="outline">Valor enviado pelo site</Badge>}<AmountEditor key={reservation.id} reservation={reservation} roomRate={Number(room?.daily_rate ?? 0)} settings={config.settings as Record<string, string>} /></section>}
         <dl className="grid grid-cols-2 gap-4 text-sm">

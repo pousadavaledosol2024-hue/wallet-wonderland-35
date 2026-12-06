@@ -90,7 +90,8 @@ function CounterDialog({ rooms, reservations, settings, onClose }: { rooms: Tabl
           <div className="space-y-1 sm:col-span-2"><Label>Acomodação disponível</Label>
             <Select value={room ? room.id : ""} onValueChange={v => set({ roomId: v })} disabled={!!dateProblem}>
               <SelectTrigger><SelectValue placeholder={dateProblem ?? (free.length ? "Escolha o quarto" : "Nenhum quarto livre nesse período")} /></SelectTrigger>
-              <SelectContent>{free.map(r => <SelectItem key={r.id} value={r.id}>{r.name} · até {r.capacity} pessoas</SelectItem>)}</SelectContent></Select>
+              <SelectContent>{rooms.map(r => <SelectItem key={r.id} value={r.id} disabled={!free.some(t => t.id === r.id)}>{r.name} · {isRoomFree(r.id, reservations, f.checkIn, f.checkOut) ? free.some(t => t.id === r.id) ? "Livre" : "Capacidade ou estado incompatível" : "Ocupado no período"} · até {r.capacity} pessoas</SelectItem>)}</SelectContent></Select>
+            {!dateProblem && rooms.some(r => !isRoomFree(r.id, reservations, f.checkIn, f.checkOut)) && <p role="alert" className="text-xs text-destructive">Há quartos ocupados ou bloqueados neste período. Escolha somente um quarto livre.</p>}
             {dateProblem && f.checkOut && <p className="text-xs text-destructive">{dateProblem}</p>}
           </div>
           <div className="space-y-1"><Label>Valor total (R$)</Label><Input inputMode="decimal" placeholder={suggested != null ? String(suggested) : "0"} value={f.total} onChange={e => set({ total: e.target.value })} />

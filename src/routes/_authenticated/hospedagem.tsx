@@ -1,3 +1,4 @@
+import { RoomConflictAlerts } from "@/components/reservation-resolution";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -126,6 +127,7 @@ function HospedagemPage() {
     <div className="min-h-screen bg-background">
       <AdminHeader />
       <main className="mx-auto min-w-0 max-w-6xl space-y-6 px-4 py-6">
+        <RoomConflictAlerts rows={reservations} rooms={rooms} onOpen={setSelectedReservation} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-2xl font-semibold">Hospedagem</h2>

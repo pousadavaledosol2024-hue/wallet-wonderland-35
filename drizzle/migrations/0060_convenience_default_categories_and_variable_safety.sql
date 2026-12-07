@@ -1,0 +1,9 @@
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef(oid) INTO definition FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname='save_stock_product'; definition:=replace(definition,'AS $function$'||chr(10),'AS $function$'||chr(10)||'#variable_conflict use_variable'||chr(10)); EXECUTE definition; END $$;
+CREATE OR REPLACE FUNCTION public.seed_convenience_categories(_account uuid) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=public AS $$
+ INSERT INTO public.product_categories(user_id,name) VALUES
+ (_account,'Bebidas Geladas (Águas, Sucos, Refrigerantes)'),(_account,'Cervejas e Destilados'),(_account,'Lanches e Salgados'),(_account,'Porções e Refeições'),(_account,'Bomboniere e Doces'),(_account,'Snacks e Salgadinhos'),(_account,'Sorvetes e Açaí'),(_account,'Mercearia Básica'),(_account,'Frios e Laticínios'),(_account,'Padaria e Café da Manhã'),(_account,'Higiene Pessoal'),(_account,'Farmácia / Primeiros Socorros'),(_account,'Limpeza e Utilidades'),(_account,'Tabacaria / Carvão / Gelo'),(_account,'Eletrônicos / Acessórios (cabos, carregadores, pilhas)') ON CONFLICT DO NOTHING;
+$$;
+REVOKE EXECUTE ON FUNCTION public.seed_convenience_categories(uuid) FROM public,anon,authenticated;
+DO $$ DECLARE account uuid; BEGIN FOR account IN SELECT DISTINCT account_id FROM public.user_roles LOOP PERFORM public.seed_convenience_categories(account); END LOOP; END $$;
+CREATE OR REPLACE FUNCTION public.seed_account_categories() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN IF NOT EXISTS(SELECT 1 FROM public.product_categories WHERE user_id=NEW.account_id) THEN PERFORM public.seed_convenience_categories(NEW.account_id); END IF; RETURN NEW; END $$;
+CREATE TRIGGER seed_account_categories AFTER INSERT ON public.user_roles FOR EACH ROW EXECUTE FUNCTION public.seed_account_categories();

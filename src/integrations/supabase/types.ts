@@ -1088,6 +1088,28 @@ export type Database = {
           },
         ]
       }
+      product_categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       product_ingredients: {
         Row: {
           id: string
@@ -1148,6 +1170,8 @@ export type Database = {
           name: string
           on_menu: boolean
           price: number
+          stock_ingredient_id: string | null
+          unit: string
           updated_at: string
           user_id: string
         }
@@ -1164,6 +1188,8 @@ export type Database = {
           name: string
           on_menu?: boolean
           price?: number
+          stock_ingredient_id?: string | null
+          unit?: string
           updated_at?: string
           user_id: string
         }
@@ -1179,10 +1205,27 @@ export type Database = {
           name?: string
           on_menu?: boolean
           price?: number
+          stock_ingredient_id?: string | null
+          unit?: string
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_stock_ingredient_id_fkey"
+            columns: ["stock_ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_stock_ingredient_id_fkey"
+            columns: ["stock_ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "low_stock_alerts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reservation_guests: {
         Row: {
@@ -1466,36 +1509,60 @@ export type Database = {
       }
       stock_movements: {
         Row: {
+          actor_id: string | null
+          balance_after: number | null
+          balance_before: number | null
           created_at: string
           id: string
           ingredient_id: string
+          invoice: string | null
+          movement_reason: string | null
           movement_type: string
+          notes: string | null
           order_id: string | null
           quantity: number
           reason: string | null
+          supplier: string | null
+          total_cost: number | null
           unit_cost: number | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          actor_id?: string | null
+          balance_after?: number | null
+          balance_before?: number | null
           created_at?: string
           id?: string
           ingredient_id: string
+          invoice?: string | null
+          movement_reason?: string | null
           movement_type: string
+          notes?: string | null
           order_id?: string | null
           quantity: number
           reason?: string | null
+          supplier?: string | null
+          total_cost?: number | null
           unit_cost?: number | null
           user_id: string
         }
         Update: {
+          actor_id?: string | null
+          balance_after?: number | null
+          balance_before?: number | null
           created_at?: string
           id?: string
           ingredient_id?: string
+          invoice?: string | null
+          movement_reason?: string | null
           movement_type?: string
+          notes?: string | null
           order_id?: string | null
           quantity?: number
           reason?: string | null
+          supplier?: string | null
+          total_cost?: number | null
           unit_cost?: number | null
           user_id?: string
         }
@@ -1883,6 +1950,19 @@ export type Database = {
         Args: { _payload: Json; _receipt: string; _token: string }
         Returns: Json
       }
+      record_inventory_movement: {
+        Args: {
+          _cost: number
+          _ingredient: string
+          _invoice: string
+          _kind: string
+          _notes: string
+          _quantity: number
+          _reason: string
+          _supplier: string
+        }
+        Returns: string
+      }
       record_nfse_mobile: {
         Args: {
           _key?: string
@@ -1988,6 +2068,18 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_product_category: {
+        Args: { _id?: string; _name?: string }
+        Returns: string
+      }
+      save_stock_product: {
+        Args: { _id?: string; _values?: Json }
+        Returns: string
+      }
+      seed_convenience_categories: {
+        Args: { _account: string }
+        Returns: undefined
       }
       set_member_role: {
         Args: {

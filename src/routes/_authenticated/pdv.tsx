@@ -1,3 +1,8 @@
+import { StockProductDialog } from "@/components/stock-product-dialog";
+import { CategoryPicker,CategoryManager } from "@/components/product-categories";
+import { operationsOptions } from "@/lib/operations";
+import { useOperationsRealtime } from "@/hooks/use-operations-realtime";
+import { catalogCategories } from "@/lib/convenience";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,13 +31,13 @@ import { catalogWriteError } from "@/components/catalog-dialog";
 import { barcodeForSave, barcodeProblem, catalogCode, findByCode, matchesCatalogSearch } from "@/lib/barcode";
 
 export const Route = createFileRoute("/_authenticated/pdv")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(configOptions),
+  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(configOptions),context.queryClient.ensureQueryData(operationsOptions)]); },
   head: () => ({
     meta: [
-      { title: "Lanchonete / PDV — Pousada Vale do Sol" },
-      { name: "description", content: "Comandas de quartos e mesas, vendas de balcão e baixa automática de estoque da lanchonete." },
-      { property: "og:title", content: "Lanchonete / PDV — Pousada Vale do Sol" },
-      { property: "og:description", content: "Comandas de quartos e mesas, vendas de balcão e baixa automática de estoque da lanchonete." },
+      { title: "Conveniência / Lanchonete / PDV — Pousada Vale do Sol" },
+      { name: "description", content: "Vendas da conveniência e lanchonete, comandas de hóspedes e controle de estoque da Pousada Vale do Sol." },
+      { property: "og:title", content: "Conveniência / Lanchonete / PDV — Pousada Vale do Sol" },
+      { property: "og:description", content: "Vendas da conveniência e lanchonete, comandas de hóspedes e controle de estoque da Pousada Vale do Sol." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -46,7 +51,6 @@ type Item = Tables<"order_items">;
 type Ingredient = Tables<"ingredients">;
 type ActiveRes = Tables<"reservations"> & { rooms: { name: string } | null };
 
-const CATEGORIES = ["Lanches", "Porções", "Bebidas", "Sobremesas", "Outros"];
 const METHODS = ["Pix", "Dinheiro", "Cartão de crédito", "Cartão de débito"];
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const num = (s: string) => Number(s.replace(",", "."));
@@ -67,6 +71,7 @@ function orderKind(o: Order) {
 
 function PdvPage() {
   const { data: config } = useSuspenseQuery(configOptions);
+  const { data: operations } = useSuspenseQuery(operationsOptions); useOperationsRealtime();
   const removeCatalog = useServerFn(deleteCatalogItem);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
@@ -82,12 +87,13 @@ function PdvPage() {
   const [q, setQ] = useState("");
   const [newOrder, setNewOrder] = useState(false);
   const [productDlg, setProductDlg] = useState(false);
+  const [retailDlg,setRetailDlg]=useState(false);
   const [payOrder, setPayOrder] = useState<Order | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<{ id: string; title: string } | null>(null);
 
   const load = useCallback(async () => {
     const [p, o, ing] = await Promise.all([
-      supabase.from("products").select("*").eq("active", true).eq("on_menu", true).order("name"),
+      supabase.from("products").select("*").eq("active", true).order("name"),
       supabase.from("orders").select("*").eq("status", "aberta").order("opened_at"),
       supabase.from("ingredients").select("*").order("name"),
     ]);
@@ -176,11 +182,11 @@ function PdvPage() {
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-semibold">Lanchonete / PDV</h2>
+            <h2 className="text-2xl font-semibold">Lanchonete / Conveniência / PDV</h2>
             <p className="text-sm text-muted-foreground">Comandas de quartos e mesas, e vendas rápidas de balcão.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={config.role !== "admin"} onClick={() => setProductDlg(true)}><Plus className="mr-2 h-4 w-4" />Novo produto</Button>
+            <Button variant="outline" disabled={config.role !== "admin"} onClick={() => setRetailDlg(true)}><Plus className="mr-2 h-4 w-4" />Novo produto</Button><Button variant="outline" disabled={config.role !== "admin"} onClick={() => setProductDlg(true)}>Produto com receita</Button><CategoryManager />
             <Button variant="secondary" onClick={() => setNewOrder(true)}><Receipt className="mr-2 h-4 w-4" />Nova comanda</Button>
             <Button onClick={quickSale}><ShoppingBag className="mr-2 h-4 w-4" />Venda rápida</Button>
           </div>
@@ -226,11 +232,7 @@ function PdvPage() {
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input className="pl-8" aria-label="Buscar produto ou código" placeholder="Buscar produto, código ou ler código de barras..." value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={searchKey} />
               </div>
-              <Tabs value={cat} onValueChange={setCat}>
-                <TabsList className="flex-wrap">
-                  {["Todos", ...CATEGORIES].map((c) => <TabsTrigger key={c} value={c}>{c}</TabsTrigger>)}
-                </TabsList>
-              </Tabs>
+              <Select value={cat} onValueChange={setCat}><SelectTrigger aria-label="Filtrar categoria"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todos</SelectItem>{catalogCategories(operations.categories.map(c=>c.name),products.map(p=>p.category)).map(c=><SelectItem key={c} value={c} className="whitespace-normal">{c}</SelectItem>)}</SelectContent></Select>
             </CardHeader>
             <CardContent>
               {products.length === 0 ? (
@@ -242,7 +244,7 @@ function PdvPage() {
                       <Button variant="ghost" className="h-auto w-full flex-col items-start whitespace-normal p-0 text-left" onClick={() => addProduct(p)} disabled={!order}>
                       <p className="font-medium leading-tight">{p.name}</p>
                       <p className="text-xs text-muted-foreground">{p.category}{catalogCode(p) && <> · <span className="font-mono">{catalogCode(p)}</span></>}</p>
-                      <p className="mt-1 font-semibold text-primary">{brl.format(Number(p.price))}</p>
+                      <p className="mt-1 font-semibold text-primary">{brl.format(Number(p.price))}</p>{p.stock_ingredient_id && <p className="text-xs text-muted-foreground">Estoque: {operations.ingredients.find(i=>i.id===p.stock_ingredient_id)?.stock_quantity??0} {p.unit}</p>}{!p.on_menu&&<Badge variant="outline" className="mt-1 text-xs">Só balcão</Badge>}
                       </Button><div className="mt-3"><CrudActions name={p.name} disabled={config.role !== "admin"} onEdit={() => setEditingProduct(p)} onDelete={async () => { try { await removeCatalog({ data: { id: p.id, kind: "products" } }); await load(); toast.success("Produto excluído"); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível excluir"); throw e; } }} description="O produto será retirado do catálogo, preservando suas vendas anteriores." /></div>
                     </article>
                   ))}
@@ -303,7 +305,8 @@ function PdvPage() {
       <CatalogDialog item={editingProduct} kind="products" onClose={() => setEditingProduct(null)} onSaved={load} />
       <Dialog open={Boolean(editingOrder)} onOpenChange={open => { if (!open && !savingOrder) setEditingOrder(null); }}><DialogContent><DialogHeader><DialogTitle>Editar comanda</DialogTitle></DialogHeader><form className="space-y-4" onSubmit={async e => { e.preventDefault(); if (!editingOrder) return; setSavingOrder(true); try { const { data, error } = await supabase.from("orders").update({ customer_name: orderName.trim() || null, ...(editingOrder.reservation_id ? {} : { table_label: orderTable.trim() }) }).eq("id", editingOrder.id).eq("status", "aberta").select("id").single(); if (error || !data) throw Error("Não foi possível alterar a comanda."); await load(); setEditingOrder(null); toast.success("Comanda atualizada"); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível alterar"); } finally { setSavingOrder(false); } }}><Label htmlFor="order-customer">Cliente</Label><Input id="order-customer" value={orderName} maxLength={120} onChange={e => setOrderName(e.target.value)} /><Label htmlFor="order-table">Mesa / balcão / quarto</Label><Input id="order-table" required disabled={Boolean(editingOrder?.reservation_id)} value={orderTable} maxLength={120} onChange={e => setOrderTable(e.target.value)} /><Button type="submit" disabled={savingOrder}>Salvar alterações</Button></form></DialogContent></Dialog>
       <NewOrderDialog open={newOrder} onClose={() => setNewOrder(false)} onCreated={(o) => { setOrders((x) => [...x, o]); setSelected(o.id); }} />
-      <ProductDialog open={productDlg} onClose={() => setProductDlg(false)} onSaved={load} />
+      {retailDlg && <StockProductDialog item={null} onClose={()=>setRetailDlg(false)} onSaved={refresh} />}
+        <ProductDialog open={productDlg} onClose={() => setProductDlg(false)} onSaved={load} />
       <PayDialog order={payOrder} total={total} onClose={() => setPayOrder(null)} onPaid={(o) => { setSelected(null); load(); setReceiptOrder({ id: o.id, title: `Venda #${o.number} finalizada` }); }} />
       <ReceiptDialog orderId={receiptOrder?.id ?? null} title={receiptOrder?.title ?? "Cupom / Recibo"} onClose={() => setReceiptOrder(null)} />
     </div>
@@ -505,14 +508,8 @@ function ProductDialog({ open, onClose, onSaved }: { open: boolean; onClose: () 
         <div className="grid gap-3">
           <BarcodeField id="product-barcode" kind="products" value={f.barcode} onChange={(barcode) => setF((x) => ({ ...x, barcode }))} currentName={f.name} onUseDescription={(name) => setF((x) => ({ ...x, name }))} />
           <div className="grid gap-1.5"><Label htmlFor="product-name">Nome</Label><Input id="product-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: X-Burguer" /></div>
-          <div className="grid grid-cols-3 gap-3">
-            <div className="grid gap-1.5">
-              <Label>Categoria</Label>
-              <Select value={f.category} onValueChange={(v) => setF({ ...f, category: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <CategoryPicker value={f.category} onChange={category=>setF({...f,category})} />
             <div className="grid gap-1.5"><Label>Preço (R$)</Label><Input inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></div>
             <div className="grid gap-1.5"><Label>Custo (R$)</Label><Input inputMode="decimal" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></div>
           </div>

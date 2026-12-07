@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Conveniência: categorias padrão ampliadas e criação/edição livre de categorias.
+- [ ] Estoque/PDV: cadastro com unidade, custo/venda, estoque atual/mínimo e exibição pública ou só balcão.
+- [ ] Estoque: compras com fornecedor/nota, custos e saldos antes/depois, baixa/estorno automático em vendas e ajustes com motivo obrigatório.
+
 - [ ] Clientes / FNRH: corrigir "Não foi possível salvar." ao editar a ficha do hóspede; confirmação visual, valores persistidos após recarregar (sem mexer em nascimento/titular) e detalhe técnico em caso de erro real.
 - [ ] Hospedagem: "Trocar quarto" em qualquer reserva (inclusive Airbnb/Booking) com quartos livres/ocupados nas datas, preservando hóspede, valores, pagamentos e FNRH.
 - [ ] Hospedagem: unificar/vincular reservas duplicadas no mesmo quarto e datas em um único registro consolidado.

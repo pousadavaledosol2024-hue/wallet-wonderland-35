@@ -414,6 +414,27 @@
       "when": 1796518923835,
       "tag": "0058_reservation_merge_history_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796604529570,
+      "tag": "0059_convenience_catalog_stock_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796604618160,
+      "tag": "0060_convenience_default_categories_and_variable_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796604711064,
+      "tag": "0061_convenience_optional_create_arguments",
+      "breakpoints": true
     }
   ]
 }

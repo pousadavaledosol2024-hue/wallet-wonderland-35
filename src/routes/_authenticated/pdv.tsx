@@ -20,7 +20,7 @@ import { AlertTriangle, BedDouble, Minus, Plus, Printer, Receipt, Search, Shoppi
 import { ReceiptDialog } from "@/components/thermal-receipt";
 import { cleanDocument, parseMoney, saleTotals } from "@/lib/receipt";
 import { useServerFn } from "@tanstack/react-start";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { configOptions } from "@/lib/admin-config";
 import { CrudActions } from "@/components/crud-actions";
 import { CatalogDialog } from "@/components/catalog-dialog";
@@ -71,7 +71,7 @@ function orderKind(o: Order) {
 
 function PdvPage() {
   const { data: config } = useSuspenseQuery(configOptions);
-  const { data: operations } = useSuspenseQuery(operationsOptions); useOperationsRealtime();
+  const { data: operations } = useSuspenseQuery(operationsOptions); useOperationsRealtime(); const qc = useQueryClient();
   const removeCatalog = useServerFn(deleteCatalogItem);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
@@ -119,7 +119,8 @@ function PdvPage() {
   );
 
   async function refresh() {
-    await Promise.all([load(), loadItems(selected)]);
+    // Stock shown on the cards comes from the shared operations data, so every sale change refreshes it too.
+    await Promise.all([load(), loadItems(selected), qc.invalidateQueries({ queryKey: operationsOptions.queryKey })]);
   }
 
   async function quickSale() {
@@ -173,7 +174,7 @@ function PdvPage() {
     if (error) throw Error(error.code === "P0001" ? error.message : "Não foi possível cancelar a comanda.");
     setSelected(null);
     toast.success("Comanda cancelada.");
-    load();
+    void refresh();
   }
 
   return (

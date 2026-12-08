@@ -1,13 +1,13 @@
 # Roadmap
 
-- [ ] Conveniência: categorias padrão ampliadas e criação/edição livre de categorias.
-- [ ] Estoque/PDV: cadastro com unidade, custo/venda, estoque atual/mínimo e exibição pública ou só balcão.
-- [ ] Estoque: compras com fornecedor/nota, custos e saldos antes/depois, baixa/estorno automático em vendas e ajustes com motivo obrigatório.
-
-- [ ] Clientes / FNRH: corrigir "Não foi possível salvar." ao editar a ficha do hóspede; confirmação visual, valores persistidos após recarregar (sem mexer em nascimento/titular) e detalhe técnico em caso de erro real.
-- [ ] Hospedagem: "Trocar quarto" em qualquer reserva (inclusive Airbnb/Booking) com quartos livres/ocupados nas datas, preservando hóspede, valores, pagamentos e FNRH.
-- [ ] Hospedagem: unificar/vincular reservas duplicadas no mesmo quarto e datas em um único registro consolidado.
-- [ ] Hospedagem: alerta visual de conflito de quarto com atalhos e aviso antes de salvar reserva manual em quarto ocupado.
+- [x] FNRH externa: "Conferir FNRH e reserva" lista as reservas e bloqueios de canal do período (quarto, nome, canal, código, datas, valor) e vincula à reserva existente sem exigir quarto livre nem duplicar; quarto, datas, canal e valor preservados; criação de pré-reserva em acomodação livre mantida. Vínculo a uma reserva Airbnb de teste conferido na tela e no banco.
+- [x] Conveniência: 15 categorias padrão, "+ Nova Categoria" no cadastro e gestão/renomeação de categorias.
+- [x] Estoque/PDV: cadastro com unidade, custo/venda, estoque atual/mínimo, código de barras ou interno e opção cardápio do hóspede ou só balcão.
+- [x] Estoque: histórico com data/hora, tipo, quantidade, custo unitário/total e saldo anterior → atual; compras com fornecedor/nota e custo; baixa na venda e estorno no cancelamento; ajustes com motivo obrigatório. Fluxo completo conferido na tela (0 → 10 → 15 → 13 → 12 → venda → estorno). Movimentos antigos ficam sem saldo anterior/atual, pois não havia registro.
+- [x] Clientes / FNRH: salvamento da ficha corrigido (só campos editáveis, vazios como nulos), confirmação visual, persistência após recarregar com nascimento preservado e detalhe técnico nos erros.
+- [x] Hospedagem: "Trocar quarto" em qualquer reserva aberta (inclusive importada), mostrando quartos livres/ocupados nas datas; conferido com reserva Airbnb de teste.
+- [x] Hospedagem: "Unificar reservas" duplicadas do mesmo quarto, preservando hóspede, FNRH, canal, valor e pagamentos; duplicado fica cancelado no histórico. Conferido na tela e no banco com dados de teste.
+- [x] Hospedagem: alerta "Conflito de quarto (Overbooking)" no topo e na reserva, com atalhos; aviso de quartos ocupados na nova reserva de balcão. A duplicidade real (Pablo × Airbnb, 03–04/12) não foi alterada: cabe ao gestor confirmar se é a mesma estadia.
 
 - [x] Alterar/cancelar pedidos do cardápio: hóspede só antes do preparo (com confirmação e aviso), cozinha/admin a qualquer momento com motivo; estoque devolvido, totais e conta do quarto recalculados, histórico visível. Fluxo hóspede/cozinha verificado no navegador; pedidos de teste removidos.
 - [x] Connect GitHub API in the new workspace (requested 02/12 20:15 UTC); linked and verified with GET /user (HTTP 200).

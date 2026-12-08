@@ -435,6 +435,20 @@
       "when": 1796604711064,
       "tag": "0061_convenience_optional_create_arguments",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796688226505,
+      "tag": "0062_stock_ledger_reason_refinement",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796688468262,
+      "tag": "0063_external_fnrh_keep_imported_channel",
+      "breakpoints": true
     }
   ]
 }

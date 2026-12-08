@@ -83,3 +83,10 @@ export function externalCandidates<T extends { status: string; check_in: string;
   // Channels such as Booking.com export guest bookings as plain blocks, so an imported block on the same room and dates is a valid target.
   return rows.filter(r => (["pre_reserva", "confirmada", "hospedado"].includes(r.status) || (r.status === "bloqueio" && Boolean(r.import_feed_id))) && Boolean((s.origin !== "balcao" && s.origin !== "site" && s.locator && [r.ota_locator, r.external_uid].includes(s.locator)) || (r.check_in === s.checkIn && r.check_out === s.checkOut && (fold(r.guest_name) === fold(s.people[0]?.full_name ?? "") || (s.roomId && r.room_id === s.roomId)))));
 }
+/** Every open stay or channel block overlapping the submitted period, likely matches first: staff link the form to the stay that already holds the room instead of needing a free room. */
+export function externalPeriodReservations<T extends { status: string; check_in: string; check_out: string; room_id: string; guest_name: string; ota_locator?: string | null; external_uid?: string | null; import_feed_id?: string | null }>(rows: T[], s: ExternalStay): { likely: T[]; others: T[] } {
+  const likely = externalCandidates(rows, s);
+  const linkable = (r: T) => ["pre_reserva", "confirmada", "hospedado"].includes(r.status) || (r.status === "bloqueio" && Boolean(r.import_feed_id));
+  const others = rows.filter(r => linkable(r) && !likely.includes(r) && r.check_in < s.checkOut && r.check_out > s.checkIn).sort((a, b) => Number(Boolean(b.import_feed_id)) - Number(Boolean(a.import_feed_id)) || a.check_in.localeCompare(b.check_in));
+  return { likely, others };
+}

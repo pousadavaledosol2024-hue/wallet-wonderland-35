@@ -1,9 +1,9 @@
 import type { Transaction } from "@/components/financeiro/transaction-dialog";
 
 /**
- * Exportação dos lançamentos do Financeiro para CSV (fatia viável da P13:
- * a DRE, as contas a pagar/receber com vencimentos e o fluxo projetado
- * continuam fora do escopo — são telas novas, não uma exportação).
+ * Exportação dos lançamentos do Financeiro para CSV (a DRE, as contas a
+ * pagar/receber e o fluxo projetado vivem em módulos próprios — dre.ts,
+ * financial-bills.ts e cash-flow-projection.ts — com seus próprios CSVs).
  * Separador `;` e BOM UTF-8, para abrir direto no Excel em pt-BR.
  * Exporta exatamente o que a tela está mostrando (mês, setor, dia e filtro
  * de tipo aplicados); o arquivo nunca inventa lançamentos.

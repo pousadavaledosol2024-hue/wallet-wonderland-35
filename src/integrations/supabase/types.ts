@@ -433,6 +433,75 @@ export type Database = {
           },
         ]
       }
+      financial_bills: {
+        Row: {
+          amount: number
+          business_unit: string
+          category: string
+          counterparty: string
+          created_at: string
+          description: string
+          due_date: string
+          id: string
+          kind: string
+          notes: string
+          paid_amount: number | null
+          paid_at: string | null
+          payment_method: string | null
+          status: string
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          business_unit?: string
+          category: string
+          counterparty?: string
+          created_at?: string
+          description: string
+          due_date: string
+          id?: string
+          kind: string
+          notes?: string
+          paid_amount?: number | null
+          paid_at?: string | null
+          payment_method?: string | null
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          business_unit?: string
+          category?: string
+          counterparty?: string
+          created_at?: string
+          description?: string
+          due_date?: string
+          id?: string
+          kind?: string
+          notes?: string
+          paid_amount?: number | null
+          paid_at?: string | null
+          payment_method?: string | null
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_bills_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: true
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fnrh_submissions: {
         Row: {
           created_at: string

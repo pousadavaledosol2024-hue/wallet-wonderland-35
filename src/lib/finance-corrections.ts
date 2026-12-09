@@ -56,9 +56,16 @@ export function findReversal(
   );
 }
 
-export function canReverseTransaction(t: Transaction, transactions: Transaction[]): boolean {
+export function canReverseTransaction(
+  t: Transaction,
+  transactions: Transaction[],
+  billTransactionIds?: ReadonlySet<string>,
+): boolean {
   if (t.cash_register_id) return false; // caminho: correção do Caixa
   if (isReversalRow(t)) return false; // estorno não se estorna
+  // Lançamento criado pela baixa de uma conta: é conciliado com a conta
+  // (a RPC 0068 o aceita e reabre a conta); não se edita nem exclui.
+  if (billTransactionIds?.has(t.id)) return !findReversal(transactions, t);
   if (!t.order_id && !t.reservation_id) return false; // não conciliado: usa Editar/Excluir
   return !findReversal(transactions, t); // sem duplo estorno
 }

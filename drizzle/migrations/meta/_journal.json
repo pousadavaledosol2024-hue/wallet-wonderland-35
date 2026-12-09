@@ -477,6 +477,13 @@
       "when": 1796843343581,
       "tag": "0067_fnrh_duplicada",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796847202950,
+      "tag": "0068_financial_bills",
+      "breakpoints": true
     }
   ]
 }

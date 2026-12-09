@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { buildReversal, isMissingFunctionError, reversalReason } from "@/lib/finance-corrections";
+import { reopenBillPayload } from "@/lib/financial-bills";
 import type { Transaction as TransactionRow } from "@/components/financeiro/transaction-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -54,6 +55,25 @@ export function ReversalDialog({
           .from("transactions")
           .insert(buildReversal(original, parsedReason, userData.user.id));
         if (error) throw Error(error.message);
+      }
+      // O estorno de um lançamento de conta baixada REABRE a conta. A RPC
+      // já faz isso quando a migration 0068 está aplicada; no preview, a
+      // RPC antiga ainda não tem essa lógica, então a reabertura é feita
+      // aqui pelo cliente. Se a RPC já reabriu, não há conta vinculada —
+      // a consulta volta vazia e nada acontece.
+      const { data: linkedBill } = await supabase
+        .from("financial_bills")
+        .select("id")
+        .eq("transaction_id", original.id)
+        .maybeSingle();
+      if (linkedBill) {
+        const { error: reopenError } = await supabase
+          .from("financial_bills")
+          .update(reopenBillPayload())
+          .eq("id", linkedBill.id);
+        if (reopenError) {
+          toast.error("Estorno registrado, mas a conta não pôde ser reaberta. Reabra-a manualmente em Contas.");
+        }
       }
       toast.success("Estorno registrado. O lançamento original foi preservado.");
       onSaved();

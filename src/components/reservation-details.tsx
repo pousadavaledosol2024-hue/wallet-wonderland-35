@@ -10,6 +10,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { configOptions } from "@/lib/admin-config";
 import { manageReservation } from "@/lib/reservation-management.functions";
 import { CrudActions } from "@/components/crud-actions";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,7 +22,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { ManualBlockForm } from "@/components/manual-block-dialog";
 import { ChannelBlockDialog } from "@/components/channel-block-dialog";
 import { ageGroup, guestAge, reservationGuestsOptions } from "@/lib/reservation-guests";
+import { canUnlinkGuest } from "@/lib/reservation-guest-unlink";
 import type { Guest } from "@/lib/guests";
+import { maskDocument, maskPhone, maskRg } from "@/lib/guests";
 import { fnrhLabel, type FnrhStatus } from "@/lib/fnrh";
 import { resendFnrh } from "@/lib/fnrh.functions";
 import { precheckinPath, precheckinWhatsApp } from "@/lib/precheckin";
@@ -73,7 +76,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
           {reservation.payment_method && <div className="col-span-2"><dt className="text-muted-foreground">Forma de pagamento</dt><dd className="break-words">{reservation.payment_method}</dd></div>}
           <div><dt className="text-muted-foreground">Total</dt><dd>{money.format(Number(reservation.total_amount))}</dd></div>
           <div><dt className="text-muted-foreground">Pago</dt><dd>{money.format(Number(reservation.paid_amount))}</dd></div>
-          {reservation.guest_phone && <div className="col-span-2"><dt className="text-muted-foreground">Telefone</dt><dd>{reservation.guest_phone}</dd></div>}
+          {reservation.guest_phone && <div className="col-span-2"><dt className="text-muted-foreground">Telefone</dt><dd>{maskPhone(reservation.guest_phone)}</dd></div>}
         </dl>
         {reservation.notes && <p className="whitespace-pre-wrap break-words border-t pt-4 text-sm">{reservation.notes}</p>}
         {!locked && <div className="flex flex-wrap items-center gap-3 border-t pt-4">
@@ -83,7 +86,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
             <SelectContent><SelectItem value="com">Com Café da Manhã</SelectItem><SelectItem value="sem">Sem Café da Manhã</SelectItem></SelectContent>
           </Select>
         </div>}
-        <ReservationGuests reservationId={reservation.id} />
+        <ReservationGuests reservationId={reservation.id} reservation={reservation} />
         <PrecheckinLink reservation={reservation} />
         <OriginDetails key={`origin-${reservation.id}`} reservation={reservation} />
         <FnrhStatusPanel reservation={reservation} disabled={busy || editing} />
@@ -94,7 +97,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
             <Button variant="outline" disabled={busy || (Number(reservation.total_amount) > 0 && Number(reservation.paid_amount) >= Number(reservation.total_amount))} onClick={() => setPaymentOpen(!paymentOpen)}><CreditCard className="h-4 w-4" />Confirmar pagamento</Button>
             {reservation.status !== "hospedado" && <Button disabled={busy || !canCheckIn(reservation, room?.status, todayISO())} onClick={async () => { setBusy(true); try { await manage({ data: { action: "checkin", id: reservation.id } }); await qc.invalidateQueries({ queryKey: managementOptions.queryKey }); toast.success("Check-in realizado. Quarto ocupado."); onClose(); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível realizar o check-in."); } finally { setBusy(false); } }}><LogIn className="h-4 w-4" />Check-in</Button>}
           </div>
-          {reservation.status !== "hospedado" && !canCheckIn(reservation, room?.status, todayISO()) && <p className="text-sm text-muted-foreground">{room?.status !== "disponivel" ? "O quarto precisa estar disponível para o check-in." : "Check-in disponível no período da reserva, antes da data de saída."}</p>}
+          {reservation.status !== "hospedado" && !canCheckIn(reservation, room?.status, todayISO()) && <p className="text-sm text-muted-foreground">{room?.status !== "disponivel" ? "O quarto precisa estar disponível para o check-in." : "Check-in disponível no período da reserva, até o dia da saída — inclusive para chegada de madrugada."}</p>}
           {paymentOpen && <form className="grid gap-3" onSubmit={async e => { e.preventDefault(); setBusy(true); try { const total = Number(reservation.total_amount) === 0 && isOtaReservation(reservation) ? Number(otaTotal.replace(",", ".")) : Number(reservation.total_amount); const value = paymentAmount(total, Number(reservation.paid_amount), kind, Number(amount.replace(",", "."))); await manage({ data: { action: "payment", id: reservation.id, kind, amount: value, method: method as (typeof import("@/lib/payment-methods").PAYMENT_METHODS)[number], channel, ...(Number(reservation.total_amount) === 0 && isOtaReservation(reservation) ? { total } : {}) } }); await qc.invalidateQueries({ queryKey: managementOptions.queryKey }); setPaymentOpen(false); toast.success(isOtaPayment(method) ? "Pagamento pela plataforma registrado." : "Pagamento confirmado."); } catch(e) { toast.error(e instanceof Error ? e.message : "Não foi possível confirmar pagamento."); } finally { setBusy(false); } }}>
             {Number(reservation.total_amount) === 0 && isOtaReservation(reservation) && <div className="space-y-1"><Label htmlFor="reservation-ota-total">Valor líquido a receber / repassado pela OTA (R$)</Label><Input id="reservation-ota-total" required type="number" min="0.01" max="1000000" step="0.01" value={otaTotal} onChange={event => setOtaTotal(event.target.value)} /></div>}
             <Label htmlFor="reservation-payment-kind">Status de pagamento</Label><Select value={kind} onValueChange={v => setKind(v as "integral" | "sinal")}><SelectTrigger id="reservation-payment-kind"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="integral">Pago integral</SelectItem><SelectItem value="sinal">Sinal Pago</SelectItem></SelectContent></Select>
@@ -113,13 +116,20 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
 }
 
 /** Full FNRH list of every occupant (adults and children) linked to the reservation. */
-function ReservationGuests({ reservationId }: { reservationId: string }) {
+function ReservationGuests({ reservationId, reservation }: { reservationId: string; reservation: Reservation }) {
   const qc = useQueryClient();
+  const manage = useServerFn(manageReservation);
   const { data: linked } = useSuspenseQuery(reservationGuestsOptions(reservationId));
   const { data: allGuests } = useSuspenseQuery({ queryKey: ["guests-pf"], queryFn: async () => { const { data, error } = await supabase.from("guests").select("*").neq("person_type", "pj").order("full_name"); if (error) throw error; return data as Guest[]; } });
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [unlinkTarget, setUnlinkTarget] = useState<(typeof linked)[number] | null>(null);
+  // O titular só pode ser desvinculado antes do check-in; após o check-in a
+  // FNRH já foi enviada com ele. Vale em reserva direta e importada: o
+  // desvincular só mexe no vínculo local, não nos dados do canal.
+  const canUnlink = canUnlinkGuest(reservation);
+  const unlinkSuccessor = unlinkTarget ? [...linked].filter(l => l.guest_id !== unlinkTarget.guest_id).sort((a, b) => a.created_at.localeCompare(b.created_at))[0] : undefined;
   const linkedIds = new Set(linked.map(l => l.guest_id));
   const candidates = allGuests.filter(g => !linkedIds.has(g.id) && (!search.trim() || candidateMatches({ full_name: g.full_name, document: g.document ?? "" }, search)));
   const refresh = () => qc.invalidateQueries({ queryKey: ["reservation-guests", reservationId] });
@@ -140,6 +150,17 @@ function ReservationGuests({ reservationId }: { reservationId: string }) {
       await refresh(); toast.success("Hóspede removido da reserva.");
     } catch { toast.error("Não foi possível remover o hóspede."); } finally { setBusy(false); }
   };
+  const confirmUnlink = async () => {
+    if (!unlinkTarget) return;
+    setBusy(true);
+    try {
+      await manage({ data: { action: "unlink-guest", id: reservationId, guestId: unlinkTarget.guest_id } });
+      await refresh();
+      await qc.invalidateQueries({ queryKey: managementOptions.queryKey });
+      setUnlinkTarget(null);
+      toast.success("Hóspede desvinculado da reserva.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível desvincular o hóspede."); } finally { setBusy(false); }
+  };
   const today = new Date();
   return <section className="space-y-3 border-t pt-4">
     <div className="flex items-center justify-between gap-2">
@@ -153,18 +174,19 @@ function ReservationGuests({ reservationId }: { reservationId: string }) {
           <span className="font-medium break-words">{g.full_name}</span>
           <span className="flex items-center gap-2">
             {l.is_primary && <Badge variant="secondary">Titular</Badge>}
+            {l.is_primary && canUnlink && <Button type="button" variant="ghost" size="sm" aria-label={`Desvincular ${g.full_name}`} disabled={busy} onClick={() => setUnlinkTarget(l)}>Desvincular</Button>}
             {group && <Badge variant="outline">{group}{age !== null ? ` · ${age} anos` : ""}</Badge>}
             {!l.is_primary && <Button type="button" variant="ghost" size="icon" aria-label={`Remover ${g.full_name}`} disabled={busy} onClick={() => void remove(l.id)}><X className="h-4 w-4" /></Button>}
           </span>
         </div>
         <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground">
-          <div><dt className="inline">Documento: </dt><dd className="inline text-foreground">{g.document ?? "—"}</dd></div>
+          <div><dt className="inline">Documento: </dt><dd className="inline text-foreground">{g.document ? maskDocument(g.document) : "—"}</dd></div>
           <div><dt className="inline">Nascimento: </dt><dd className="inline text-foreground">{g.birth_date ? formatDate(g.birth_date) : "—"}</dd></div>
           <div><dt className="inline">Nacionalidade: </dt><dd className="inline text-foreground">{g.nationality || "—"}</dd></div>
-          <div><dt className="inline">Telefone: </dt><dd className="inline text-foreground">{g.phone ?? "—"}</dd></div>
+          <div><dt className="inline">Telefone: </dt><dd className="inline text-foreground">{g.phone ? maskPhone(g.phone) : "—"}</dd></div>
           <div className="col-span-2"><dt className="inline">E-mail: </dt><dd className="inline break-words text-foreground">{g.email ?? "—"}</dd></div>
           <div className="col-span-2"><dt className="inline">Endereço: </dt><dd className="inline break-words text-foreground">{g.address ?? "—"}</dd></div>
-          {g.rg && <div className="col-span-2"><dt className="inline">RG: </dt><dd className="inline text-foreground">{g.rg}{g.rg_issuer ? ` (${g.rg_issuer})` : ""}</dd></div>}
+          {g.rg && <div className="col-span-2"><dt className="inline">RG: </dt><dd className="inline text-foreground">{maskRg(g.rg)}{g.rg_issuer ? ` (${g.rg_issuer})` : ""}</dd></div>}
           {g.fnrh_data && <><div className="col-span-2"><dt className="inline">Última procedência: </dt><dd className="inline text-foreground">{g.fnrh_data.previous.city}/{g.fnrh_data.previous.state} · {g.fnrh_data.previous.country}</dd></div><div className="col-span-2"><dt className="inline">Próximo destino: </dt><dd className="inline text-foreground">{g.fnrh_data.next.city}/{g.fnrh_data.next.state} · {g.fnrh_data.next.country}</dd></div></>}
         </dl>
       </li>; })}
@@ -174,9 +196,26 @@ function ReservationGuests({ reservationId }: { reservationId: string }) {
       <Input id="reservation-guest-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Nome ou CPF do hóspede" maxLength={120} />
       <ul className="max-h-48 space-y-1 overflow-auto">
         {candidates.length === 0 && <li className="text-sm text-muted-foreground">Nenhum cadastro encontrado. Cadastre em Clientes / FNRH.</li>}
-        {candidates.slice(0, 20).map(g => <li key={g.id}><Button type="button" variant="ghost" className="w-full justify-start" disabled={busy} onClick={() => void add(g.id)}>{g.full_name}{g.document ? ` · ${g.document}` : ""}</Button></li>)}
+        {candidates.slice(0, 20).map(g => <li key={g.id}><Button type="button" variant="ghost" className="w-full justify-start" disabled={busy} onClick={() => void add(g.id)}>{g.full_name}{g.document ? ` · ${maskDocument(g.document)}` : ""}</Button></li>)}
       </ul>
     </div>}
+    <AlertDialog open={Boolean(unlinkTarget)} onOpenChange={value => { if (!busy) setUnlinkTarget(value ? unlinkTarget : null); }}>
+      <AlertDialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Desvincular {unlinkTarget?.guest.full_name} desta reserva?</AlertDialogTitle>
+          <AlertDialogDescription>
+            O hóspede será removido desta reserva, mas o cadastro dele em Clientes / FNRH será mantido.
+            {unlinkSuccessor ? ` O hóspede ${unlinkSuccessor.guest.full_name} passará a ser o titular.` : ""}
+            {" "}Depois você poderá vincular outro hóspede.
+            {reservation.import_feed_id ? " Esta reserva veio do canal (Airbnb/Booking): uma nova sincronização do canal pode trazer os dados do hóspede de volta." : ""}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel>
+          <Button variant="destructive" disabled={busy} onClick={() => void confirmUnlink()}>{busy ? "Aguarde…" : "Desvincular hóspede"}</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </section>;
 }
 

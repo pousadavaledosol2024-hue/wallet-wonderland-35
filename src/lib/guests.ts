@@ -35,7 +35,7 @@ export function isValidCnpj(value: string): boolean {
 }
 export const formatCnpj = (v: string) => v.replace(/\D/g, "").slice(0, 14).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
 
-/** Máscaras de exibição (LGPD): só a lista usa; edição/detalhe mantêm o valor completo. */
+/** Máscaras de exibição (LGPD): lista e detalhe da reserva usam; edição mantém o valor completo. */
 export function maskDocument(doc: string | null | undefined): string {
   if (!doc) return "Sem documento";
   const digits = doc.replace(/\D/g, "");
@@ -49,6 +49,12 @@ export function maskPhone(phone: string | null | undefined): string {
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d[2]}****-${d.slice(7)}`;
   if (d.length === 10) return `(${d.slice(0, 2)}) ****-${d.slice(6)}`;
   return d.length > 4 ? `${d.slice(0, 2)}****-${d.slice(-4)}` : "sem telefone";
+}
+/** Máscara de exibição (LGPD) para RG no detalhe da reserva; edição mantém o valor completo. */
+export function maskRg(rg: string | null | undefined): string {
+  const t = (rg ?? "").trim();
+  if (!t) return "—";
+  return `***${t.slice(-3)}`;
 }
 
 export type GuestForm = { full_name: string; document: string; document_type: string; birth_date: string; nationality: string; address: string; phone: string; email: string; rg: string; rg_issuer: string; marketing_opt_in: boolean; notes: string; person_type: string; trade_name: string; state_registration: string; contact_name: string };

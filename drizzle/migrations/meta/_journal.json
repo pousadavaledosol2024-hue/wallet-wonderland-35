@@ -456,6 +456,13 @@
       "when": 1796775062212,
       "tag": "0064_fnrh_preserve_existing_origin_and_stock_initial_history",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796776000000,
+      "tag": "0065_checkin_checkout_day",
+      "breakpoints": true
     }
   ]
 }

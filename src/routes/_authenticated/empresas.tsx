@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatCnpj, isValidCnpj, whatsappLink } from "@/lib/guests";
+import { plural } from "@/lib/management";
 
 type Company = { id: string; full_name: string; trade_name: string | null; document: string | null; contact_name: string | null; email: string | null; phone: string | null; address: string | null; state_registration: string | null; discount_percent: number; partner_status: "ativa" | "inativa"; signup_token: string };
 const options = queryOptions({ queryKey: ["empresas-parceiras"], queryFn: async () => {
@@ -62,22 +63,22 @@ function EmpresasPage() {
   return <ConfigShell title="Empresas Parceiras" action={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => copy(`${origin()}/cadastro-empresa`, "Link para novas empresas copiado.")}><Copy className="h-4 w-4" />Link para novas empresas</Button><Button onClick={() => setForm({ ...empty })}><Plus className="h-4 w-4" />Nova Empresa</Button></div>}>
     <p className="text-sm text-muted-foreground">Visível só para administradores. Empresas que se cadastram pelo link público começam inativas. O desconto é aplicado sozinho no check-in quando a empresa é escolhida como pagadora.</p>
     <section className="overflow-x-auto rounded-lg border bg-card">
-      <table className="w-full min-w-[900px] text-sm">
+      <table className="w-full min-w-[760px] text-sm">
         <thead className="border-b text-left text-muted-foreground"><tr>{["Nome", "CNPJ", "Contato", "E-mail", "Telefone", "Benefício", "Status", "Ações"].map(h => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
         <tbody>
           {data.companies.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">Nenhuma empresa cadastrada.</td></tr>}
           {data.companies.map(c => <tr key={c.id} className="border-b align-top last:border-0">
-            <td className="px-3 py-2"><p className="font-medium">{c.trade_name || c.full_name}</p>{c.trade_name && <p className="text-xs text-muted-foreground">{c.full_name}</p>}<p className="text-xs text-muted-foreground">{data.employees.filter(e => e.employer_id === c.id).length} colaborador(es)</p></td>
+            <td className="px-3 py-2"><p className="font-medium">{c.trade_name || c.full_name}</p>{c.trade_name && <p className="text-xs text-muted-foreground">{c.full_name}</p>}<p className="text-xs text-muted-foreground">{plural(data.employees.filter(e => e.employer_id === c.id).length, "colaborador", "colaboradores")}</p></td>
             <td className="px-3 py-2 whitespace-nowrap">{c.document ? formatCnpj(c.document) : "—"}</td>
             <td className="px-3 py-2">{c.contact_name || "—"}</td><td className="px-3 py-2">{c.email || "—"}</td><td className="px-3 py-2 whitespace-nowrap">{c.phone || "—"}</td>
             <td className="px-3 py-2"><Badge variant={c.partner_status === "ativa" ? "secondary" : "outline"}>{c.partner_status === "ativa" ? "Benefício ativo: 5% com café" : "Benefício inativo"}</Badge></td>
             <td className="px-3 py-2"><Badge variant={c.partner_status === "ativa" ? "default" : "outline"}>{c.partner_status === "ativa" ? "Ativa" : "Inativa"}</Badge></td>
             <td className="space-y-1 px-3 py-2">
               <div className="flex flex-wrap gap-1">
-                <Button size="sm" disabled={c.partner_status !== "ativa"} title={c.partner_status !== "ativa" ? "Ative a empresa para liberar o link" : undefined} onClick={() => copy(bookingLinkFor(c), "Link de reserva com desconto copiado.")}><Copy className="h-3.5 w-3.5" />Copiar Link de Reserva com Desconto</Button>
-                <Button size="sm" variant="outline" disabled={c.partner_status !== "ativa"} title={c.partner_status !== "ativa" ? "Ative a empresa para liberar o link" : undefined} onClick={() => copy(linkFor(c), "Link de cadastro copiado.")}><Copy className="h-3.5 w-3.5" />Copiar Link de Cadastro</Button>
-                <Button size="sm" variant="outline" disabled={c.partner_status !== "ativa" || !c.phone} onClick={() => window.open(whatsappLink(c.phone ?? "", message(c)), "_blank", "noopener")}><MessageCircle className="h-3.5 w-3.5" />Enviar via WhatsApp</Button>
-                <Button size="sm" variant="outline" disabled={c.partner_status !== "ativa" || !c.email} onClick={() => { window.location.href = `mailto:${c.email}?subject=${encodeURIComponent("Parceria Pousada Vale do Sol — ficha dos colaboradores")}&body=${encodeURIComponent(message(c))}`; }}><Mail className="h-3.5 w-3.5" />Enviar por E-mail</Button>
+                <Button size="icon" className="h-8 w-8" disabled={c.partner_status !== "ativa"} title={c.partner_status !== "ativa" ? "Ative a empresa para liberar o link" : "Copiar link de reserva com desconto"} aria-label="Copiar link de reserva com desconto" onClick={() => copy(bookingLinkFor(c), "Link de reserva com desconto copiado.")}><Copy className="h-3.5 w-3.5" /></Button>
+                <Button size="icon" variant="outline" className="h-8 w-8" disabled={c.partner_status !== "ativa"} title={c.partner_status !== "ativa" ? "Ative a empresa para liberar o link" : "Copiar link de cadastro"} aria-label="Copiar link de cadastro" onClick={() => copy(linkFor(c), "Link de cadastro copiado.")}><Copy className="h-3.5 w-3.5" /></Button>
+                <Button size="icon" variant="outline" className="h-8 w-8" disabled={c.partner_status !== "ativa" || !c.phone} title={c.partner_status !== "ativa" ? "Ative a empresa para liberar o link" : "Enviar via WhatsApp"} aria-label="Enviar via WhatsApp" onClick={() => window.open(whatsappLink(c.phone ?? "", message(c)), "_blank", "noopener")}><MessageCircle className="h-3.5 w-3.5" /></Button>
+                <Button size="icon" variant="outline" className="h-8 w-8" disabled={c.partner_status !== "ativa" || !c.email} title={c.partner_status !== "ativa" ? "Ative a empresa para liberar o link" : "Enviar por e-mail"} aria-label="Enviar por e-mail" onClick={() => { window.location.href = `mailto:${c.email}?subject=${encodeURIComponent("Parceria Pousada Vale do Sol — ficha dos colaboradores")}&body=${encodeURIComponent(message(c))}`; }}><Mail className="h-3.5 w-3.5" /></Button>
               </div>
               <CrudActions name={c.trade_name || c.full_name} onEdit={() => setForm({ id: c.id, full_name: c.full_name, trade_name: c.trade_name ?? "", document: formatCnpj(c.document ?? ""), contact_name: c.contact_name ?? "", email: c.email ?? "", phone: c.phone ?? "", address: c.address ?? "", state_registration: c.state_registration ?? "", discount_percent: String(c.discount_percent).replace(".", ","), partner_status: c.partner_status })} onDelete={() => remove(c)} description="A empresa sai da lista. Reservas e colaboradores ficam no histórico, sem vínculo." />
             </td>

@@ -9,6 +9,35 @@ export const todayISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Amer
 export const dateISO = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 export const formatDate = (date: string) => date.split("-").reverse().join("/");
 export const blocksDates = (r: Reservation) => ["pre_reserva", "confirmada", "hospedado", "bloqueio"].includes(r.status);
+/** "1 reserva" / "2 reservas": singular only for exactly one. */
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** Check-in/check-out hours from Site & Galeria settings (HH:MM); null when not configured. Values are never hardcoded here. */
+export const stayHours = (settings: Record<string, string> | null | undefined) => {
+  const time = (value: string | undefined) => {
+    const t = (value ?? "").trim();
+    return /^\d{2}:\d{2}(:\d{2})?$/.test(t) ? t.slice(0, 5) : null;
+  };
+  return { checkin: time(settings?.["checkin_time"]), checkout: time(settings?.["checkout_time"]) };
+};
+type NamedStay = Pick<
+  Reservation,
+  "guest_name" | "guest_id" | "import_feed_id" | "source" | "status"
+>;
+/** Imported channel stays carry no guest name: the channel only sends "Reserved", so the sync stores "Reserva · <canal>". */
+export const isUnnamedChannelStay = (r: NamedStay) =>
+  !r.guest_id &&
+  Boolean(r.import_feed_id) &&
+  r.status !== "bloqueio" &&
+  /^Reserva · /.test(r.guest_name ?? "");
+/** Display name for a stay; unnamed channel stays say so instead of showing the generic import label. */
+export const displayGuestName = (r: NamedStay) => {
+  if (!isUnnamedChannelStay(r)) return r.guest_name;
+  const channel =
+    r.guest_name.replace(/^Reserva · /, "").trim() ||
+    (r.source ?? "").replace(/^iCal · /, "").trim() ||
+    "canal";
+  return `Reserva via ${channel} · sem nome informado`;
+};
 type BlockLike = Pick<Reservation, "status" | "import_feed_id">;
 /** Any unavailability row: dates are occupied, but it is not a guest, an arrival or revenue. */
 export const isBlock = (r: Pick<Reservation, "status">) => r.status === "bloqueio";

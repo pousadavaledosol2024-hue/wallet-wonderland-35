@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { dayOverview, monthWeeks, shiftMonth } from "@/lib/calendar-month";
-import { formatDate, origin, type Reservation } from "@/lib/management";
+import { formatDate, origin, displayGuestName, type Reservation } from "@/lib/management";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Room = Tables<"rooms">;
@@ -11,10 +11,25 @@ const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 /** Solid colors matching the calendar legend dots. */
 const BARS: Record<string, string> = { hospedado: "bg-destructive", confirmada: "bg-primary", pre_reserva: "bg-warning", bloqueio: "bg-foreground/50" };
 
-/** Classic month view (Booking/Airbnb style) over the exact reservations, colors and today-only housekeeping already used by the room grid. */
-export function MonthCalendar({ rooms, reservations, today, styles, housekeeping, onOpen }: {
-  rooms: Room[]; reservations: Reservation[]; today: string; styles: Record<string, string>;
-  housekeeping: (room: Room, date: string) => string | null; onOpen: (id: string) => void;
+/** Classic month view (Booking/Airbnb style) over the exact reservations, colors and today-only housekeeping already used by the room grid. Check-in/check-out hours come from Site & Galeria settings, never hardcoded. */
+export function MonthCalendar({
+  rooms,
+  reservations,
+  today,
+  styles,
+  housekeeping,
+  onOpen,
+  checkinTime,
+  checkoutTime,
+}: {
+  rooms: Room[];
+  reservations: Reservation[];
+  today: string;
+  styles: Record<string, string>;
+  housekeeping: (room: Room, date: string) => string | null;
+  onOpen: (id: string) => void;
+  checkinTime?: string | null;
+  checkoutTime?: string | null;
 }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [roomId, setRoomId] = useState("todos");
@@ -51,7 +66,7 @@ export function MonthCalendar({ rooms, reservations, today, styles, housekeeping
           <span className={`pointer-events-none relative inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${date === today ? "bg-primary font-semibold text-primary-foreground" : ""}`}>{Number(date.slice(8))}</span>
           <div className="pointer-events-none relative mt-1 flex flex-col gap-0.5 sm:hidden">{day.occupied.slice(0, 4).map(({ room, reservation }) => <span key={room.id} className={`h-1.5 w-full rounded-full ${BARS[reservation.status] ?? "bg-primary"}`} />)}</div>
           <div className="pointer-events-none relative mt-1 hidden flex-col gap-1 sm:flex">
-            {day.occupied.slice(0, 3).map(({ room, reservation }) => <button type="button" key={room.id} onClick={() => onOpen(reservation.id)} className={`pointer-events-auto w-full truncate rounded border px-1.5 py-0.5 text-left text-[11px] ${chip(reservation)} ${reservation.check_in === date ? "font-semibold" : ""}`} title={`${room.name} · ${reservation.guest_name} · ${origin(reservation)}`}>{roomName(room)}{reservation.guest_name}</button>)}
+            {day.occupied.slice(0, 3).map(({ room, reservation }) => <button type="button" key={room.id} onClick={() => onOpen(reservation.id)} className={`pointer-events-auto w-full truncate rounded border px-1.5 py-0.5 text-left text-[11px] ${chip(reservation)} ${reservation.check_in === date ? "font-semibold" : ""}`} title={`${room.name} · ${displayGuestName(reservation)} · ${origin(reservation)}`}>{roomName(room)}{displayGuestName(reservation)}</button>)}
             {day.occupied.length > 3 && <span className="pointer-events-none text-[11px] text-muted-foreground">+{day.occupied.length - 3}</span>}
             {free > 0 && <span className="pointer-events-none text-[11px] text-success">{free} livre(s)</span>}
           </div>
@@ -62,9 +77,9 @@ export function MonthCalendar({ rooms, reservations, today, styles, housekeeping
       <h3 className="font-semibold">{new Date(`${selected}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}</h3>
       <p className="text-xs text-muted-foreground">{overview.occupied.length} ocupado(s) · {overview.free - service.length} livre(s) de {shown.length}</p>
       <ul className="mt-3 space-y-2">
-        {overview.occupied.map(({ room, reservation }) => <li key={room.id}><Button variant="ghost" className={`h-auto w-full flex-col items-start gap-0.5 rounded border px-3 py-2 text-left ${chip(reservation)}`} onClick={() => onOpen(reservation.id)}><span className="w-full truncate text-sm font-semibold">{room.name} · {reservation.guest_name}</span><span className="w-full truncate text-xs">{origin(reservation)} · {formatDate(reservation.check_in)} → {formatDate(reservation.check_out)}{reservation.check_in === selected ? " · entrada hoje" : ""}</span></Button></li>)}
+        {overview.occupied.map(({ room, reservation }) => <li key={room.id}><Button variant="ghost" className={`h-auto w-full flex-col items-start gap-0.5 rounded border px-3 py-2 text-left ${chip(reservation)}`} onClick={() => onOpen(reservation.id)}><span className="w-full truncate text-sm font-semibold">{room.name} · {displayGuestName(reservation)}</span><span className="w-full truncate text-xs">{origin(reservation)} · {formatDate(reservation.check_in)} → {formatDate(reservation.check_out)}{reservation.check_in === selected ? ` · entrada hoje${checkinTime ? ` a partir das ${checkinTime}` : ""}` : ""}</span></Button></li>)}
         {service.map(({ room, state }) => <li key={room.id} className="rounded border bg-muted px-3 py-2 text-sm text-muted-foreground">{room.name} · {state}</li>)}
-        {overview.departures.map(({ room, reservation }) => <li key={`out-${reservation.id}`}><Button variant="ghost" className="h-auto w-full justify-start rounded border border-dashed px-3 py-2 text-left text-xs text-muted-foreground" onClick={() => onOpen(reservation.id)}>{reservation.status === "bloqueio" ? "Fim do bloqueio" : "Saída (check-out)"}: {room.name} · {reservation.guest_name} — quarto livre para nova entrada</Button></li>)}
+        {overview.departures.map(({ room, reservation }) => <li key={`out-${reservation.id}`}><Button variant="ghost" className="h-auto w-full justify-start rounded border border-dashed px-3 py-2 text-left text-xs text-muted-foreground" onClick={() => onOpen(reservation.id)}>{reservation.status === "bloqueio" ? "Fim do bloqueio" : "Saída (check-out)"}: {room.name} · {displayGuestName(reservation)}{reservation.status !== "bloqueio" && checkoutTime ? ` · até ${checkoutTime}` : ""} — quarto livre para nova entrada</Button></li>)}
         {overview.occupied.length === 0 && service.length === 0 && <li className="text-sm text-success">Todos os quartos livres nesta data.</li>}
       </ul>
     </section>

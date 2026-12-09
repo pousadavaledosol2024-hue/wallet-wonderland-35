@@ -6,6 +6,7 @@ import { AdminHeader } from "@/components/admin-header";
 import { TransactionDialog, type Transaction } from "@/components/financeiro/transaction-dialog";
 import { ReversalDialog } from "@/components/financeiro/reversal-dialog";
 import { canReverseTransaction, findReversal, isReversalRow } from "@/lib/finance-corrections";
+import { downloadCsv, transactionsToCsv } from "@/lib/finance-export";
 import { CrudActions } from "@/components/crud-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +35,7 @@ import {
   ArrowUpCircle,
   ChevronLeft,
   ChevronRight,
+  Download,
   Pencil,
   Plus,
   Trash2,
@@ -276,13 +278,29 @@ function FinanceiroPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <CardTitle className="text-base">Lançamentos</CardTitle>
-            <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
-              <TabsList>
-                <TabsTrigger value="todos">Todos</TabsTrigger>
-                <TabsTrigger value="receita">Receitas</TabsTrigger>
-                <TabsTrigger value="despesa">Despesas</TabsTrigger>
-              </TabsList>
-            </Tabs>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={filtered.length === 0}
+                onClick={() =>
+                  downloadCsv(
+                    `lancamentos-${year}-${String(month + 1).padStart(2, "0")}.csv`,
+                    transactionsToCsv(filtered),
+                  )
+                }
+              >
+                <Download className="h-3.5 w-3.5" />
+                Exportar CSV
+              </Button>
+              <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
+                <TabsList>
+                  <TabsTrigger value="todos">Todos</TabsTrigger>
+                  <TabsTrigger value="receita">Receitas</TabsTrigger>
+                  <TabsTrigger value="despesa">Despesas</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
           </CardHeader>
           <CardContent>
             {loading ? (

@@ -25,7 +25,7 @@ import { ageGroup, guestAge, reservationGuestsOptions } from "@/lib/reservation-
 import { canUnlinkGuest } from "@/lib/reservation-guest-unlink";
 import type { Guest } from "@/lib/guests";
 import { maskDocument, maskPhone, maskRg } from "@/lib/guests";
-import { fnrhLabel, type FnrhStatus } from "@/lib/fnrh";
+import { fnrhLabel, fnrhCoverageNote, type FnrhStatus } from "@/lib/fnrh";
 import { resendFnrh } from "@/lib/fnrh.functions";
 import { precheckinPath, precheckinWhatsApp } from "@/lib/precheckin";
 import { Copy, MessageCircle } from "lucide-react";
@@ -162,12 +162,14 @@ function ReservationGuests({ reservationId, reservation }: { reservationId: stri
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível desvincular o hóspede."); } finally { setBusy(false); }
   };
   const today = new Date();
+  const coverageNote = fnrhCoverageNote(linked.length, reservation.guests_count);
   return <section className="space-y-3 border-t pt-4">
     <div className="flex items-center justify-between gap-2">
       <h3 className="flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" />Hóspedes (FNRH)</h3>
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setAdding(!adding)}><UserPlus className="h-4 w-4" />Vincular hóspede</Button>
     </div>
     {linked.length === 0 && <p className="text-sm text-muted-foreground">Nenhum hóspede cadastrado vinculado a esta reserva.</p>}
+    {coverageNote && <p className="text-sm font-medium text-warning-foreground">{coverageNote}</p>}
     <ul className="space-y-3">
       {linked.map(l => { const g = l.guest; const age = guestAge(g.birth_date, today); const group = ageGroup(age); return <li key={l.id} className="rounded-md border p-3 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">

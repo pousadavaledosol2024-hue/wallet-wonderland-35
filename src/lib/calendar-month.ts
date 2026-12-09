@@ -30,3 +30,14 @@ export function dayOverview<R extends { id: string }, T extends Stay>(rooms: R[]
   const departures = rooms.flatMap((room) => stays.filter((r) => r.room_id === room.id && r.check_out === date).map((reservation) => ({ room, reservation })));
   return { occupied, departures, free: rooms.length - occupied.length };
 }
+
+/**
+ * Sufixo da linha de uma reserva no dia selecionado do calendário mensal.
+ * "entrada hoje" só vale quando o dia selecionado é o dia atual; em outro dia
+ * a data do check-in já está na linha, então só fica o horário de entrada.
+ */
+export function calendarEntryLabel(checkIn: string, selected: string, today: string, checkinTime?: string | null): string {
+  if (checkIn !== selected) return "";
+  const time = checkinTime ? ` a partir das ${checkinTime}` : "";
+  return selected === today ? ` · entrada hoje${time}` : ` · entrada${time}`;
+}

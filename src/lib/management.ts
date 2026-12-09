@@ -9,7 +9,7 @@ export const todayISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Amer
 export const dateISO = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 export const formatDate = (date: string) => date.split("-").reverse().join("/");
 export const blocksDates = (r: Reservation) => ["pre_reserva", "confirmada", "hospedado", "bloqueio"].includes(r.status);
-export { plural } from "./plural";
+export { plural, channelBlocksNote } from "./plural";
 /** Check-in/check-out hours from Site & Galeria settings (HH:MM); null when not configured. Values are never hardcoded here. */
 export const stayHours = (settings: Record<string, string> | null | undefined) => {
   const time = (value: string | undefined) => {

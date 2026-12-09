@@ -35,6 +35,22 @@ export function isValidCnpj(value: string): boolean {
 }
 export const formatCnpj = (v: string) => v.replace(/\D/g, "").slice(0, 14).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
 
+/** Máscaras de exibição (LGPD): só a lista usa; edição/detalhe mantêm o valor completo. */
+export function maskDocument(doc: string | null | undefined): string {
+  if (!doc) return "Sem documento";
+  const digits = doc.replace(/\D/g, "");
+  if (digits.length === 11) return `***.${digits.slice(3, 6)}.${digits.slice(6, 9)}-**`;
+  if (digits.length === 14) return `**.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-**`;
+  return `***${doc.trim().slice(-3)}`;
+}
+export function maskPhone(phone: string | null | undefined): string {
+  if (!phone) return "sem telefone";
+  const d = phone.replace(/\D/g, "");
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d[2]}****-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ****-${d.slice(6)}`;
+  return d.length > 4 ? `${d.slice(0, 2)}****-${d.slice(-4)}` : "sem telefone";
+}
+
 export type GuestForm = { full_name: string; document: string; document_type: string; birth_date: string; nationality: string; address: string; phone: string; email: string; rg: string; rg_issuer: string; marketing_opt_in: boolean; notes: string; person_type: string; trade_name: string; state_registration: string; contact_name: string };
 const blankToNull = (v: string | null | undefined) => (v ?? "").trim() || null;
 /** Only the columns the client form owns are written, so ids, links (employer, signup token), discounts and timestamps of the stored record are never sent back. */

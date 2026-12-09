@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatCnpj, guestSaveError, guestSaveFields, isValidCnpj, fillPromo, normalizeDocument, selectAudience, whatsappLink, type Audience, type Guest } from "@/lib/guests";
+import { formatCnpj, guestSaveError, guestSaveFields, isValidCnpj, fillPromo, maskDocument, maskPhone, normalizeDocument, selectAudience, whatsappLink, type Audience, type Guest } from "@/lib/guests";
 
 type Stay = { id: string; guest_id: string | null; company_id: string | null; check_in: string; check_out: string; status: string; total_amount: number; guest_name: string; rooms: { name: string } | null };
 const clientsOptions = queryOptions({ queryKey: ["clientes"], queryFn: async () => {
@@ -92,7 +92,7 @@ function ClientesPage() {
           {audience === "manual" && <Checkbox aria-label={`Selecionar ${g.full_name}`} disabled={!g.marketing_opt_in} checked={manual.has(g.id)} onCheckedChange={(v) => setManual((p) => { const n = new Set(p); v ? n.add(g.id) : n.delete(g.id); return n; })} />}
           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpen(open === g.id ? null : g.id)}>
             <p className="font-medium">{g.full_name} {g.person_type === "pj" && <Badge variant="outline" className="ml-1">PJ</Badge>}</p>
-            <p className="text-sm text-muted-foreground">{g.document ? (g.person_type === "pj" ? `CNPJ ${formatCnpj(g.document)}` : g.document) : "Sem documento"} · {g.phone ?? "sem telefone"} · {stays.length} estadia(s) · {brl(spent)}</p>
+            <p className="text-sm text-muted-foreground">{g.document ? (g.person_type === "pj" ? `CNPJ ${maskDocument(g.document)}` : maskDocument(g.document)) : "Sem documento"} · {maskPhone(g.phone)} · {stays.length} estadia(s) · {brl(spent)}</p>
           </button>
           {g.marketing_opt_in ? <Badge variant="secondary">Aceita promoções</Badge> : <Badge variant="outline">Sem autorização</Badge>}
           <CrudActions name={g.full_name} onEdit={() => setEdit({ ...empty, ...Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v ?? ""])), marketing_opt_in: g.marketing_opt_in, id: g.id } as typeof empty & { id: string })} description="O cadastro será removido; as reservas continuam no histórico." onDelete={async () => { const { error } = await supabase.from("guests").delete().eq("id", g.id); if (error) { toast.error("Somente administradores podem excluir."); throw error; } toast.success("Cliente excluído"); void refresh(); }} />

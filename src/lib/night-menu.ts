@@ -3,6 +3,11 @@ export const POUSADA_WHATSAPP = "5513991999253";
 export const kitchenStatus = { pendente: "Pendente", em_preparo: "Em preparo", entregue: "Entregue / Na conta do quarto", cancelado: "Cancelado" } as const;
 export type KitchenStatus = keyof typeof kitchenStatus;
 
+/** Um pedido é cancelado por status (caminho normal) ou só por kitchen_status (linha legada/externa). */
+export function isCancelledOrder(o: { status: string; kitchen_status?: string | null }): boolean {
+  return o.status === "cancelada" || o.kitchen_status === "cancelado";
+}
+
 export type MenuItem = { id: string; name: string; price: number };
 export type OrderRequest = { id: string; quantity: number };
 const money = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;

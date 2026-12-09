@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageCircle, Sun } from "lucide-react";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { getAal, getMfaStatus, needsMfaVerification, verifyTotp } from "@/lib/mfa";
 import {
   RESEND_COOLDOWN_SECONDS,
   RESET_REQUEST_TIMEOUT_MS,
@@ -51,6 +53,8 @@ function AuthPage() {
   const [recoveryError, setRecoveryError] = useState<RecoveryErrorInfo | LoginErrorInfo | null>(null);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [mfaStep, setMfaStep] = useState(false);
+  const [mfaCode, setMfaCode] = useState("");
   const inFlight = useRef(false);
 
   const cooldownLeft = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
@@ -60,6 +64,24 @@ function AuthPage() {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [cooldownUntil]);
+
+  // Quem chega com sessão AAL1 (senha ok, 2FA pendente) vai direto ao passo do código.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (cancelled || !data.session) return;
+      try {
+        const aal = await getAal();
+        if (!cancelled && needsMfaVerification(aal)) setMfaStep(true);
+      } catch {
+        // Sem 2FA configurado: segue o fluxo normal de login.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -119,7 +141,13 @@ function AuthPage() {
           console.warn("[login]", info.kind, info.technical);
           setRecoveryError(info);
         } else {
-          navigate({ to: "/visao-geral" });
+          // Senha ok: se a conta exige 2FA, pedir o código antes de entrar.
+          const aal = await getAal();
+          if (needsMfaVerification(aal)) {
+            setMfaStep(true);
+          } else {
+            navigate({ to: "/visao-geral" });
+          }
         }
       } else {
         const { error } = await supabase.auth.signUp({
@@ -155,6 +183,27 @@ function AuthPage() {
     }
   }
 
+  async function handleMfaSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (inFlight.current || mfaCode.length !== 6) return;
+    inFlight.current = true;
+    setLoading(true);
+    setRecoveryError(null);
+    try {
+      const status = await getMfaStatus();
+      if (!status.factorId) throw Error("Nenhum segundo fator cadastrado para esta conta.");
+      await verifyTotp(status.factorId, mfaCode);
+      navigate({ to: "/visao-geral" });
+    } catch (err) {
+      const info = describeLoginError(err as Error & { code?: string; status?: number });
+      console.warn("[login-mfa]", info.kind, info.technical);
+      setRecoveryError(info);
+    } finally {
+      inFlight.current = false;
+      setLoading(false);
+    }
+  }
+
   const submitLabel = loading
     ? mode === "forgot"
       ? "Enviando..."
@@ -178,14 +227,58 @@ function AuthPage() {
           </div>
           <CardTitle className="text-xl">Pousada Vale do Sol</CardTitle>
           <CardDescription>
-            {mode === "login"
-              ? "Entre no painel de gestão"
-              : mode === "signup"
-                ? "Crie sua conta de acesso"
-                : "Informe seu e-mail para receber o link de redefinição"}
+            {mfaStep
+              ? "Digite o código de 6 dígitos do aplicativo autenticador"
+              : mode === "login"
+                ? "Entre no painel de gestão"
+                : mode === "signup"
+                  ? "Crie sua conta de acesso"
+                  : "Informe seu e-mail para receber o link de redefinição"}
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {mfaStep ? (
+            <form onSubmit={handleMfaSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="mfa-code">Código de verificação</Label>
+                <InputOTP id="mfa-code" maxLength={6} value={mfaCode} onChange={setMfaCode} autoComplete="one-time-code">
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} />
+                    <InputOTPSlot index={1} />
+                    <InputOTPSlot index={2} />
+                    <InputOTPSlot index={3} />
+                    <InputOTPSlot index={4} />
+                    <InputOTPSlot index={5} />
+                  </InputOTPGroup>
+                </InputOTP>
+              </div>
+              {recoveryError && (
+                <div role="alert" className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                  <p className="font-medium text-destructive">{recoveryError.title}</p>
+                  <p className="text-foreground">{recoveryError.text}</p>
+                  <p className="break-words text-xs text-muted-foreground">
+                    Detalhe técnico: {recoveryError.technical}
+                  </p>
+                </div>
+              )}
+              <Button type="submit" className="w-full" disabled={loading || mfaCode.length !== 6}>
+                {loading ? "Verificando..." : "Verificar código"}
+              </Button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await supabase.auth.signOut();
+                  setMfaStep(false);
+                  setMfaCode("");
+                  setRecoveryError(null);
+                }}
+                className="w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+              >
+                Voltar ao login
+              </button>
+            </form>
+          ) : (
+          <>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">E-mail</Label>
@@ -280,6 +373,8 @@ function AuthPage() {
                 ? "Já tem conta? Entrar"
                 : "Lembrou a senha? Entrar"}
           </button>
+          </>
+          )}
         </CardContent>
       </Card>
     </div>

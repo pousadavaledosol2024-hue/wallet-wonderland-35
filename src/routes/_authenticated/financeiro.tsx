@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminHeader } from "@/components/admin-header";
 import { TransactionDialog, type Transaction } from "@/components/financeiro/transaction-dialog";
+import { ReversalDialog } from "@/components/financeiro/reversal-dialog";
+import { canReverseTransaction, findReversal, isReversalRow } from "@/lib/finance-corrections";
 import { CrudActions } from "@/components/crud-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,6 +37,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  Undo2,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -80,6 +83,7 @@ function FinanceiroPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
+  const [reversing, setReversing] = useState<Transaction | null>(null);
   const [unit, setUnit] = useState("todos");
   const [day, setDay] = useState("");
   const scoped = transactions.filter((t) => (unit === "todos" || t.business_unit === unit) && (!day || t.due_date === day));
@@ -325,7 +329,14 @@ function FinanceiroPage() {
                           {t.type === "receita" ? "+" : "−"} {brl.format(Number(t.amount))}
                         </TableCell>
                         <TableCell>
-                          <CrudActions name={t.description} disabled={Boolean(t.cash_register_id || t.order_id || t.reservation_id)} reason="Lançamento conciliado: histórico financeiro protegido." onEdit={() => { setEditing(t); setDialogOpen(true); }} onDelete={async () => { const { data, error } = await supabase.from("transactions").delete().eq("id", t.id).select("id").single(); if (error || !data) { toast.error("Não foi possível excluir. Lançamentos conciliados são preservados."); throw Error("protected"); } toast.success("Lançamento excluído"); await load(); }} />
+                          <div className="flex flex-col items-start gap-1">
+                            {isReversalRow(t) && <Badge variant="outline">Estorno</Badge>}
+                            {!isReversalRow(t) && findReversal(transactions, t) && <Badge variant="outline">Estornado</Badge>}
+                            <div className="flex items-center gap-1">
+                              <CrudActions name={t.description} disabled={Boolean(t.cash_register_id || t.order_id || t.reservation_id) || isReversalRow(t)} reason={t.cash_register_id ? "Lançamento conciliado com o Caixa: corrija pelo Caixa (reabertura com auditoria); o lançamento financeiro vinculado é ajustado lá." : isReversalRow(t) ? "Estorno é registro de auditoria e não pode ser editado nem excluído." : "Lançamento conciliado: histórico financeiro protegido."} onEdit={() => { setEditing(t); setDialogOpen(true); }} onDelete={async () => { const { data, error } = await supabase.from("transactions").delete().eq("id", t.id).select("id").single(); if (error || !data) { toast.error("Não foi possível excluir. Lançamentos conciliados são preservados."); throw Error("protected"); } toast.success("Lançamento excluído"); await load(); }} />
+                              {canReverseTransaction(t, transactions) && <Button type="button" variant="outline" size="sm" onClick={() => setReversing(t)}><Undo2 className="h-3.5 w-3.5" />Estornar</Button>}
+                            </div>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -343,6 +354,8 @@ function FinanceiroPage() {
         transaction={editing}
         onSaved={load}
       />
+
+      {reversing && <ReversalDialog original={reversing} onClose={() => setReversing(null)} onSaved={load} />}
 
       <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>

@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { kitchenStatus, menuCategories, publishedMenuCategories, type KitchenStatus } from "@/lib/night-menu";
+import { isCancelledOrder, kitchenStatus, menuCategories, publishedMenuCategories, type KitchenStatus } from "@/lib/night-menu";
 import { parseChangeLog, staffChangeBlock } from "@/lib/menu-order-changes";
 import { OrderHistory, StaffOrderCancelDialog, StaffOrderEditDialog } from "@/components/order-change-dialogs";
 
@@ -59,6 +59,7 @@ function PedidosPage() {
   }, [qc]);
 
   async function setStatus(o: Order, s: KitchenStatus) {
+    if (isCancelledOrder(o)) { toast.error("Pedido cancelado — não pode voltar ao preparo."); return; }
     const { error } = await supabase.from("orders").update({ kitchen_status: s }).eq("id", o.id);
     if (error) { toast.error("Não foi possível atualizar o pedido."); return; }
     toast.success(s === "entregue" ? (o.reservation_id ? "Entregue e lançado na conta do quarto." : "Pedido entregue. Receba no PDV.") : "Pedido em preparo.");
@@ -102,12 +103,14 @@ function PedidosPage() {
     if (error) { toast.error("Não foi possível excluir."); throw error; } refresh();
   }
   const columns: KitchenStatus[] = ["pendente", "em_preparo", "entregue"];
+  const activeOrders = data.orders.filter((o) => !isCancelledOrder(o));
+  const cancelledOrders = data.orders.filter((o) => isCancelledOrder(o));
 
   return <ConfigShell title="Cardápio & Pedidos" action={<div className="flex flex-wrap gap-2"><MenuShare /><Button variant="outline" asChild><a href="/cardapio" target="_blank" rel="noopener"><ExternalLink className="h-4 w-4" />Abrir cardápio</a></Button></div>}>
     <section className="space-y-3"><h3 className="text-lg font-semibold">Pedidos em tempo real</h3>
       <div className="grid gap-4 md:grid-cols-3">{columns.map(col => <div key={col} className="space-y-2 rounded-lg border bg-card p-3">
-        <div className="flex items-center justify-between"><h4 className="font-semibold">{kitchenStatus[col]}</h4><Badge variant="outline">{data.orders.filter(o => o.kitchen_status === col).length}</Badge></div>
-        {data.orders.filter(o => o.kitchen_status === col).map(o => <article key={o.id} className="space-y-2 rounded-md border bg-background p-3 text-sm">
+        <div className="flex items-center justify-between"><h4 className="font-semibold">{kitchenStatus[col]}</h4><Badge variant="outline">{activeOrders.filter(o => o.kitchen_status === col).length}</Badge></div>
+        {activeOrders.filter(o => o.kitchen_status === col).map(o => <article key={o.id} className="space-y-2 rounded-md border bg-background p-3 text-sm">
           <div className="flex items-start justify-between gap-2"><div><p className="font-semibold">#{o.number} · {o.table_label || "Balcão"}</p><p className="text-muted-foreground">{o.customer_name || "Sem nome"} · {new Date(o.opened_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</p></div><span className={`rounded px-2 py-0.5 text-xs ${tone[o.kitchen_status]}`}>{o.origin === "cardapio" ? "Site" : "Painel"}</span></div>
           <ul className="space-y-0.5">{o.order_items.map(i => <li key={i.id} className="flex justify-between gap-2"><span>{Number(i.quantity)}x {i.product_name}</span><span>{brl(i.total)}</span></li>)}</ul>
           {o.order_notes && <p className="text-xs text-muted-foreground">Obs.: {o.order_notes}</p>}
@@ -124,8 +127,8 @@ function PedidosPage() {
           {col === "entregue" && <p className="text-xs text-muted-foreground">{o.reservation_id ? "Na conta do quarto — cobrado no check-out." : "Sem quarto vinculado — receba no PDV."}</p>}
         </article>)}
       </div>)}</div>
-      {data.orders.some(o => o.kitchen_status === "cancelado") && <div className="space-y-2 rounded-lg border bg-card p-3"><h4 className="font-semibold">Cancelados recentemente</h4>
-        <ul className="grid gap-2 md:grid-cols-2">{data.orders.filter(o => o.kitchen_status === "cancelado").map(o => <li key={o.id} className="space-y-1 rounded-md border bg-background p-3 text-sm">
+      {cancelledOrders.length > 0 && <div className="space-y-2 rounded-lg border bg-card p-3"><h4 className="font-semibold">Cancelados recentemente</h4>
+        <ul className="grid gap-2 md:grid-cols-2">{cancelledOrders.map(o => <li key={o.id} className="space-y-1 rounded-md border bg-background p-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">#{o.number} · {o.table_label || "Balcão"} · {o.customer_name || "Sem nome"}</p><span className={`rounded px-2 py-0.5 text-xs ${tone.cancelado}`}>Cancelado {o.cancelled_by === "hospede" ? "pelo hóspede" : "pela pousada"}</span></div>
           <p className="text-muted-foreground line-through">{o.order_items.map(i => `${Number(i.quantity)}x ${i.product_name}`).join(", ")}</p>
           <p className="text-xs text-muted-foreground">{o.cancelled_at ? new Date(o.cancelled_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : ""}{o.cancel_reason ? ` · Motivo: ${o.cancel_reason}` : ""} · Itens devolvidos ao estoque · Valor não cobrado</p>

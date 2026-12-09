@@ -5,6 +5,18 @@ import { isOtaReservation, otaLocator } from "@/lib/ota-reservation";
 export type FnrhStatus = "pendente" | "enviado" | "erro" | "aguardando_credenciais";
 export const fnrhLabel: Record<FnrhStatus, string> = { pendente: "FNRH pendente", enviado: "Enviado com Sucesso", erro: "Erro na Integração", aguardando_credenciais: "FNRH aguardando credenciais" };
 
+/**
+ * Aviso da seção "Hóspedes (FNRH)" quando as fichas vinculadas divergem da
+ * quantidade declarada na reserva (guests_count). null quando batem. O envio
+ * da FNRH já rejeita fichas incompletas no servidor; isto só deixa a
+ * divergência visível no detalhe antes do envio.
+ */
+export function fnrhCoverageNote(linked: number, total: number): string | null {
+  if (linked === total) return null;
+  if (linked < total) return `Fichas incompletas: ${linked} de ${total} ${total === 1 ? "hóspede cadastrado" : "hóspedes cadastrados"} — vincule o hóspede faltante para enviar a FNRH.`;
+  return `Fichas a mais: ${linked} hóspedes vinculados para ${total} ${total === 1 ? "hóspede" : "hóspedes"} na reserva — confira os vínculos.`;
+}
+
 type Stay = { id: string; check_in: string; check_out: string; status?: string; travel_purpose?: string | null; notes?: string | null; source?: string | null; ota_locator?: string | null; import_feed_id?: string | null; origin_kind?: string | null };
 
 /** Official FNRH domain ids (GET /dominios/fnrh/motivos_viagem and /meios_transporte, API v2.4.2). */

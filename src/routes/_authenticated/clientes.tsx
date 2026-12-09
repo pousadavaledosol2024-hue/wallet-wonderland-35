@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { plural } from "@/lib/management";
-import { formatCnpj, guestSaveError, guestSaveFields, isValidCnpj, fillPromo, maskDocument, maskPhone, normalizeDocument, selectAudience, whatsappLink, type Audience, type Guest } from "@/lib/guests";
+import { formatCnpj, guestSaveError, guestSaveFields, isValidCnpj, fillPromo, maskDocument, maskPhone, maskRg, normalizeDocument, selectAudience, whatsappLink, type Audience, type Guest } from "@/lib/guests";
 
 type Stay = { id: string; guest_id: string | null; company_id: string | null; check_in: string; check_out: string; status: string; total_amount: number; guest_name: string; rooms: { name: string } | null };
 const clientsOptions = queryOptions({ queryKey: ["clientes"], queryFn: async () => {
@@ -99,7 +99,7 @@ function ClientesPage() {
           <CrudActions name={g.full_name} onEdit={() => setEdit({ ...empty, ...Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v ?? ""])), marketing_opt_in: g.marketing_opt_in, id: g.id } as typeof empty & { id: string })} description="O cadastro será removido; as reservas continuam no histórico." onDelete={async () => { const { error } = await supabase.from("guests").delete().eq("id", g.id); if (error) { toast.error("Somente administradores podem excluir."); throw error; } toast.success("Cliente excluído"); void refresh(); }} />
         </div>
         {open === g.id && <div className="mt-2 space-y-1 rounded-md bg-muted/50 p-3 text-sm">
-          {g.person_type === "pj" ? <p className="text-muted-foreground">Nome fantasia: {g.trade_name ?? "—"} · IE: {g.state_registration ?? "—"} · Contato: {g.contact_name ?? "—"} · E-mail financeiro: {g.email ?? "—"}</p> : <p className="text-muted-foreground">Nascimento: {g.birth_date ? br(g.birth_date) : "—"} · Nacionalidade: {g.nationality} · RG: {g.rg ? `${g.rg} ${g.rg_issuer ?? ""}` : "—"} · E-mail: {g.email ?? "—"}</p>}
+          {g.person_type === "pj" ? <p className="text-muted-foreground">Nome fantasia: {g.trade_name ?? "—"} · IE: {g.state_registration ?? "—"} · Contato: {g.contact_name ?? "—"} · E-mail financeiro: {g.email ?? "—"}</p> : <p className="text-muted-foreground">Nascimento: {g.birth_date ? br(g.birth_date) : "—"} · Nacionalidade: {g.nationality} · RG: {g.rg ? `${maskRg(g.rg)}${g.rg_issuer ? ` (${g.rg_issuer})` : ""}` : "—"} · E-mail: {g.email ?? "—"}</p>}
           <p className="text-muted-foreground">Endereço: {g.address ?? "—"}</p>
           <p className="pt-2 font-medium">Histórico de reservas</p>
           {!stays.length && <p className="text-muted-foreground">Nenhuma reserva vinculada.</p>}

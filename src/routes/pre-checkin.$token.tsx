@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { PublicShell } from "@/components/public-shell";
 import { getPrecheckin, savePrecheckin } from "@/lib/precheckin.functions";
 import { occupantProblem } from "@/lib/precheckin";
+import { plural } from "@/lib/management";
 import { FNRH_PURPOSES, type FnrhPurpose } from "@/lib/fnrh";
 
 export const Route = createFileRoute("/pre-checkin/$token")({
@@ -57,7 +58,7 @@ function Precheckin() {
   return <PublicShell title="Pré-check-in">
     <section className="mb-6 rounded-lg border bg-card p-4 text-sm">
       <p className="font-medium">Reserva de {info.guestName}</p>
-      <p className="text-muted-foreground">{info.room} · Entrada {fmt(info.checkIn)} · Saída {fmt(info.checkOut)} · {info.guestsCount} hóspede(s)</p>
+      <p className="text-muted-foreground">{info.room} · Entrada {fmt(info.checkIn)} · Saída {fmt(info.checkOut)} · {plural(info.guestsCount, "hóspede", "hóspedes")}</p>
       <p className="text-muted-foreground">Origem da reserva: {info.origin}{info.channel ? ` · ${info.channel}` : ""}</p>
     </section>
     {ok && <p role="status" className="mb-4 rounded-lg border bg-card p-4 text-sm font-medium">Fichas salvas com sucesso! Obrigado — sua chegada será mais rápida. Você pode voltar a este link para corrigir os dados.</p>}

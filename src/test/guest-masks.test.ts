@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { maskDocument, maskPhone } from "@/lib/guests";
+import { maskDocument, maskPhone, maskRg } from "@/lib/guests";
 
 describe("Máscaras de exibição (LGPD)", () => {
   it("mascara CPF de 11 dígitos mantendo o miolo", () => {
@@ -26,5 +26,14 @@ describe("Máscaras de exibição (LGPD)", () => {
   it("retorna 'sem telefone' para nulo ou vazio", () => {
     expect(maskPhone(null)).toBe("sem telefone");
     expect(maskPhone("")).toBe("sem telefone");
+  });
+  it("mascara RG mantendo os últimos 3 caracteres", () => {
+    expect(maskRg("12345678")).toBe("***678");
+    expect(maskRg("MG-12.345.678")).toBe("***678");
+  });
+  it("retorna '—' para RG nulo ou vazio", () => {
+    expect(maskRg(null)).toBe("—");
+    expect(maskRg(undefined)).toBe("—");
+    expect(maskRg("")).toBe("—");
   });
 });

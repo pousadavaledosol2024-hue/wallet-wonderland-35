@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { calculateStay, decimalNumber, defaultBreakfast, finalPrice } from '@/lib/pricing';
 import { dateBlocked, dateSchema, findRoom, maintenanceToday, type Snapshot } from './contract';
 import { parseReservationAmount, submittedReservationTotal } from '@/lib/reservation-amount';
+import { plural } from '@/lib/plural';
 
 /** Free text: null/undefined become empty, numbers become strings, long values are truncated instead of rejected. */
 const text = (max: number) => z.preprocess(v => v === null || v === undefined ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : v, z.string()).transform(s => s.trim().slice(0, max));
@@ -75,12 +76,12 @@ export function siteQuote(input: QuoteInput, snapshot: Snapshot, today: string) 
   const blocked = dateBlocked(room, snapshot.blocks, input.checkin, input.checkout);
   const maintenance = maintenanceToday(room, input.checkin, today);
   const sum = (key: 'adults' | 'children' | 'pets') => Math.round(price.days.reduce((s, d) => s + d[key], 0) * 100) / 100;
-  const itens = [{ descricao: `${input.adultos} adulto(s) · ${price.nights} diária(s)`, valor: sum('adults') }];
+  const itens = [{ descricao: `${plural(input.adultos, 'adulto', 'adultos')} · ${plural(price.nights, 'diária', 'diárias')}`, valor: sum('adults') }];
   const paidInfants = Math.max(0, input.criancas_0_3 - 1);
-  if (input.criancas_4_10 || paidInfants) itens.push({ descricao: [input.criancas_4_10 && `${input.criancas_4_10} criança(s) de 4 a 10 anos`, paidInfants && `${paidInfants} criança(s) de 0 a 3 anos a partir da 2ª`].filter(Boolean).join(' + '), valor: sum('children') });
+  if (input.criancas_4_10 || paidInfants) itens.push({ descricao: [input.criancas_4_10 && `${plural(input.criancas_4_10, 'criança', 'crianças')} de 4 a 10 anos`, paidInfants && `${plural(paidInfants, 'criança', 'crianças')} de 0 a 3 anos a partir da 2ª`].filter(Boolean).join(' + '), valor: sum('children') });
   if (input.criancas_0_3) itens.push({ descricao: '1 criança de 0 a 3 anos (cortesia)', valor: 0 });
   const pets = input.pets_pequenos + input.pets_medios + input.pets_grandes;
-  if (pets) itens.push({ descricao: `${pets} pet(s)`, valor: sum('pets') });
+  if (pets) itens.push({ descricao: `${plural(pets, 'pet', 'pets')}`, valor: sum('pets') });
   const final = finalPrice(withBreakfast.total, snapshot.settings);
   const withoutTotal = snapshot.settings['base_rate_without_breakfast']?.trim() ? finalPrice(withoutBreakfast.total, snapshot.settings, false).total : Math.round((final.total - breakfastDiscount(final.total, price.nights, snapshot.settings)) * 100) / 100;
   const selectedFinal = finalPrice(price.total, snapshot.settings, breakfast);
@@ -93,7 +94,7 @@ export function siteQuote(input: QuoteInput, snapshot: Snapshot, today: string) 
 export function bookingNotes(b: BookingInput, total: number, discount: number) {
   const lines = [
     `Origem: ${b.origem || 'Site público'}`,
-    `${b.adultos} adulto(s); ${b.criancas_4_10} criança(s) 4-10; ${b.criancas_0_3} criança(s) 0-3`,
+    `${plural(b.adultos, 'adulto', 'adultos')}; ${plural(b.criancas_4_10, 'criança', 'crianças')} 4-10; ${plural(b.criancas_0_3, 'criança', 'crianças')} 0-3`,
     b.pets.length ? `Pets: ${b.pets.map(p => [p.tipo, p.raca, p.porte].filter(Boolean).join(' / ')).join('; ')}` : 'Pets: nenhum',
     `Café da manhã: ${b.cafe_da_manha ? 'sim' : `não (desconto R$ ${discount.toFixed(2).replace('.', ',')})`}`,
     `${submittedReservationTotal(b) !== null ? 'Valor líquido enviado pelo site' : 'Total da reserva'}: R$ ${total.toFixed(2).replace('.', ',')}`,

@@ -11,7 +11,18 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ReservationDetails } from "@/components/reservation-details";
 import { ManualBlockButton } from "@/components/manual-block-dialog";
-import { managementOptions, useManagementRealtime, dateISO, todayISO, blocksDates, origin, formatDate } from "@/lib/management";
+import {
+  managementOptions,
+  useManagementRealtime,
+  dateISO,
+  todayISO,
+  blocksDates,
+  origin,
+  formatDate,
+  plural,
+  displayGuestName,
+  stayHours,
+} from "@/lib/management";
 import { configOptions } from "@/lib/admin-config";
 import { stayOn } from "@/lib/calendar-month";
 import { MonthCalendar } from "@/components/month-calendar";
@@ -35,6 +46,8 @@ function CalendarPage() {
   const [view, setView] = useState("14");
   const [mode, setMode] = useState<"grade" | "mensal">("grade");
   const { data: config } = useQuery(configOptions);
+  /** Check-in/check-out hours come from Site & Galeria settings, never hardcoded. */
+  const hours = stayHours(config?.settings as Record<string, string> | undefined);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const length = Number(view);
@@ -53,12 +66,13 @@ function CalendarPage() {
     <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-medium">{formatDate(start)} — {days[length - 1] ? formatDate(dateISO(days[length - 1] as Date)) : ""}</p>{searchBox}</div></>}
     {mode === "mensal" && <div className="flex justify-end">{searchBox}</div>}
     <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">{[{ label: "Livre", dot: "bg-success" }, { label: "Reservado", dot: "bg-primary" }, { label: "Hospedado", dot: "bg-destructive" }, { label: "Pré-reserva", dot: "bg-warning" }, { label: "Bloqueio (manual ou de canal)", dot: "bg-foreground/50" }, { label: "Limpeza / Manutenção", dot: "bg-muted-foreground" }].map((s) => <span key={s.label} className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${s.dot}`} />{s.label}</span>)}</div>
-    {rooms.length === 0 ? <div className="border-y py-16 text-center"><CalendarDays className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p className="text-sm text-muted-foreground">{data.rooms.length ? "Nenhum quarto encontrado." : "Nenhum quarto cadastrado."}</p></div> : mode === "mensal" ? <MonthCalendar rooms={rooms} reservations={reservations} today={today} styles={styles} housekeeping={housekeeping} onOpen={setSelectedId} /> : <div className="overflow-x-auto rounded-md border bg-card"><table className="w-full border-collapse text-sm"><thead><tr><th className="sticky left-0 z-20 min-w-32 border-b border-r bg-card p-3 text-left">Quarto</th>{days.map((d) => <th key={dateISO(d)} className={`min-w-24 border-b border-r p-2 text-center ${dateISO(d) === today ? "bg-primary text-primary-foreground" : "bg-muted/50"}`}><span className="block text-xs font-normal capitalize">{d.toLocaleDateString("pt-BR", { weekday: "short" })}</span><span className="block">{d.getDate()} / {d.getMonth() + 1}</span></th>)}</tr></thead><tbody>{rooms.map((room) => <tr key={room.id}><th className="sticky left-0 z-10 max-w-44 border-b border-r bg-card p-3 text-left"><span className="block break-words">{room.name}</span><span className="text-xs font-normal text-muted-foreground">{room.capacity} hóspedes</span></th>{days.map((d) => {
+    {(hours.checkin || hours.checkout) && <p className="text-xs text-muted-foreground">Check-in{hours.checkin ? ` a partir das ${hours.checkin}` : ""}{hours.checkin && hours.checkout ? " · " : ""}{hours.checkout ? `Check-out até ${hours.checkout}` : ""}</p>}
+    {rooms.length === 0 ? <div className="border-y py-16 text-center"><CalendarDays className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p className="text-sm text-muted-foreground">{data.rooms.length ? "Nenhum quarto encontrado." : "Nenhum quarto cadastrado."}</p></div> : mode === "mensal" ? <MonthCalendar rooms={rooms} reservations={reservations} today={today} styles={styles} housekeeping={housekeeping} onOpen={setSelectedId} checkinTime={hours.checkin} checkoutTime={hours.checkout} /> : <div className="overflow-x-auto rounded-md border bg-card"><table className="w-full border-collapse text-sm"><thead><tr><th className="sticky left-0 z-20 min-w-32 border-b border-r bg-card p-3 text-left">Quarto</th>{days.map((d) => <th key={dateISO(d)} className={`min-w-24 border-b border-r p-2 text-center ${dateISO(d) === today ? "bg-primary text-primary-foreground" : "bg-muted/50"}`}><span className="block text-xs font-normal capitalize">{d.toLocaleDateString("pt-BR", { weekday: "short" })}</span><span className="block">{d.getDate()} / {d.getMonth() + 1}</span></th>)}</tr></thead><tbody>{rooms.map((room) => <tr key={room.id}><th className="sticky left-0 z-10 max-w-44 border-b border-r bg-card p-3 text-left"><span className="block break-words">{room.name}</span><span className="text-xs font-normal text-muted-foreground">{plural(room.capacity, "hóspede", "hóspedes")}</span></th>{days.map((d) => {
       const date = dateISO(d);
       const reservation = stayOn(reservations, room.id, date);
       const unavailable = housekeeping(room, date) !== null;
       const state = housekeeping(room, date) ?? "Ocupado";
-      return <td key={date} className="border-b border-r p-1">{reservation ? <Button variant="ghost" className={`h-16 w-full max-w-32 flex-col items-start gap-1 rounded border px-2 ${styles[reservation.status as keyof typeof styles] ?? styles.confirmada}`} aria-label={`${room.name}, ${formatDate(date)}, ${reservation.guest_name}, ${origin(reservation)}`} onClick={() => setSelectedId(reservation.id)}><span className="block w-full truncate text-xs font-semibold">{reservation.guest_name}</span><span className="block w-full truncate text-[10px]">{origin(reservation)}</span></Button> : <Popover><PopoverTrigger asChild><Button variant="ghost" className={`h-16 w-full rounded text-xs ${unavailable ? "bg-muted text-muted-foreground" : "bg-success/5 text-success"}`} aria-label={`${room.name}, ${formatDate(date)}, ${unavailable ? state : "Livre"}`}>{unavailable ? state : "Livre"}</Button></PopoverTrigger><PopoverContent className="w-64 space-y-2"><p className="font-semibold">{room.name}</p><p className="text-sm">{formatDate(date)} · {unavailable ? state : "Data livre"}</p><p className="text-xs text-muted-foreground">{room.capacity} hóspedes</p></PopoverContent></Popover>}</td>;
+      return <td key={date} className="border-b border-r p-1">{reservation ? <Button variant="ghost" className={`h-16 w-full max-w-32 flex-col items-start gap-1 rounded border px-2 ${styles[reservation.status as keyof typeof styles] ?? styles.confirmada}`} aria-label={`${room.name}, ${formatDate(date)}, ${displayGuestName(reservation)}, ${origin(reservation)}`} onClick={() => setSelectedId(reservation.id)}><span className="block w-full truncate text-xs font-semibold">{displayGuestName(reservation)}</span><span className="block w-full truncate text-[10px]">{origin(reservation)}</span></Button> : <Popover><PopoverTrigger asChild><Button variant="ghost" className={`h-16 w-full rounded text-xs ${unavailable ? "bg-muted text-muted-foreground" : "bg-success/5 text-success"}`} aria-label={`${room.name}, ${formatDate(date)}, ${unavailable ? state : "Livre"}`}>{unavailable ? state : "Livre"}</Button></PopoverTrigger><PopoverContent className="w-64 space-y-2"><p className="font-semibold">{room.name}</p><p className="text-sm">{formatDate(date)} · {unavailable ? state : "Data livre"}</p><p className="text-xs text-muted-foreground">{plural(room.capacity, "hóspede", "hóspedes")}{!unavailable && hours.checkin ? ` · Check-in a partir das ${hours.checkin}` : ""}</p></PopoverContent></Popover>}</td>;
     })}</tr>)}</tbody></table></div>}
   </main><ReservationDetails reservation={selected} roomName={data.rooms.find((r) => r.id === selected?.room_id)?.name} onClose={() => setSelectedId(null)} /></div>;
 }

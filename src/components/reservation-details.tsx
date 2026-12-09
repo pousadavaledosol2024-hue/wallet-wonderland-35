@@ -2,7 +2,7 @@ import { ReservationResolution } from "@/components/reservation-resolution";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { candidateMatches } from "@/lib/guest-autofill";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, money, origin, todayISO, managementOptions, isChannelBlock, type Reservation } from "@/lib/management";
+import { formatDate, money, origin, todayISO, managementOptions, isChannelBlock, displayGuestName, stayHours, type Reservation } from "@/lib/management";
 import { canCheckIn, paymentAmount, paymentStatus } from "@/lib/reservation-flow";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -24,6 +24,7 @@ import { ChannelBlockDialog } from "@/components/channel-block-dialog";
 import { ageGroup, guestAge, reservationGuestsOptions } from "@/lib/reservation-guests";
 import { canUnlinkGuest } from "@/lib/reservation-guest-unlink";
 import type { Guest } from "@/lib/guests";
+import { maskDocument, maskPhone, maskRg } from "@/lib/guests";
 import { fnrhLabel, type FnrhStatus } from "@/lib/fnrh";
 import { resendFnrh } from "@/lib/fnrh.functions";
 import { precheckinPath, precheckinWhatsApp } from "@/lib/precheckin";
@@ -36,6 +37,8 @@ import { PaymentMethodSelect } from "@/components/payment-method-select";
 
 export function ReservationDetails({ reservation, roomName, onClose }: { reservation: Reservation | null; roomName?: string | undefined; onClose: () => void }) {
   const { data: config } = useSuspenseQuery(configOptions);
+  /** Check-in/check-out hours come from Site & Galeria settings, never hardcoded. */
+  const hours = stayHours(config.settings as Record<string, string>);
   const manage = useServerFn(manageReservation); const qc = useQueryClient();
   const { data: management } = useSuspenseQuery(managementOptions);
   const current = management.reservations.find(r => r.id === reservation?.id) ?? reservation;
@@ -59,21 +62,21 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
   const locked = Boolean(reservation?.import_feed_id) || !["pre_reserva", "confirmada", "hospedado"].includes(reservation?.status ?? "");
   return <Dialog open={Boolean(reservation)} onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="max-h-[85vh] overflow-auto">
-      <DialogHeader><DialogTitle className="break-words">{reservation?.guest_name}</DialogTitle><DialogDescription>{room?.name ?? roomName} · Detalhes da reserva</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle className="break-words">{reservation ? displayGuestName(reservation) : ""}</DialogTitle><DialogDescription>{room?.name ?? roomName} · Detalhes da reserva</DialogDescription></DialogHeader>
       {reservation && <div className="space-y-5">
         <ReservationResolution key={`resolution-${reservation.id}`} reservation={reservation} rows={management.reservations} rooms={management.rooms} onComplete={onClose} />
         <div className="flex flex-wrap gap-2"><Badge variant="secondary">{reservation.status === "hospedado" ? "Hospedado" : reservation.status === "pre_reserva" ? "Pré-reserva" : reservation.status === "finalizada" ? "Finalizada" : "Confirmada"}</Badge><Badge variant="outline">{origin(reservation)}</Badge><Badge variant="outline" className="max-w-full whitespace-normal">{paymentStatus(Number(reservation.total_amount), Number(reservation.paid_amount), reservation.payment_method)}</Badge><Badge variant={reservation.breakfast ? "secondary" : "outline"}>{reservation.breakfast ? "Com Café" : "Sem Café"}</Badge>{reservation.precheckin_completed_at && <Badge variant="secondary">FNRH Preenchida</Badge>}{financial?.partner && <Badge>Empresa Parceira (-5%)</Badge>}{financial?.discountApplied && !financial.partner && <Badge variant="secondary">Desconto aplicado</Badge>}</div>
         {financial && <section className="space-y-2 border-y py-3 text-sm"><dl className="flex flex-wrap items-baseline justify-between gap-2 font-semibold"><dt>Valor líquido cobrado (vale este)</dt><dd className="text-lg">{money.format(financial.net)}</dd></dl>{financial.partner && <p className="text-muted-foreground">Desconto Empresa Parceira de 5% incluído no total.</p>}{financial.siteTotal && <Badge variant="outline">Valor enviado pelo site</Badge>}<AmountEditor key={`amount-${reservation.id}`} reservation={reservation} roomRate={Number(room?.daily_rate ?? 0)} settings={config.settings as Record<string, string>} /></section>}
         <dl className="grid grid-cols-2 gap-4 text-sm">
-          <div><dt className="text-muted-foreground">Entrada</dt><dd className="font-medium">{formatDate(reservation.check_in)}</dd></div>
-          <div><dt className="text-muted-foreground">Saída</dt><dd className="font-medium">{formatDate(reservation.check_out)}</dd></div>
+          <div><dt className="text-muted-foreground">Entrada</dt><dd className="font-medium">{formatDate(reservation.check_in)}{hours.checkin ? ` · a partir das ${hours.checkin}` : ""}</dd></div>
+          <div><dt className="text-muted-foreground">Saída</dt><dd className="font-medium">{formatDate(reservation.check_out)}{hours.checkout ? ` · até ${hours.checkout}` : ""}</dd></div>
           <div><dt className="text-muted-foreground">Hóspedes</dt><dd>{reservation.guests_count}</dd></div>
           <div><dt className="text-muted-foreground">Origem</dt><dd className="break-words">{ORIGIN_LABELS[reservationOrigin(reservation)]}{reservation.source ? ` · ${origin(reservation)}` : ""}</dd></div>
           {isOtaReservation(reservation) && <div className="col-span-2"><dt className="text-muted-foreground">Número da reserva OTA</dt><dd className="break-words">{otaLocator(reservation) || "Não informado"}</dd></div>}
           {reservation.payment_method && <div className="col-span-2"><dt className="text-muted-foreground">Forma de pagamento</dt><dd className="break-words">{reservation.payment_method}</dd></div>}
           <div><dt className="text-muted-foreground">Total</dt><dd>{money.format(Number(reservation.total_amount))}</dd></div>
           <div><dt className="text-muted-foreground">Pago</dt><dd>{money.format(Number(reservation.paid_amount))}</dd></div>
-          {reservation.guest_phone && <div className="col-span-2"><dt className="text-muted-foreground">Telefone</dt><dd>{reservation.guest_phone}</dd></div>}
+          {reservation.guest_phone && <div className="col-span-2"><dt className="text-muted-foreground">Telefone</dt><dd>{maskPhone(reservation.guest_phone)}</dd></div>}
         </dl>
         {reservation.notes && <p className="whitespace-pre-wrap break-words border-t pt-4 text-sm">{reservation.notes}</p>}
         {!locked && <div className="flex flex-wrap items-center gap-3 border-t pt-4">
@@ -177,13 +180,13 @@ function ReservationGuests({ reservationId, reservation }: { reservationId: stri
           </span>
         </div>
         <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground">
-          <div><dt className="inline">Documento: </dt><dd className="inline text-foreground">{g.document ?? "—"}</dd></div>
+          <div><dt className="inline">Documento: </dt><dd className="inline text-foreground">{g.document ? maskDocument(g.document) : "—"}</dd></div>
           <div><dt className="inline">Nascimento: </dt><dd className="inline text-foreground">{g.birth_date ? formatDate(g.birth_date) : "—"}</dd></div>
           <div><dt className="inline">Nacionalidade: </dt><dd className="inline text-foreground">{g.nationality || "—"}</dd></div>
-          <div><dt className="inline">Telefone: </dt><dd className="inline text-foreground">{g.phone ?? "—"}</dd></div>
+          <div><dt className="inline">Telefone: </dt><dd className="inline text-foreground">{g.phone ? maskPhone(g.phone) : "—"}</dd></div>
           <div className="col-span-2"><dt className="inline">E-mail: </dt><dd className="inline break-words text-foreground">{g.email ?? "—"}</dd></div>
           <div className="col-span-2"><dt className="inline">Endereço: </dt><dd className="inline break-words text-foreground">{g.address ?? "—"}</dd></div>
-          {g.rg && <div className="col-span-2"><dt className="inline">RG: </dt><dd className="inline text-foreground">{g.rg}{g.rg_issuer ? ` (${g.rg_issuer})` : ""}</dd></div>}
+          {g.rg && <div className="col-span-2"><dt className="inline">RG: </dt><dd className="inline text-foreground">{maskRg(g.rg)}{g.rg_issuer ? ` (${g.rg_issuer})` : ""}</dd></div>}
           {g.fnrh_data && <><div className="col-span-2"><dt className="inline">Última procedência: </dt><dd className="inline text-foreground">{g.fnrh_data.previous.city}/{g.fnrh_data.previous.state} · {g.fnrh_data.previous.country}</dd></div><div className="col-span-2"><dt className="inline">Próximo destino: </dt><dd className="inline text-foreground">{g.fnrh_data.next.city}/{g.fnrh_data.next.state} · {g.fnrh_data.next.country}</dd></div></>}
         </dl>
       </li>; })}
@@ -193,7 +196,7 @@ function ReservationGuests({ reservationId, reservation }: { reservationId: stri
       <Input id="reservation-guest-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Nome ou CPF do hóspede" maxLength={120} />
       <ul className="max-h-48 space-y-1 overflow-auto">
         {candidates.length === 0 && <li className="text-sm text-muted-foreground">Nenhum cadastro encontrado. Cadastre em Clientes / FNRH.</li>}
-        {candidates.slice(0, 20).map(g => <li key={g.id}><Button type="button" variant="ghost" className="w-full justify-start" disabled={busy} onClick={() => void add(g.id)}>{g.full_name}{g.document ? ` · ${g.document}` : ""}</Button></li>)}
+        {candidates.slice(0, 20).map(g => <li key={g.id}><Button type="button" variant="ghost" className="w-full justify-start" disabled={busy} onClick={() => void add(g.id)}>{g.full_name}{g.document ? ` · ${maskDocument(g.document)}` : ""}</Button></li>)}
       </ul>
     </div>}
     <AlertDialog open={Boolean(unlinkTarget)} onOpenChange={value => { if (!busy) setUnlinkTarget(value ? unlinkTarget : null); }}>

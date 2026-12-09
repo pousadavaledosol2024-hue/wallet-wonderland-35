@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { plural } from "@/lib/plural";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { COUNTER_SOURCE, PAYMENT_METHODS, counterPaymentKind, stayProblem } from "@/lib/counter-reservation";
 import { normalizeDocument, type Guest } from "@/lib/guests";
@@ -41,7 +42,7 @@ export const createCounterReservation = createServerFn({ method: "POST" }).middl
     if (data.status === "hospedado" && room.status !== "disponivel") throw Error("O quarto não está disponível para check-in agora.");
 
     if (data.companyId) { const { data: c } = await sb.from("guests").select("id").eq("id", data.companyId).eq("user_id", account).eq("person_type", "pj").maybeSingle(); if (!c) throw Error("Empresa parceira inválida."); }
-    const composition = `${data.adults} adulto(s), ${data.children} criança(s).`;
+    const composition = `${plural(data.adults, "adulto", "adultos")}, ${plural(data.children, "criança", "crianças")}.`;
     const { data: created, error } = await sb.from("reservations").insert({
       user_id: account, room_id: room.id, guest_name: data.holder.full_name, guest_document: data.holder.document,
       guest_phone: data.holder.phone || null, guest_email: data.holder.email || null, guests_count: data.adults + data.children,

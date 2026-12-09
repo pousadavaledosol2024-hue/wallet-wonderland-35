@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Activity, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { getIcalDiagnostics, syncFeedNow } from "@/lib/ical.functions";
+import { plural } from "@/lib/management";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,7 @@ export function IcalDiagnosticsButton({ rooms }: { rooms: { id: string; name: st
     for (const feed of list) { try { const r = await sync({ data: { id: feed.id } }); if (!r.ok) failed.push(`${feed.provider}: ${r.message ?? "falhou"}`); } catch (e) { failed.push(`${feed.provider}: ${e instanceof Error ? e.message : "falhou"}`); } }
     await qc.invalidateQueries({ queryKey: ["ical-feeds"] }); await qc.invalidateQueries({ queryKey: ["management"] });
     setSyncing(null);
-    if (failed.length) toast.error(failed.join(" · ")); else toast.success(`${list.length} calendário(s) sincronizado(s).`);
+    if (failed.length) toast.error(failed.join(" · ")); else toast.success(`${plural(list.length, "calendário sincronizado", "calendários sincronizados")}.`);
   }
   const feeds = query.data?.feeds ?? [];
   const grouped = rooms.map((room) => ({ room, feeds: feeds.filter((f) => f.room_id === room.id) })).filter((g) => g.feeds.length);
@@ -60,14 +61,14 @@ export function IcalDiagnosticsButton({ rooms }: { rooms: { id: string; name: st
               const uids = new Set(feed.events.map((e) => e.uid));
               const missing = feed.panel.filter((p) => !p.uid || !uids.has(p.uid));
               return <article key={feed.id} className="rounded-md bg-muted/40 p-3 text-sm">
-                <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{feed.provider}</span>{!feed.active && <Badge variant="outline">Inativo</Badge>}<Badge variant={feed.fetchError ? "destructive" : "outline"}>{feed.http ? `HTTP ${feed.http}` : feed.fetchError ? "Sem resposta" : "—"}</Badge><span className="text-xs text-muted-foreground">{feed.total} evento(s) no feed</span></div>
+                <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{feed.provider}</span>{!feed.active && <Badge variant="outline">Inativo</Badge>}<Badge variant={feed.fetchError ? "destructive" : "outline"}>{feed.http ? `HTTP ${feed.http}` : feed.fetchError ? "Sem resposta" : "—"}</Badge><span className="text-xs text-muted-foreground">{plural(feed.total, "evento", "eventos")} no feed</span></div>
                 <p className="mt-1 break-all text-xs text-muted-foreground">{feed.import_url || "Importação por arquivo .ics"}</p>
                 <p className="mt-1 text-xs">Última sincronização: {when(feed.last_synced_at)}{feed.last_attempted_at && feed.last_attempted_at !== feed.last_synced_at ? ` · última tentativa: ${when(feed.last_attempted_at)}` : ""}</p>
                 {feed.last_error && <p className="mt-1 text-xs text-destructive">Erro na última sincronização: {feed.last_error}</p>}
                 {feed.fetchError && <p className="mt-1 text-xs text-destructive">Leitura agora: {feed.fetchError}</p>}
                 <p className="mt-2 text-xs font-medium">No feed para o período ({feed.events.length})</p>
                 {feed.events.length === 0 ? <p className="text-xs text-muted-foreground">O canal não está enviando nenhuma data nesse período.</p> : <ul className="mt-1 space-y-1">{feed.events.map((e) => { const p = feed.panel.find((x) => x.uid === e.uid); return <li key={e.uid} className="rounded border bg-card p-2 text-xs">
-                  <p className="font-medium">{br(e.start)} → {br(e.end)} · {nights(e.start, e.end)} noite(s) · {e.skipped ?? (e.kind === "reservation" ? "Reserva" : "Bloqueio")}{e.summary ? ` · “${e.summary}”` : ""}</p>
+                  <p className="font-medium">{br(e.start)} → {br(e.end)} · {plural(nights(e.start, e.end), "noite", "noites")} · {e.skipped ?? (e.kind === "reservation" ? "Reserva" : "Bloqueio")}{e.summary ? ` · “${e.summary}”` : ""}</p>
                   <p className="font-mono text-[11px] text-muted-foreground">{e.rawStart || "DTSTART ausente"} · {e.rawEnd || "DTEND ausente"}</p>
                   <p className="text-muted-foreground">{p ? storedLabel(p) : e.skipped ? "Não importado" : "Ainda não está no painel — sincronize"}</p>
                 </li>; })}</ul>}

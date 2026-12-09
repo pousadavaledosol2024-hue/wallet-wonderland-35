@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { submitFnrh } from "@/lib/fnrh.server";
-import { buildUnlinkUpdate, pickUnlinkSuccessor } from "@/lib/reservation-guest-unlink";
+import { buildUnlinkUpdate, canUnlinkGuest, pickUnlinkSuccessor } from "@/lib/reservation-guest-unlink";
 import { DIRECT_SOURCES, ORIGIN_CHANNELS, isOtaReservation, otaLocator, reservationOrigin } from "@/lib/ota-reservation";
 import { PAYMENT_METHODS, paymentWithChannel } from "@/lib/payment-methods";
 
@@ -42,10 +42,14 @@ export const manageReservation = createServerFn({ method: "POST" }).middleware([
     if (!row) throw Error(Number(reservation.paid_amount) > total ? `O valor cobrado não pode ficar abaixo do que já foi recebido (R$ ${Number(reservation.paid_amount).toFixed(2).replace(".", ",")}). Corrija o recebimento no Caixa antes de reduzir.` : "Não foi possível atualizar o valor cobrado.");
     return { ok: true };
   }
-  if (reservation.import_feed_id) throw Error("Os dados desta reserva são gerenciados pelo canal; altere apenas o localizador e as observações neste painel.");
+  // Exceção deliberada ao AGENTS.md ("imported reservations remain managed by
+  // their feed"): o desvincular do titular só mexe no vínculo local e não
+  // altera os dados do canal, por isso o unlink-guest passa antes da trava de
+  // reserva importada. As demais ações continuam bloqueadas em importadas.
+  if (data.action !== "unlink-guest" && reservation.import_feed_id) throw Error("Os dados desta reserva são gerenciados pelo canal; altere apenas o localizador e as observações neste painel.");
   if (data.action === "unlink-guest") {
     // Depois do check-in a FNRH já foi enviada com este titular; desfazer o vínculo alteraria o registro enviado.
-    if (reservation.status === "hospedado") throw Error("O hóspede não pode ser desvinculado após o check-in, pois a FNRH já foi enviada com ele como titular.");
+    if (!canUnlinkGuest(reservation)) throw Error("O hóspede não pode ser desvinculado após o check-in, pois a FNRH já foi enviada com ele como titular.");
     const { data: links, error: linksError } = await context.supabase.from("reservation_guests").select("id, guest_id, is_primary, created_at").eq("reservation_id", data.id).eq("user_id", account).order("created_at");
     if (linksError) throw Error("Não foi possível carregar os hóspedes da reserva.");
     const successor = pickUnlinkSuccessor(links ?? [], data.guestId);

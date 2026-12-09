@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { submitFnrh } from "@/lib/fnrh.server";
+import { buildUnlinkUpdate, pickUnlinkSuccessor } from "@/lib/reservation-guest-unlink";
 import { DIRECT_SOURCES, ORIGIN_CHANNELS, isOtaReservation, otaLocator, reservationOrigin } from "@/lib/ota-reservation";
 import { PAYMENT_METHODS, paymentWithChannel } from "@/lib/payment-methods";
 
@@ -12,6 +13,7 @@ export const manageReservation = createServerFn({ method: "POST" }).middleware([
   z.object({ action: z.literal("amount"), id: z.string().uuid(), total: z.number().finite().min(0).max(1000000) }),
   z.object({ action: z.literal("cancel"), id: z.string().uuid() }),
   z.object({ action: z.literal("checkin"), id: z.string().uuid() }),
+  z.object({ action: z.literal("unlink-guest"), id: z.string().uuid(), guestId: z.string().uuid() }),
   z.object({ action: z.literal("breakfast"), id: z.string().uuid(), breakfast: z.boolean() }),
   z.object({ action: z.literal("payment"), id: z.string().uuid(), kind: z.enum(["integral", "sinal"]), amount: z.number().finite().min(0), method: z.enum(PAYMENT_METHODS), channel: z.string().trim().max(80).optional(), total: z.number().finite().positive().max(1000000).optional() }),
 ]).parse(input)).handler(async ({ context, data }) => {
@@ -41,6 +43,38 @@ export const manageReservation = createServerFn({ method: "POST" }).middleware([
     return { ok: true };
   }
   if (reservation.import_feed_id) throw Error("Os dados desta reserva são gerenciados pelo canal; altere apenas o localizador e as observações neste painel.");
+  if (data.action === "unlink-guest") {
+    // Depois do check-in a FNRH já foi enviada com este titular; desfazer o vínculo alteraria o registro enviado.
+    if (reservation.status === "hospedado") throw Error("O hóspede não pode ser desvinculado após o check-in, pois a FNRH já foi enviada com ele como titular.");
+    const { data: links, error: linksError } = await context.supabase.from("reservation_guests").select("id, guest_id, is_primary, created_at").eq("reservation_id", data.id).eq("user_id", account).order("created_at");
+    if (linksError) throw Error("Não foi possível carregar os hóspedes da reserva.");
+    const successor = pickUnlinkSuccessor(links ?? [], data.guestId);
+    let successorGuest = null as { full_name: string; document: string | null; phone: string | null; email: string | null } | null;
+    if (successor) {
+      const { data: guest, error: guestError } = await context.supabase.from("guests").select("full_name, document, phone, email").eq("id", successor.guest_id).eq("user_id", account).single();
+      if (guestError || !guest) throw Error("Não foi possível carregar o hóspede que passaria a ser o titular.");
+      successorGuest = guest;
+    }
+    const update = buildUnlinkUpdate(links ?? [], data.guestId, successorGuest);
+    if (!update) throw Error("Hóspede não vinculado a esta reserva.");
+    if (update.kind === "link") {
+      const { error: deleteError } = await context.supabase.from("reservation_guests").delete().eq("id", update.linkId).eq("user_id", account);
+      if (deleteError) throw Error("Não foi possível desvincular o hóspede.");
+    } else {
+      // Sem sucessor, o update toca SOMENTE guest_id: incluir os campos digitados
+      // dispararia o trigger de vínculo e religaria um hóspede pelo documento/e-mail.
+      const patch: Record<string, unknown> = { guest_id: update.guestId };
+      if (update.guestName !== undefined) {
+        patch.guest_name = update.guestName;
+        patch.guest_document = update.guestDocument ?? null;
+        patch.guest_phone = update.guestPhone ?? null;
+        patch.guest_email = update.guestEmail ?? null;
+      }
+      const { data: row, error: unlinkError } = await context.supabase.from("reservations").update(patch).eq("id", data.id).eq("user_id", account).in("status", ["pre_reserva", "confirmada"]).select("id").single();
+      if (unlinkError || !row) throw Error("Não foi possível desvincular o hóspede.");
+    }
+    return { ok: true, promotedGuestName: update.promotedName };
+  }
   if (data.action === "cancel") {
     const { data: admin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     const { count, error: orderError } = await context.supabase.from("orders").select("id", { count: "exact", head: true }).eq("reservation_id", data.id);

@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Guest } from "@/lib/guests";
 
-export type ReservationGuest = { id: string; reservation_id: string; guest_id: string; is_primary: boolean; guest: Guest };
+export type ReservationGuest = { id: string; reservation_id: string; guest_id: string; is_primary: boolean; created_at: string; guest: Guest };
 
 /** FNRH occupants linked to one reservation, titular first. */
 export const reservationGuestsOptions = (reservationId: string | undefined) => queryOptions({
@@ -10,7 +10,7 @@ export const reservationGuestsOptions = (reservationId: string | undefined) => q
   enabled: Boolean(reservationId),
   queryFn: async () => {
     if (!reservationId) return [];
-    const { data, error } = await supabase.from("reservation_guests").select("id, reservation_id, guest_id, is_primary, fnrh_snapshot, guest:guests(*)").eq("reservation_id", reservationId).order("is_primary", { ascending: false }).order("created_at");
+    const { data, error } = await supabase.from("reservation_guests").select("id, reservation_id, guest_id, is_primary, created_at, fnrh_snapshot, guest:guests(*)").eq("reservation_id", reservationId).order("is_primary", { ascending: false }).order("created_at");
     if (error) throw error;
     return (data ?? []).map(row => ({ ...row, guest: { ...row.guest, ...(row.fnrh_snapshot as unknown as Partial<Guest> ?? {}) } })) as unknown as ReservationGuest[];
   },

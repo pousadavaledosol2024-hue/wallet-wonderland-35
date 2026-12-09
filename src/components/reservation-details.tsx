@@ -10,6 +10,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { configOptions } from "@/lib/admin-config";
 import { manageReservation } from "@/lib/reservation-management.functions";
 import { CrudActions } from "@/components/crud-actions";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -81,7 +82,7 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
             <SelectContent><SelectItem value="com">Com Café da Manhã</SelectItem><SelectItem value="sem">Sem Café da Manhã</SelectItem></SelectContent>
           </Select>
         </div>}
-        <ReservationGuests reservationId={reservation.id} />
+        <ReservationGuests reservationId={reservation.id} reservation={reservation} />
         <PrecheckinLink reservation={reservation} />
         <OriginDetails key={`origin-${reservation.id}`} reservation={reservation} />
         <FnrhStatusPanel reservation={reservation} disabled={busy || editing} />
@@ -111,13 +112,19 @@ export function ReservationDetails({ reservation, roomName, onClose }: { reserva
 }
 
 /** Full FNRH list of every occupant (adults and children) linked to the reservation. */
-function ReservationGuests({ reservationId }: { reservationId: string }) {
+function ReservationGuests({ reservationId, reservation }: { reservationId: string; reservation: Reservation }) {
   const qc = useQueryClient();
+  const manage = useServerFn(manageReservation);
   const { data: linked } = useSuspenseQuery(reservationGuestsOptions(reservationId));
   const { data: allGuests } = useSuspenseQuery({ queryKey: ["guests-pf"], queryFn: async () => { const { data, error } = await supabase.from("guests").select("*").neq("person_type", "pj").order("full_name"); if (error) throw error; return data as Guest[]; } });
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [unlinkTarget, setUnlinkTarget] = useState<(typeof linked)[number] | null>(null);
+  // O titular só pode ser desvinculado antes do check-in e em reserva direta;
+  // após o check-in a FNRH já foi enviada com ele, e reservas importadas são gerenciadas pelo canal.
+  const canUnlink = ["pre_reserva", "confirmada"].includes(reservation.status) && !reservation.import_feed_id;
+  const unlinkSuccessor = unlinkTarget ? [...linked].filter(l => l.guest_id !== unlinkTarget.guest_id).sort((a, b) => a.created_at.localeCompare(b.created_at))[0] : undefined;
   const linkedIds = new Set(linked.map(l => l.guest_id));
   const candidates = allGuests.filter(g => !linkedIds.has(g.id) && (!search.trim() || candidateMatches({ full_name: g.full_name, document: g.document ?? "" }, search)));
   const refresh = () => qc.invalidateQueries({ queryKey: ["reservation-guests", reservationId] });
@@ -138,6 +145,17 @@ function ReservationGuests({ reservationId }: { reservationId: string }) {
       await refresh(); toast.success("Hóspede removido da reserva.");
     } catch { toast.error("Não foi possível remover o hóspede."); } finally { setBusy(false); }
   };
+  const confirmUnlink = async () => {
+    if (!unlinkTarget) return;
+    setBusy(true);
+    try {
+      await manage({ data: { action: "unlink-guest", id: reservationId, guestId: unlinkTarget.guest_id } });
+      await refresh();
+      await qc.invalidateQueries({ queryKey: managementOptions.queryKey });
+      setUnlinkTarget(null);
+      toast.success("Hóspede desvinculado da reserva.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível desvincular o hóspede."); } finally { setBusy(false); }
+  };
   const today = new Date();
   return <section className="space-y-3 border-t pt-4">
     <div className="flex items-center justify-between gap-2">
@@ -151,6 +169,7 @@ function ReservationGuests({ reservationId }: { reservationId: string }) {
           <span className="font-medium break-words">{g.full_name}</span>
           <span className="flex items-center gap-2">
             {l.is_primary && <Badge variant="secondary">Titular</Badge>}
+            {l.is_primary && canUnlink && <Button type="button" variant="ghost" size="sm" aria-label={`Desvincular ${g.full_name}`} disabled={busy} onClick={() => setUnlinkTarget(l)}>Desvincular</Button>}
             {group && <Badge variant="outline">{group}{age !== null ? ` · ${age} anos` : ""}</Badge>}
             {!l.is_primary && <Button type="button" variant="ghost" size="icon" aria-label={`Remover ${g.full_name}`} disabled={busy} onClick={() => void remove(l.id)}><X className="h-4 w-4" /></Button>}
           </span>
@@ -175,6 +194,22 @@ function ReservationGuests({ reservationId }: { reservationId: string }) {
         {candidates.slice(0, 20).map(g => <li key={g.id}><Button type="button" variant="ghost" className="w-full justify-start" disabled={busy} onClick={() => void add(g.id)}>{g.full_name}{g.document ? ` · ${g.document}` : ""}</Button></li>)}
       </ul>
     </div>}
+    <AlertDialog open={Boolean(unlinkTarget)} onOpenChange={value => { if (!busy) setUnlinkTarget(value ? unlinkTarget : null); }}>
+      <AlertDialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Desvincular {unlinkTarget?.guest.full_name} desta reserva?</AlertDialogTitle>
+          <AlertDialogDescription>
+            O hóspede será removido desta reserva, mas o cadastro dele em Clientes / FNRH será mantido.
+            {unlinkSuccessor ? ` O hóspede ${unlinkSuccessor.guest.full_name} passará a ser o titular.` : ""}
+            {" "}Depois você poderá vincular outro hóspede.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel>
+          <Button variant="destructive" disabled={busy} onClick={() => void confirmUnlink()}>{busy ? "Aguarde…" : "Desvincular hóspede"}</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </section>;
 }
 

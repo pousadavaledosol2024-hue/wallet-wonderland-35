@@ -470,6 +470,13 @@
       "when": 1796838957307,
       "tag": "0066_reverse_transaction_aal2",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796843343581,
+      "tag": "0067_fnrh_duplicada",
+      "breakpoints": true
     }
   ]
 }

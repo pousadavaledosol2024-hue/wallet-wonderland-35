@@ -39,6 +39,23 @@ const person = z.object({
   rg: z.string().trim().max(30), rg_issuer: z.string().trim().max(30),
 });
 
+export type PrecheckinFields = { full_name: string; document: string | null; document_type: string; birth_date: string; nationality: string; address: string | null; phone: string | null; email: string | null; rg: string | null; rg_issuer: string | null };
+
+/**
+ * Merges the submitted FNRH fields into this stay's snapshot. The submitted
+ * fields always win — including over legacy skeletons, whose explicit nulls
+ * (birth_date/address/rg) used to shadow the complete shared record in the
+ * `{...guest, ...fnrh_snapshot}` merge, so the reservation showed an
+ * incomplete form while Clientes had it right. The `fnrh_data` (previous/next
+ * stays) is preserved from the prior snapshot.
+ */
+export function mergePrecheckinSnapshot(prior: unknown, fields: PrecheckinFields): Record<string, unknown> {
+  const base = prior && typeof prior === "object" && !Array.isArray(prior) ? (prior as Record<string, unknown>) : {};
+  const details = base["fnrh_data"];
+  const retained = details && typeof details === "object" && !Array.isArray(details) ? { previous: (details as Record<string, unknown>)["previous"], next: (details as Record<string, unknown>)["next"] } : {};
+  return { ...base, ...fields, fnrh_data: retained };
+}
+
 /** Public: saves FNRH data for the holder and companions of the token's reservation only. */
 export const savePrecheckin = createServerFn({ method: "POST" })
   .inputValidator(input => z.object({ token, travelPurpose: z.enum(Object.keys(FNRH_PURPOSES) as [keyof typeof FNRH_PURPOSES, ...(keyof typeof FNRH_PURPOSES)[]], { message: "Selecione o motivo da viagem." }), locator: z.string().trim().max(120).optional(), people: z.array(person).min(1).max(30) }).parse(input))
@@ -53,17 +70,19 @@ export const savePrecheckin = createServerFn({ method: "POST" })
       const doc = normalizeDocument(p.document) || null;
       const fields = { full_name: p.full_name, document: doc, document_type: p.document_type, birth_date: p.birth_date, nationality: p.nationality, address: p.address || null, phone: p.phone || null, email: p.email || null, rg: p.rg || null, rg_issuer: p.rg_issuer || null };
       const targetId = p.is_primary ? r.guest_id : p.id && linked.has(p.id) ? p.id : null;
-      const snapshot = links?.find(l => l.guest_id === targetId)?.fnrh_snapshot;
-      if (targetId && snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)) {
-        const details = snapshot["fnrh_data"];
-        const retained = details && typeof details === "object" && !Array.isArray(details) ? { previous: details["previous"], next: details["next"] } : {};
-        const { error } = await sb.from("reservation_guests").update({ fnrh_snapshot: { ...snapshot, ...fields, fnrh_data: retained } }).eq("reservation_id", r.id).eq("guest_id", targetId);
-        if (error) throw Error(`Não foi possível salvar ${p.full_name}.`);
-        continue;
-      }
       if (targetId) {
-        const { error } = await sb.from("guests").update(fields).eq("id", targetId).eq("user_id", r.user_id);
-        if (error) throw Error(error.code === "23505" ? `O documento de ${p.full_name} já pertence a outro cadastro.` : `Não foi possível salvar ${p.full_name}.`);
+        // The submitted data goes to BOTH places: the shared guest record and
+        // this stay's snapshot. Writing only one of them is what left the
+        // reservation showing an incomplete form while Clientes had it right
+        // (first submit), or the record stale while the snapshot was right
+        // (resend). The final reservations UPDATE below still fires the
+        // identity triggers, which now only sync the submitted identity
+        // fields and never shadow the record with nulls.
+        const { error: guestError } = await sb.from("guests").update(fields).eq("id", targetId).eq("user_id", r.user_id);
+        if (guestError) throw Error(guestError.code === "23505" ? `O documento de ${p.full_name} já pertence a outro cadastro.` : `Não foi possível salvar ${p.full_name}.`);
+        const snapshot = links?.find(l => l.guest_id === targetId)?.fnrh_snapshot;
+        const { error: snapError } = await sb.from("reservation_guests").update({ fnrh_snapshot: mergePrecheckinSnapshot(snapshot, fields) }).eq("reservation_id", r.id).eq("guest_id", targetId);
+        if (snapError) throw Error(`Não foi possível salvar ${p.full_name}.`);
         continue;
       }
       // New companion: reuse an existing record with the same document (without overwriting it) or create one.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildUnlinkUpdate,
+  canUnlinkGuest,
   pickUnlinkSuccessor,
   type UnlinkGuestIdentity,
   type UnlinkLink,
@@ -36,6 +37,27 @@ const sucessorSemIdentidade: UnlinkGuestIdentity = {
   phone: null,
   email: null,
 };
+
+describe("quem pode ser desvinculado (canUnlinkGuest)", () => {
+  it("reserva importada antes do check-in pode desvincular o titular", () => {
+    expect(canUnlinkGuest({ status: "pre_reserva", import_feed_id: "feed-airbnb" })).toBe(true);
+    expect(canUnlinkGuest({ status: "confirmada", import_feed_id: "feed-booking" })).toBe(true);
+  });
+
+  it("reserva direta antes do check-in pode desvincular o titular", () => {
+    expect(canUnlinkGuest({ status: "pre_reserva", import_feed_id: null })).toBe(true);
+    expect(canUnlinkGuest({ status: "confirmada" })).toBe(true);
+  });
+
+  it("reserva hospedada nunca pode desvincular, importada ou não", () => {
+    expect(canUnlinkGuest({ status: "hospedado", import_feed_id: null })).toBe(false);
+    expect(canUnlinkGuest({ status: "hospedado", import_feed_id: "feed-airbnb" })).toBe(false);
+  });
+
+  it("reserva histórica não pode desvincular", () => {
+    expect(canUnlinkGuest({ status: "cancelada", import_feed_id: null })).toBe(false);
+  });
+});
 
 describe("desvincular hóspede titular", () => {
   it("promove o ocupante mais antigo e sincroniza os campos digitados com os dados dele", () => {

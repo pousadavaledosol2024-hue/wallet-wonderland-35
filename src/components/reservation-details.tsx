@@ -22,6 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ManualBlockForm } from "@/components/manual-block-dialog";
 import { ChannelBlockDialog } from "@/components/channel-block-dialog";
 import { ageGroup, guestAge, reservationGuestsOptions } from "@/lib/reservation-guests";
+import { canUnlinkGuest } from "@/lib/reservation-guest-unlink";
 import type { Guest } from "@/lib/guests";
 import { fnrhLabel, type FnrhStatus } from "@/lib/fnrh";
 import { resendFnrh } from "@/lib/fnrh.functions";
@@ -121,9 +122,10 @@ function ReservationGuests({ reservationId, reservation }: { reservationId: stri
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [unlinkTarget, setUnlinkTarget] = useState<(typeof linked)[number] | null>(null);
-  // O titular só pode ser desvinculado antes do check-in e em reserva direta;
-  // após o check-in a FNRH já foi enviada com ele, e reservas importadas são gerenciadas pelo canal.
-  const canUnlink = ["pre_reserva", "confirmada"].includes(reservation.status) && !reservation.import_feed_id;
+  // O titular só pode ser desvinculado antes do check-in; após o check-in a
+  // FNRH já foi enviada com ele. Vale em reserva direta e importada: o
+  // desvincular só mexe no vínculo local, não nos dados do canal.
+  const canUnlink = canUnlinkGuest(reservation);
   const unlinkSuccessor = unlinkTarget ? [...linked].filter(l => l.guest_id !== unlinkTarget.guest_id).sort((a, b) => a.created_at.localeCompare(b.created_at))[0] : undefined;
   const linkedIds = new Set(linked.map(l => l.guest_id));
   const candidates = allGuests.filter(g => !linkedIds.has(g.id) && (!search.trim() || candidateMatches({ full_name: g.full_name, document: g.document ?? "" }, search)));
@@ -202,6 +204,7 @@ function ReservationGuests({ reservationId, reservation }: { reservationId: stri
             O hóspede será removido desta reserva, mas o cadastro dele em Clientes / FNRH será mantido.
             {unlinkSuccessor ? ` O hóspede ${unlinkSuccessor.guest.full_name} passará a ser o titular.` : ""}
             {" "}Depois você poderá vincular outro hóspede.
+            {reservation.import_feed_id ? " Esta reserva veio do canal (Airbnb/Booking): uma nova sincronização do canal pode trazer os dados do hóspede de volta." : ""}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

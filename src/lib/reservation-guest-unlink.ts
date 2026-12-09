@@ -41,6 +41,25 @@ export type UnlinkUpdate =
       promotedName: string | null;
     };
 
+export type UnlinkableReservation = {
+  status: string;
+  import_feed_id?: string | null;
+};
+
+/**
+ * O titular só pode ser desvinculado antes do check-in (pre_reserva ou
+ * confirmada); depois do check-in a FNRH já foi enviada com ele. A reserva
+ * pode ser direta OU importada do canal: o desvincular só mexe no vínculo
+ * local (reservations.guest_id / reservation_guests) e não altera os dados
+ * do canal — exceção deliberada à regra "imported reservations remain
+ * managed by their feed" (AGENTS.md), decidida pelo usuário para corrigir
+ * um titular errado numa reserva importada. Por isso `import_feed_id` não
+ * entra na decisão: importada e direta seguem a mesma regra de status.
+ */
+export function canUnlinkGuest(reservation: UnlinkableReservation): boolean {
+  return ["pre_reserva", "confirmada"].includes(reservation.status);
+}
+
 /** O primeiro outro hóspede vinculado, pelo mais antigo; null quando não há. */
 export function pickUnlinkSuccessor(
   links: UnlinkLink[],

@@ -28,9 +28,9 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Entrar — Pousada Vale do Sol" },
-      { name: "description", content: "Acesse o painel financeiro da Pousada Vale do Sol." },
+      { name: "description", content: "Acesse o painel de gestão da Pousada Vale do Sol." },
       { property: "og:title", content: "Entrar — Pousada Vale do Sol" },
-      { property: "og:description", content: "Acesse o painel financeiro da Pousada Vale do Sol." },
+      { property: "og:description", content: "Acesse o painel de gestão da Pousada Vale do Sol." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -179,7 +179,7 @@ function AuthPage() {
           <CardTitle className="text-xl">Pousada Vale do Sol</CardTitle>
           <CardDescription>
             {mode === "login"
-              ? "Entre no painel financeiro"
+              ? "Entre no painel de gestão"
               : mode === "signup"
                 ? "Crie sua conta de acesso"
                 : "Informe seu e-mail para receber o link de redefinição"}

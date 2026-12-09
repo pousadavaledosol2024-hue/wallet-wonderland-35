@@ -2,7 +2,8 @@ import { isOtaPayment } from "@/lib/payment-methods";
 export type StayState = { status: string; check_in: string; check_out: string };
 
 export function canCheckIn(reservation: StayState, roomStatus: string | undefined, today: string) {
-  return ["pre_reserva", "confirmada"].includes(reservation.status) && roomStatus === "disponivel" && reservation.check_in <= today && today < reservation.check_out;
+  // Check-in vale até o dia da saída (inclusive): o hóspede que chega de madrugada no dia da saída ainda está no período da reserva.
+  return ["pre_reserva", "confirmada"].includes(reservation.status) && roomStatus === "disponivel" && reservation.check_in <= today && today <= reservation.check_out;
 }
 
 export function paymentStatus(total: number, paid: number, method?: string | null) {

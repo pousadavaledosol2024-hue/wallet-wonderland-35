@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { plural } from "@/lib/plural";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { calculateStay, finalPrice } from "@/lib/pricing";
 import { applyPartnerDiscount } from "@/lib/partner-discount";
@@ -34,7 +35,7 @@ export const registerCheckIn = createServerFn({ method: "POST" })
       if (!company || company.person_type !== "pj") throw Error("Empresa pagadora inválida.");
       total = applyPartnerDiscount(total, price.breakfast).net;
     }
-    const composition = `${data.guests.adults} adulto(s), ${data.guests.children} criança(s); pets: ${data.guests.petSmall} pequeno(s), ${data.guests.petMedium} médio(s), ${data.guests.petLarge} grande(s).`;
+    const composition = `${plural(data.guests.adults, "adulto", "adultos")}, ${plural(data.guests.children, "criança", "crianças")}; pets: ${plural(data.guests.petSmall, "pequeno", "pequenos")}, ${plural(data.guests.petMedium, "médio", "médios")}, ${plural(data.guests.petLarge, "grande", "grandes")}.`;
     const { data: created, error } = await context.supabase.from("reservations").insert({
       user_id: account, room_id: room.id, guest_name: data.guestName, guest_document: data.guestDocument,
       guest_phone: data.guestPhone || null, guest_email: data.guestEmail || null,

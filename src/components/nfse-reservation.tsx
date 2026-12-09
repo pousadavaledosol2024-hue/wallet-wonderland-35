@@ -13,7 +13,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NFSE_LABELS, fiscalCanEdit, fiscalDraftSchema, nfseDescription, type FiscalDraft } from "@/lib/nfse";
 import { consultFiscalStatus, getFiscalReservation, recordFiscalMobile } from "@/lib/nfse.functions";
-import { formatDate, money } from "@/lib/management";
+import { formatDate, money, plural } from "@/lib/management";
 import { Link } from "@tanstack/react-router";
 
 const blank: FiscalDraft = { customer_kind: "hospede", name: "", document: "", address: "", email: "", description: "", amount: 0, adjustment_reason: "" };
@@ -55,7 +55,7 @@ export function NfseReservationAction({ reservationId, disabled = false }: { res
     {data.document?.invoice_number && <p className="text-sm">Número NFS-e: <strong>{data.document.invoice_number}</strong></p>}
     {data.document?.verification_code && <p className="break-all text-sm">Código de verificação: {data.document.verification_code}</p>}
     {data.document?.protocol && <p className="break-all text-sm">Protocolo: {data.document.protocol}</p>}
-    <p className="text-sm">{data.reservation.guests_count} hóspede(s): {data.names.join(", ")} · {data.reservation.breakfast ? "Com café da manhã" : "Sem café da manhã"}</p>
+    <p className="text-sm">{plural(data.reservation.guests_count, "hóspede", "hóspedes")}: {data.names.join(", ")} · {data.reservation.breakfast ? "Com café da manhã" : "Sem café da manhã"}</p>
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setConfirm(true); }}>
      <Tabs value={form.customer_kind} onValueChange={(v) => choose(v === "empresa" ? "empresa" : "hospede")}><TabsList className="w-full"><TabsTrigger disabled={!editable || busy} value="hospede">Hóspede (CPF)</TabsTrigger><TabsTrigger disabled={!editable || busy} value="empresa">Empresa / Tomador (CNPJ)</TabsTrigger></TabsList></Tabs>
      {form.customer_kind === "empresa" && !data.company && <p className="text-xs text-muted-foreground">Sem empresa vinculada à reserva. Preencha o tomador abaixo; o cadastro do hóspede não será alterado.</p>}

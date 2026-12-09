@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { allowedFeedUrl, parseCalendar } from "@/lib/ical";
+import { plural } from "@/lib/plural";
 
 const MAX_BYTES = 2_000_000;
 type Client = SupabaseClient<Database>;
@@ -51,7 +52,7 @@ export async function syncFeed(client: Client, feed: { id: string; import_url: s
     if (error) throw Error(error.code === "42501" ? "Apenas administradores podem sincronizar calendários." : "Não foi possível aplicar o calendário.");
     const result = data as { imported: number; blocks?: number; reservations?: number; conflicts: unknown[] };
     const conflicts = result.conflicts.length;
-    return { ok: true, count: result.imported, blocks: result.blocks ?? 0, reservations: result.reservations ?? 0, conflicts, ...(conflicts ? { message: `${conflicts} reserva(s) externa(s) coincidem com reservas do painel. Resolva o alerta em Canais / iCal.` } : {}) };
+    return { ok: true, count: result.imported, blocks: result.blocks ?? 0, reservations: result.reservations ?? 0, conflicts, ...(conflicts ? { message: `${plural(conflicts, "reserva externa", "reservas externas")} coincidem com reservas do painel. Resolva o alerta em Canais / iCal.` } : {}) };
   } catch (e) {
     const message = e instanceof Error && e.name !== "TimeoutError" ? e.message : "O provedor demorou para responder.";
     await client.from("ical_feeds").update({ last_error: message, last_attempted_at: new Date().toISOString() }).eq("id", feed.id);

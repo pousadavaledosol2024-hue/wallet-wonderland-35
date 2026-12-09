@@ -34,7 +34,7 @@ import { configOptions, useConfigRefresh } from "@/lib/admin-config";
 import { calculateStay, configuredBaseRate, defaultBreakfast, finalPrice } from "@/lib/pricing";
 import { applyPartnerDiscount } from "@/lib/partner-discount";
 import { registerCheckIn } from "@/lib/check-in.functions";
-import { managementOptions, useManagementRealtime, todayISO, pendingArrivals, isChannelBlock, displayGuestName } from "@/lib/management";
+import { managementOptions, useManagementRealtime, todayISO, pendingArrivals, isChannelBlock, displayGuestName, plural } from "@/lib/management";
 import { CrudActions } from "@/components/crud-actions";
 import { deleteCatalogItem } from "@/lib/catalog.functions";
 import { ReservationDetails } from "@/components/reservation-details";
@@ -151,7 +151,7 @@ function HospedagemPage() {
         <MonthlyOccupancy rooms={rooms} reservations={reservations} />
         <section className="space-y-3">
           <h3 className="text-xl font-semibold">Pré-reservas e chegadas</h3>
-          {channelBlocks > 0 && <p className="text-sm text-muted-foreground">{channelBlocks} bloqueio(s) de calendário dos canais ocupam datas só no mapa de ocupação e não aparecem aqui. <Link to="/ical" className="font-medium text-primary underline-offset-4 hover:underline">Gerenciar em Canais / iCal</Link></p>}
+          {channelBlocks > 0 && <p className="text-sm text-muted-foreground">{plural(channelBlocks, "bloqueio", "bloqueios")} de calendário dos canais ocupam datas só no mapa de ocupação e não aparecem aqui. <Link to="/ical" className="font-medium text-primary underline-offset-4 hover:underline">Gerenciar em Canais / iCal</Link></p>}
           {arrivals.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma chegada pendente.</p> : <div className="divide-y rounded-lg border bg-card">
             {arrivals.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div className="min-w-0 space-y-1"><p className="break-words font-semibold">{displayGuestName(r)}</p><p className="text-sm text-muted-foreground">{rooms.find(room => room.id === r.room_id)?.name} · {fmt(r.check_in)} → {fmt(r.check_out)}{r.ota_locator ? ` · ${r.ota_locator}` : ""}</p><div className="flex flex-wrap gap-2"><Badge variant="secondary">{r.status === "pre_reserva" ? "Pré-reserva" : "Confirmada"}</Badge><Badge variant="outline" className="max-w-full whitespace-normal">{paymentStatus(Number(r.total_amount), Number(r.paid_amount), r.payment_method)}</Badge><Badge variant="outline">{r.source || "Direto"}</Badge><Badge variant={r.breakfast ? "secondary" : "outline"}>{r.breakfast ? "Com Café" : "Sem Café"}</Badge>{r.precheckin_completed_at && <Badge variant="secondary">FNRH Preenchida</Badge>}{Number(r.total_amount) === 0 && r.precheckin_completed_at && <Badge variant="outline">Valor a conferir</Badge>}</div></div>
@@ -208,7 +208,7 @@ function HospedagemPage() {
                           <p className="font-medium">{displayGuestName(active)}</p><Button size="sm" variant="outline" onClick={() => setSelectedReservation(active)}>Gerenciar reserva</Button>
                           <div className="mt-2 flex flex-wrap gap-2"><Badge variant="outline">{active.source || "Direto"}</Badge>{active.precheckin_completed_at && <Badge variant="secondary">FNRH Preenchida</Badge>}</div>
                           <p className="text-xs text-muted-foreground">
-                            {fmt(active.check_in)} → {fmt(active.check_out)} · {active.guests_count} hóspede(s)
+                            {fmt(active.check_in)} → {fmt(active.check_out)} · {plural(active.guests_count, "hóspede", "hóspedes")}
                           </p>
                         </div>
                       )}
@@ -546,7 +546,7 @@ function CheckInDialog({ room, onClose, onSaved }: { room: Room | null; onClose:
           </div>
           <div className="grid gap-1.5"><Label>Café da manhã</Label><Select value={breakfast ? "com" : "sem"} onValueChange={v => setBreakfast(v === "com")}><SelectTrigger aria-label="Café da manhã no check-in"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="com">Com Café da Manhã</SelectItem><SelectItem value="sem">Sem Café da Manhã</SelectItem></SelectContent></Select></div>
           <div className="rounded-md bg-muted p-3 text-sm">
-            {priceError ? <p role="alert" className="text-destructive">{priceError}</p> : price && <div className="space-y-2"><div className="flex justify-between gap-3"><span>{price.nights} noite(s)</span><strong>{brl.format(price.total)}</strong></div>{price.days.map((day) => <div key={day.date} className="flex justify-between gap-3 text-xs"><span>{fmt(day.date)}{day.surcharge > 0 ? ` (+${day.surcharge.toLocaleString('pt-BR')}%)` : ''}</span><span>{brl.format(day.total)}</span></div>)}<div className="space-y-1 border-t pt-2 text-xs">{([['Adultos', 'adults'], ['Crianças', 'children'], ['Pets', 'pets']] as const).map(([label, key]) => <div key={key} className="flex justify-between"><span>{label}</span><span>{brl.format(price.days.reduce((sum, day) => sum + day[key], 0))}</span></div>)}</div></div>}
+            {priceError ? <p role="alert" className="text-destructive">{priceError}</p> : price && <div className="space-y-2"><div className="flex justify-between gap-3"><span>{plural(price.nights, "noite", "noites")}</span><strong>{brl.format(price.total)}</strong></div>{price.days.map((day) => <div key={day.date} className="flex justify-between gap-3 text-xs"><span>{fmt(day.date)}{day.surcharge > 0 ? ` (+${day.surcharge.toLocaleString('pt-BR')}%)` : ''}</span><span>{brl.format(day.total)}</span></div>)}<div className="space-y-1 border-t pt-2 text-xs">{([['Adultos', 'adults'], ['Crianças', 'children'], ['Pets', 'pets']] as const).map(([label, key]) => <div key={key} className="flex justify-between"><span>{label}</span><span>{brl.format(price.days.reduce((sum, day) => sum + day[key], 0))}</span></div>)}</div></div>}
           </div>
         </div>
         <DialogFooter>

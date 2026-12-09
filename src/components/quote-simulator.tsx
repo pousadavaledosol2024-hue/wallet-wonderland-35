@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { mailtoLink, quoteMessage, validEmail, whatsappLink, whatsappNumber, type ShareQuote } from "@/lib/quote-share";
+import { plural } from "@/lib/management";
 
 import { defaultBreakfast } from "@/lib/pricing";
 
@@ -144,7 +145,7 @@ export function QuoteSimulator({ rooms }: { rooms: Room[] }) {
           {quote && (
             <div className="space-y-2 rounded-lg border bg-muted/40 p-4" aria-label="Resultado da cotação">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="whitespace-nowrap text-sm text-muted-foreground">{quote.noites} diária(s)</span>
+                <span className="whitespace-nowrap text-sm text-muted-foreground">{plural(quote.noites, "diária", "diárias")}</span>
                 <Badge variant={quote.disponivel ? "default" : "destructive"}>{quote.disponivel ? "Disponível" : quote.motivo ?? "Datas indisponíveis"}</Badge>
               </div>
               {quote.itens.map((i) => <div key={i.descricao} className="flex justify-between gap-3 text-sm"><span>{i.descricao}</span><span className="tabular-nums">{brl(i.valor)}</span></div>)}

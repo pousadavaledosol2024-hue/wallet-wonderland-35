@@ -1,4 +1,3 @@
-import { menuCategories } from "@/lib/night-menu";
 import { PUBLIC_ACCOUNT } from "@/lib/public-api/site.server";
 import { parseChangeLog } from "@/lib/menu-order-changes";
 
@@ -30,7 +29,7 @@ export async function loadGuestOrder(token: string) {
 
 export async function guestMenuProductIds() {
   const db = await admin();
-  const { data, error } = await db.from("products").select("id").eq("user_id", PUBLIC_ACCOUNT).eq("active", true).eq("on_menu", true).in("category", [...menuCategories]);
+  const { data, error } = await db.from("products").select("id").eq("user_id", PUBLIC_ACCOUNT).eq("active", true).eq("on_menu", true);
   if (error) throw Error("Cardápio indisponível no momento.");
   return new Set(data.map(p => p.id));
 }

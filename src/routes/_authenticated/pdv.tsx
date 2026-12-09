@@ -109,6 +109,7 @@ function PdvPage() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { setProducts(operations.products); }, [operations.products]);
   useEffect(() => { loadItems(selected); }, [selected, loadItems]);
 
   const order = orders.find((o) => o.id === selected) ?? null;

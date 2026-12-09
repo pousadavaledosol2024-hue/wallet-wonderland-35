@@ -2,13 +2,13 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { ApiError, respond, preflight, readBody } from '@/lib/public-api/http.server';
 import { PUBLIC_ACCOUNT } from '@/lib/public-api/site.server';
-import { menuCategories, priceOrder, POUSADA_WHATSAPP } from '@/lib/night-menu';
+import { publishedMenuCategories, priceOrder, POUSADA_WHATSAPP } from '@/lib/night-menu';
 
 async function admin() { return (await import('@/integrations/supabase/client.server')).supabaseAdmin; }
 async function loadMenu() {
   const db = await admin();
   const [p, r] = await Promise.all([
-    db.from('products').select('id, name, description, category, price').eq('user_id', PUBLIC_ACCOUNT).eq('active', true).eq('on_menu', true).in('category', [...menuCategories]).order('name'),
+    db.from('products').select('id, name, description, category, price').eq('user_id', PUBLIC_ACCOUNT).eq('active', true).eq('on_menu', true).order('name'),
     db.from('rooms').select('id, name').eq('user_id', PUBLIC_ACCOUNT).order('name'),
   ]);
   if (p.error || r.error) throw new ApiError(503, 'Cardápio indisponível.');
@@ -27,7 +27,7 @@ export const Route = createFileRoute('/api/cardapio')({ server: { handlers: {
   OPTIONS: ({ request }) => preflight(request),
   GET: ({ request }) => respond(request, async () => {
     const { products, rooms } = await loadMenu();
-    return { whatsapp: POUSADA_WHATSAPP, categorias: menuCategories, quartos: rooms.map(r => ({ id: r.id, nome: r.name })), itens: products.map(p => ({ id: p.id, nome: p.name, descricao: p.description, categoria: p.category, preco: Number(p.price) })) };
+    return { whatsapp: POUSADA_WHATSAPP, categorias: publishedMenuCategories(products), quartos: rooms.map(r => ({ id: r.id, nome: r.name })), itens: products.map(p => ({ id: p.id, nome: p.name, descricao: p.description, categoria: p.category, preco: Number(p.price) })) };
   }),
   // Prices the order on the server; with registrar=true the order is also sent to the panel.
   POST: ({ request }) => respond(request, async () => {

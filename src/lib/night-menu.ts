@@ -32,3 +32,9 @@ export function orderWhatsappText(name: string, place: string, priced: ReturnTyp
     "", `*Total: ${brl(priced.total)}*`, notes ? `Obs.: ${notes}` : "",
   ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n").trim();
 }
+
+/** Public grouping is based on explicitly published products, not a fixed whitelist of old categories. */
+export function publishedMenuCategories(products: { category: string }[]): string[] {
+  const present = new Set(products.map(p => p.category));
+  return [...menuCategories.filter(c => present.has(c)), ...[...present].filter(c => !(menuCategories as readonly string[]).includes(c)).sort((a,b) => a.localeCompare(b, "pt-BR"))];
+}

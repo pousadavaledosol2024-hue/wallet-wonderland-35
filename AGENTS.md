@@ -38,4 +38,3 @@
 
 - Menu order edits/cancellations follow src/lib/AGENTS.md.
 
-- Guest saves and reservation resolution follow src/lib/AGENTS.md to preserve identity and receipts.

@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { kitchenStatus, menuCategories, type KitchenStatus } from "@/lib/night-menu";
+import { kitchenStatus, menuCategories, publishedMenuCategories, type KitchenStatus } from "@/lib/night-menu";
 import { parseChangeLog, staffChangeBlock } from "@/lib/menu-order-changes";
 import { OrderHistory, StaffOrderCancelDialog, StaffOrderEditDialog } from "@/components/order-change-dialogs";
 
@@ -23,7 +23,7 @@ type Order = { id: string; number: number; customer_name: string | null; table_l
 const nightOptions = queryOptions({ queryKey: ["cardapio-noturno"], queryFn: async () => {
   const since = new Date(Date.now() - 36 * 3600000).toISOString();
   const [p, o] = await Promise.all([
-    supabase.from("products").select("id, name, description, category, price, on_menu, active").in("category", [...menuCategories]).eq("active", true).order("name"),
+    supabase.from("products").select("id, name, description, category, price, on_menu, active").eq("active", true).order("name"),
     supabase.from("orders").select("id, number, customer_name, table_label, total, kitchen_status, origin, order_notes, opened_at, reservation_id, requested_room_id, status, change_log, cancelled_at, cancel_reason, cancelled_by, order_items(id, product_id, product_name, quantity, unit_price, total, created_at)").not("kitchen_status", "is", null).or(`kitchen_status.in.(pendente,em_preparo),opened_at.gte.${since}`).order("opened_at", { ascending: false }).limit(100),
   ]);
   if (p.error) throw p.error; if (o.error) throw o.error;
@@ -134,7 +134,7 @@ function PedidosPage() {
       </div>}
     </section>
     <section className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-semibold">Cardápio noturno</h3><Button onClick={() => setForm({ ...empty })}><Plus className="h-4 w-4" />Incluir item</Button></div>
-      {menuCategories.map(cat => <div key={cat} className="space-y-2 rounded-lg border bg-card p-3"><h4 className="font-semibold">{cat}</h4>
+      {publishedMenuCategories(data.products).map(cat => <div key={cat} className="space-y-2 rounded-lg border bg-card p-3"><h4 className="font-semibold">{cat}</h4>
         {data.products.filter(p => p.category === cat).length === 0 && <p className="text-sm text-muted-foreground">Nenhum item.</p>}
         {data.products.filter(p => p.category === cat).map(p => <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm">
           <div className="min-w-0"><p className="font-medium">{p.name} · {brl(p.price)}</p>{p.description && <p className="text-muted-foreground">{p.description}</p>}</div>

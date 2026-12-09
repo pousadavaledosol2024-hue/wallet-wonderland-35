@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { priceOrder } from "@/lib/night-menu";
+import { priceOrder, publishedMenuCategories } from "@/lib/night-menu";
 import { calculateStay, companyDiscount, finalPrice } from "@/lib/pricing";
 
 const menu = [{ id: "a", name: "X-Burguer", price: 25.5 }, { id: "b", name: "Refrigerante", price: 7 }];
@@ -27,4 +27,10 @@ describe("tarifas R$ 145", () => {
   it("PIX 3% no valor final", () => expect(finalPrice(1000, {}).totalPix).toBe(970));
   it("desconto promocional do anfitrião antes do PIX", () => expect(finalPrice(1000, { desconto_promocional: "10" })).toMatchObject({ total: 900, totalPix: 873 }));
   it("desconto da empresa parceira", () => expect(companyDiscount(500, 15)).toBe(425));
+});
+
+describe("publicação por categoria", () => {
+ it("inclui uma categoria nova quando o item foi publicado", () => expect(publishedMenuCategories([{ category: "Snacks e Salgadinhos" }, { category: "Bebidas" }])).toEqual(["Bebidas", "Snacks e Salgadinhos"]));
+ it("não cria seções para categorias sem produtos publicados", () => expect(publishedMenuCategories([])).toEqual([]));
+ it("renomeação e itens repetidos geram apenas a categoria vigente", () => expect(publishedMenuCategories([{ category: "Gelados" }, { category: "Gelados" }])).toEqual(["Gelados"]));
 });

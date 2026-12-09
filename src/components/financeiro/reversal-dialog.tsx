@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { buildReversal, reversalReason } from "@/lib/finance-corrections";
+import { buildReversal, isMissingFunctionError, reversalReason } from "@/lib/finance-corrections";
 import type { Transaction as TransactionRow } from "@/components/financeiro/transaction-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -41,10 +41,20 @@ export function ReversalDialog({
         setBusy(false);
         return;
       }
-      const { error } = await supabase
-        .from("transactions")
-        .insert(buildReversal(original, parsedReason, userData.user.id));
-      if (error) throw Error(error.message);
+      const { error: rpcError } = await supabase.rpc("reverse_transaction", {
+        _transaction: original.id,
+        _reason: parsedReason,
+      });
+      if (rpcError) {
+        // Migration 0066 ainda não aplicada (preview antes da publicação):
+        // a RPC não existe — usa o insert direto de antes. Qualquer outro
+        // erro da RPC (ex.: duplo estorno) é exibido, sem fallback.
+        if (!isMissingFunctionError(rpcError)) throw Error(rpcError.message);
+        const { error } = await supabase
+          .from("transactions")
+          .insert(buildReversal(original, parsedReason, userData.user.id));
+        if (error) throw Error(error.message);
+      }
       toast.success("Estorno registrado. O lançamento original foi preservado.");
       onSaved();
       onClose();

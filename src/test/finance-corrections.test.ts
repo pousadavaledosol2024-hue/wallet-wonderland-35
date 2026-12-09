@@ -3,6 +3,7 @@ import {
   buildReversal,
   canReverseTransaction,
   findReversal,
+  isMissingFunctionError,
   isReversalRow,
   reversalDescription,
   reversalReason,
@@ -90,5 +91,17 @@ describe("Estorno no Financeiro", () => {
   it("reversalReason rejeita motivo vazio", () => {
     expect(reversalReason.safeParse("   ").success).toBe(false);
     expect(reversalReason.parse("Correção de valor")).toBe("Correção de valor");
+  });
+  it("isMissingFunctionError só identifica ausência da RPC, não erro de regra", () => {
+    expect(isMissingFunctionError({ code: "PGRST202", message: "Could not find the function" })).toBe(true);
+    expect(
+      isMissingFunctionError({
+        message: "Could not find the function public.reverse_transaction(uuid, text) in the schema cache",
+      }),
+    ).toBe(true);
+    expect(isMissingFunctionError({ code: "PGRST116", message: "Lançamento já estornado" })).toBe(false);
+    expect(isMissingFunctionError({ message: "Lançamento já estornado" })).toBe(false);
+    expect(isMissingFunctionError(null)).toBe(false);
+    expect(isMissingFunctionError("erro qualquer")).toBe(false);
   });
 });

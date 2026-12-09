@@ -4,12 +4,19 @@ export type { Transaction };
 
 /**
  * Estorno no Financeiro por lançamento compensatório (mesmo espírito do
- * fluxo de correção do Caixa, sem RPC): o original NUNCA é editado ou
- * excluído; o estorno é um novo lançamento de tipo oposto, mesmo valor e
- * mesma data de vencimento, com o motivo registrado na descrição.
- * Limitação conhecida: sem RPC com row lock, dois estornos simultâneos do
- * mesmo lançamento poderiam duplicar (a UI checa antes de inserir).
- * Follow-up: RPC `reverse_transaction` + migration Drizzle.
+ * fluxo de correção do Caixa): o original NUNCA é editado ou excluído; o
+ * estorno é um novo lançamento de tipo oposto, mesmo valor e mesma data de
+ * vencimento, com o motivo registrado na descrição.
+ *
+ * Caminho principal: RPC `reverse_transaction` (migration 0066), que trava o
+ * original com SELECT ... FOR UPDATE — dois estornos simultâneos do mesmo
+ * lançamento não duplicam: o segundo espera o lock e encontra o estorno já
+ * registrado. A RPC também exige AAL2 quando o 2FA está ativo.
+ *
+ * Fallback: enquanto a migration 0066 não estiver aplicada (preview da
+ * branch antes da publicação), a RPC não existe e o diálogo usa o insert
+ * direto de antes (`buildReversal`). O fallback só dispara quando o erro é
+ * "função não encontrada" (PGRST202); qualquer outro erro da RPC é exibido.
  */
 
 export const reversalReason = z.string().trim().min(1, "Informe o motivo").max(500);
@@ -54,4 +61,16 @@ export function canReverseTransaction(t: Transaction, transactions: Transaction[
   if (isReversalRow(t)) return false; // estorno não se estorna
   if (!t.order_id && !t.reservation_id) return false; // não conciliado: usa Editar/Excluir
   return !findReversal(transactions, t); // sem duplo estorno
+}
+
+/**
+ * Verdadeiro quando o erro do PostgREST indica que a RPC chamada não existe
+ * (ainda) no banco — caso da migration 0066 antes da publicação. Qualquer
+ * outro erro (ex.: "Lançamento já estornado") NÃO é ausência da função.
+ */
+export function isMissingFunctionError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error ? String((error as { code: unknown }).code) : "";
+  const message = "message" in error ? String((error as { message: unknown }).message) : "";
+  return code === "PGRST202" || /could not find the function/i.test(message);
 }

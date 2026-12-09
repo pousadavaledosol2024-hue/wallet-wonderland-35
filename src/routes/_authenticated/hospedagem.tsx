@@ -144,7 +144,7 @@ function HospedagemPage() {
           </div>
         </div>
 
-        <Badge variant="outline" className="gap-2"><span className={`h-2 w-2 rounded-full ${connection === "Ao vivo" ? "bg-success" : "bg-warning"}`} />{connection}</Badge>
+        <Badge variant="outline" className="gap-2" title={connection === "Ao vivo" ? "Sincronização em tempo real ativa — reservas, pedidos e caixa atualizam sozinhos nesta tela." : "Sincronização em tempo real reconectando — os dados podem estar desatualizados."}><span className={`h-2 w-2 rounded-full ${connection === "Ao vivo" ? "bg-success" : "bg-warning"}`} />{connection}</Badge>
         <ExternalFnrhTools />
         <ExternalFnrhInbox rooms={rooms} reservations={reservations} />
         <TariffControls settings={config.settings} fallback={Number(rooms[0]?.daily_rate ?? 145)} admin={config.role === "admin"} />

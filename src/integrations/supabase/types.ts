@@ -1923,6 +1923,7 @@ export type Database = {
         Args: { _duplicate: string; _keep: string; _total?: number }
         Returns: string
       }
+      mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
       move_cash: {
         Args: {
           _amount: number
@@ -2023,6 +2024,10 @@ export type Database = {
       }
       resolve_ical_conflict: {
         Args: { _action: string; _id: string }
+        Returns: Json
+      }
+      reverse_transaction: {
+        Args: { _reason: string; _transaction: string }
         Returns: Json
       }
       save_breakfast_tariffs: { Args: { _settings: Json }; Returns: undefined }

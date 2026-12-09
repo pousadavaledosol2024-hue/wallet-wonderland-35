@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { validCpf } from "@/lib/external-fnrh";
 import { isValidCnpj } from "@/lib/guests";
+import { plural } from "@/lib/plural";
 
 export const NFSE_LABELS: Record<string, string> = { nao_emitida: "Não emitida", pendente: "Pendente", emitida: "Emitida", processando: "Processando", autorizada: "Emitida / Autorizada", erro: "Erro na emissão" };
 export const NFSE_UNCONFIGURED = "Emissão não enviada: o emissor e o contrato da API ainda precisam ser configurados e validados. Check-out e caixa continuam disponíveis.";
@@ -29,7 +30,7 @@ export const fiscalRecordSchema = z.object({ id: z.string().uuid(), draft: fisca
 });
 export function nfseDescription(stay: { check_in: string; check_out: string; breakfast: boolean; guests_count: number }, names: string[], kind: "hospede" | "empresa") {
  const date = (d: string) => d.split("-").reverse().join("/");
- const people = names.filter(Boolean).join(", ") || `${stay.guests_count} hóspede(s)`;
- if (kind === "empresa") return `Prestação de serviços de hospedagem na Pousada Vale do Sol referente ao período de ${date(stay.check_in)} a ${date(stay.check_out)}, para colaborador(es): ${people}.`;
- return `Prestação de serviços de hospedagem (diárias ${stay.breakfast ? "com" : "sem"} café da manhã) na Pousada Vale do Sol. Período: ${date(stay.check_in)} a ${date(stay.check_out)}. Hóspede(s): ${people} / ${stay.guests_count}.`;
+ const people = names.filter(Boolean).join(", ") || plural(stay.guests_count, "hóspede", "hóspedes");
+ if (kind === "empresa") return `Prestação de serviços de hospedagem na Pousada Vale do Sol referente ao período de ${date(stay.check_in)} a ${date(stay.check_out)}, para ${plural(stay.guests_count, "colaborador", "colaboradores")}: ${people}.`;
+ return `Prestação de serviços de hospedagem (diárias ${stay.breakfast ? "com" : "sem"} café da manhã) na Pousada Vale do Sol. Período: ${date(stay.check_in)} a ${date(stay.check_out)}. ${plural(stay.guests_count, "Hóspede", "Hóspedes")}: ${people} / ${stay.guests_count}.`;
 }

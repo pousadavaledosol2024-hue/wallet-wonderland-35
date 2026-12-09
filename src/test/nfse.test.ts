@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkFiscalAdjustment, emptyFiscalConfig, fiscalCanEdit, fiscalConfigSchema, fiscalDraftSchema, fiscalRecordSchema } from "@/lib/nfse";
+import { checkFiscalAdjustment, emptyFiscalConfig, fiscalCanEdit, fiscalConfigSchema, fiscalDraftSchema, fiscalRecordSchema, nfseDescription } from "@/lib/nfse";
 const draft = { customer_kind: "hospede" as const, name: "Teste Fiscal", document: "52998224725", address: "Rua de Teste, 10, Centro, 10000-000", email: "", description: "Hospedagem de teste", amount: 287.9, adjustment_reason: "" };
 describe("NFS-e Mobile rules", () => {
  it("defaults to the supplied issuer CNPJ and service code", () => {
@@ -30,5 +30,11 @@ describe("NFS-e Mobile rules", () => {
  it("permits manual pending/issued/error edits but protects automatic processing/authorization", () => {
   expect(fiscalCanEdit("pendente")).toBe(true);expect(fiscalCanEdit("emitida")).toBe(true);expect(fiscalCanEdit("erro")).toBe(true);
   expect(fiscalCanEdit("processando")).toBe(false);expect(fiscalCanEdit("autorizada")).toBe(false);
+ });
+ it("writes the service description with the right plural (never \"(s)\")", () => {
+  const stay = { check_in: "2026-12-17", check_out: "2026-12-18", breakfast: true, guests_count: 1 };
+  expect(nfseDescription(stay, [], "hospede")).toContain("Hóspede: 1 hóspede / 1.");
+  expect(nfseDescription({ ...stay, guests_count: 2 }, ["Ana", "Beto"], "hospede")).toContain("Hóspedes: Ana, Beto / 2.");
+  expect(nfseDescription({ ...stay, guests_count: 2 }, [], "empresa")).toContain("para 2 colaboradores: 2 hóspedes.");
  });
 });

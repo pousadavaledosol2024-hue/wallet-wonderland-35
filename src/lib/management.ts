@@ -15,7 +15,7 @@ export const isBlock = (r: Pick<Reservation, "status">) => r.status === "bloquei
 /** A block imported from a channel calendar (Booking.com, Airbnb…), as opposed to one typed in by the team. */
 export const isChannelBlock = (r: BlockLike) => r.status === "bloqueio" && Boolean(r.import_feed_id);
 /** Guest stays still to arrive or to be confirmed. Blocks of any kind are never listed as arrivals. */
-export const pendingArrivals = <T extends Pick<Reservation, "status" | "check_out">>(reservations: T[], today: string) => reservations.filter((r) => ["pre_reserva", "confirmada"].includes(r.status) && r.check_out > today);
+export const pendingArrivals = <T extends Pick<Reservation, "status" | "check_out">>(reservations: T[], today: string) => reservations.filter((r) => ["pre_reserva", "confirmada"].includes(r.status) && r.check_out >= today);
 export const origin = (r: Reservation) => isChannelBlock(r) ? `Bloqueio de canal${(r.source ?? "").replace(/^iCal/i, "")}` : r.status === "bloqueio" ? "Bloqueio manual" : /ical/i.test(r.source ?? "") ? r.source || "iCal" : r.source || "Direta";
 export const managementOptions = queryOptions({
   queryKey: ["management"],

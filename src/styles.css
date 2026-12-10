@@ -161,6 +161,54 @@
   --receipt-paper: #ffffff;
   --receipt-ink: #000000;
 }
+
+/*
+ * Torre de controle (/torre): tema escuro integral com escopo na rota.
+ * Tokens amostrados do vídeo da Torre (10/12/2026): fundo #0B0F18, cartões
+ * #101721, verde #2AE892, texto #EAF1F9. Os acentos por núcleo seguem a
+ * paleta do vídeo (verde, âmbar, ciano, roxo, azul) e vivem nos componentes
+ * da Torre, não aqui. Nada global muda: o restante do Gestão continua claro.
+ */
+.torre-dark {
+  --background: #0b0f18;
+  --foreground: #eaf1f9;
+  --card: #101721;
+  --card-foreground: #eaf1f9;
+  --popover: #101721;
+  --popover-foreground: #eaf1f9;
+  --primary: #2ae892;
+  --primary-foreground: #0b0f18;
+  --secondary: #182233;
+  --secondary-foreground: #eaf1f9;
+  --muted: #182233;
+  --muted-foreground: #8fa3b8;
+  --accent: #182233;
+  --accent-foreground: #eaf1f9;
+  --destructive: #f87171;
+  --destructive-foreground: #0b0f18;
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: #2ae892;
+  --success: #2ae892;
+  --success-foreground: #0b0f18;
+  --warning: #f5b544;
+  --warning-foreground: #0b0f18;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+.torre-dark h1,
+.torre-dark h2,
+.torre-dark h3 {
+  font-family:
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+.torre-dots {
+  background-image: radial-gradient(rgba(234, 241, 249, 0.13) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
 .thermal-print-root {
   display: none;
 }

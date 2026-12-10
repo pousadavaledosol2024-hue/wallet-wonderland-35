@@ -32,6 +32,7 @@ import { Route as AuthenticatedPedidosRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedRhRouteImport } from './routes/_authenticated/rh'
 import { Route as AuthenticatedSegurancaRouteImport } from './routes/_authenticated/seguranca'
 import { Route as AuthenticatedSiteGaleriaRouteImport } from './routes/_authenticated/site-galeria'
+import { Route as AuthenticatedTorreRouteImport } from './routes/_authenticated/torre'
 import { Route as AuthenticatedVisaoGeralRouteImport } from './routes/_authenticated/visao-geral'
 import { Route as AuthenticatedWhatsappRouteImport } from './routes/_authenticated/whatsapp'
 import { Route as ApiAcomodacoesRouteImport } from './routes/api/acomodacoes'
@@ -173,6 +174,11 @@ const AuthenticatedSiteGaleriaRoute =
     path: '/site-galeria',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedTorreRoute = AuthenticatedTorreRouteImport.update({
+  id: '/torre',
+  path: '/torre',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedVisaoGeralRoute = AuthenticatedVisaoGeralRouteImport.update({
   id: '/visao-geral',
   path: '/visao-geral',
@@ -317,6 +323,7 @@ export interface FileRoutesByFullPath {
   '/rh': typeof AuthenticatedRhRoute
   '/seguranca': typeof AuthenticatedSegurancaRoute
   '/site-galeria': typeof AuthenticatedSiteGaleriaRoute
+  '/torre': typeof AuthenticatedTorreRoute
   '/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
@@ -365,6 +372,7 @@ export interface FileRoutesByTo {
   '/rh': typeof AuthenticatedRhRoute
   '/seguranca': typeof AuthenticatedSegurancaRoute
   '/site-galeria': typeof AuthenticatedSiteGaleriaRoute
+  '/torre': typeof AuthenticatedTorreRoute
   '/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
@@ -415,6 +423,7 @@ export interface FileRoutesById {
   '/_authenticated/rh': typeof AuthenticatedRhRoute
   '/_authenticated/seguranca': typeof AuthenticatedSegurancaRoute
   '/_authenticated/site-galeria': typeof AuthenticatedSiteGaleriaRoute
+  '/_authenticated/torre': typeof AuthenticatedTorreRoute
   '/_authenticated/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/_authenticated/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
@@ -465,6 +474,7 @@ export interface FileRouteTypes {
     | '/rh'
     | '/seguranca'
     | '/site-galeria'
+    | '/torre'
     | '/visao-geral'
     | '/whatsapp'
     | '/api/acomodacoes'
@@ -513,6 +523,7 @@ export interface FileRouteTypes {
     | '/rh'
     | '/seguranca'
     | '/site-galeria'
+    | '/torre'
     | '/visao-geral'
     | '/whatsapp'
     | '/api/acomodacoes'
@@ -562,6 +573,7 @@ export interface FileRouteTypes {
     | '/_authenticated/rh'
     | '/_authenticated/seguranca'
     | '/_authenticated/site-galeria'
+    | '/_authenticated/torre'
     | '/_authenticated/visao-geral'
     | '/_authenticated/whatsapp'
     | '/api/acomodacoes'
@@ -783,6 +795,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSiteGaleriaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/torre': {
+      id: '/_authenticated/torre'
+      path: '/torre'
+      fullPath: '/torre'
+      preLoaderRoute: typeof AuthenticatedTorreRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/visao-geral': {
       id: '/_authenticated/visao-geral'
       path: '/visao-geral'
@@ -971,6 +990,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRhRoute: typeof AuthenticatedRhRoute
   AuthenticatedSegurancaRoute: typeof AuthenticatedSegurancaRoute
   AuthenticatedSiteGaleriaRoute: typeof AuthenticatedSiteGaleriaRoute
+  AuthenticatedTorreRoute: typeof AuthenticatedTorreRoute
   AuthenticatedVisaoGeralRoute: typeof AuthenticatedVisaoGeralRoute
   AuthenticatedWhatsappRoute: typeof AuthenticatedWhatsappRoute
 }
@@ -992,6 +1012,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRhRoute: AuthenticatedRhRoute,
   AuthenticatedSegurancaRoute: AuthenticatedSegurancaRoute,
   AuthenticatedSiteGaleriaRoute: AuthenticatedSiteGaleriaRoute,
+  AuthenticatedTorreRoute: AuthenticatedTorreRoute,
   AuthenticatedVisaoGeralRoute: AuthenticatedVisaoGeralRoute,
   AuthenticatedWhatsappRoute: AuthenticatedWhatsappRoute,
 }

@@ -484,6 +484,13 @@
       "when": 1796847202950,
       "tag": "0068_financial_bills",
       "breakpoints": true
+    },
+    {
+      "breakpoints": true,
+      "idx": 69,
+      "tag": "0069_whatsapp_outbox",
+      "version": "7",
+      "when": 1796948876719
     }
   ]
 }

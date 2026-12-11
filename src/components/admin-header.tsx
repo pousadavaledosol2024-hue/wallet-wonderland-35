@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BedDouble, CalendarDays, LayoutDashboard, LogOut, Utensils, Wallet, Link2, ImageIcon, MessageCircle, ShieldCheck, Banknote, Package, Users, Contact, Building2, ChefHat, FileText } from "lucide-react";
+import { BedDouble, CalendarDays, LayoutDashboard, LogOut, Utensils, Wallet, Link2, ImageIcon, MessageCircle, ShieldCheck, Banknote, Package, Users, Contact, Building2, ChefHat, FileText, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -24,6 +24,7 @@ export function AdminHeader() {
     { to: "/rh", label: "Recursos Humanos", icon: Users },
     { to: "/ical", label: "Canais / iCal", icon: Link2 },
     { to: "/site-galeria", label: "Site & Galeria", icon: ImageIcon },
+    { to: "/avaliacoes", label: "Avaliações", icon: Star },
     { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
     { to: "/seguranca", label: "Segurança & Acesso", icon: ShieldCheck },
   ] as const;

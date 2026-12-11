@@ -1557,6 +1557,46 @@ export type Database = {
         }
         Relationships: []
       }
+      site_reviews: {
+        Row: {
+          autor: string
+          created_at: string
+          data: string
+          fonte: string
+          id: string
+          nota: number
+          ordem: number
+          texto: string
+          user_id: string
+          visivel: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          created_at?: string
+          data: string
+          fonte?: string
+          id?: string
+          nota: number
+          ordem?: number
+          texto: string
+          user_id: string
+          visivel?: boolean
+        }
+        Update: {
+          autor?: string
+          created_at?: string
+          data?: string
+          fonte?: string
+          id?: string
+          nota?: number
+          ordem?: number
+          texto?: string
+          user_id?: string
+          visivel?: boolean
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
           settings: NonNullable<Json>

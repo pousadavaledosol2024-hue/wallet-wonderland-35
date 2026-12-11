@@ -120,7 +120,7 @@ describe("renderWhatsAppMessage", () => {
     expect(welcome.text).toContain("Suíte privativa térrea");
     expect(welcome.text).toContain("24/12/2026");
     const thanks = renderWhatsAppMessage("agradecimento", r, "Suíte privativa térrea", SETTINGS);
-    expect(thanks.text).toContain("search.google.com/local/writereview?placeid=3412039948983356");
+    expect(thanks.text).toContain("google.com/maps/place/POUSADA+VALE+DO+SOL");
   });
   it("pagamento traz o valor da reserva", () => {
     const r = reservation({ total_amount: 1155 });

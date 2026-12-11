@@ -50,6 +50,18 @@ export function maskPhone(phone: string | null | undefined): string {
   if (d.length === 10) return `(${d.slice(0, 2)}) ****-${d.slice(6)}`;
   return d.length > 4 ? `${d.slice(0, 2)}****-${d.slice(-4)}` : "sem telefone";
 }
+/** Máscara de exibição (LGPD) para nome de hóspede em telas de resumo: primeiro nome + iniciais dos sobrenomes. */
+export function maskGuestName(name: string | null | undefined): string {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "Hóspede";
+  const first = words[0].charAt(0).toLocaleUpperCase("pt-BR") + words[0].slice(1).toLocaleLowerCase("pt-BR");
+  const particles = new Set(["de", "da", "do", "das", "dos", "e"]);
+  const initials = words
+    .slice(1)
+    .filter((w) => !particles.has(w.toLocaleLowerCase("pt-BR")))
+    .map((w) => `${w.charAt(0).toLocaleUpperCase("pt-BR")}.`);
+  return [first, ...initials].join(" ");
+}
 /** Máscara de exibição (LGPD) para RG no detalhe da reserva; edição mantém o valor completo. */
 export function maskRg(rg: string | null | undefined): string {
   const t = (rg ?? "").trim();

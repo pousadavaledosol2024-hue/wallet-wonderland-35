@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { maskDocument, maskPhone, maskRg } from "@/lib/guests";
+import { maskDocument, maskGuestName, maskPhone, maskRg } from "@/lib/guests";
 
 describe("Máscaras de exibição (LGPD)", () => {
   it("mascara CPF de 11 dígitos mantendo o miolo", () => {
@@ -35,5 +35,16 @@ describe("Máscaras de exibição (LGPD)", () => {
     expect(maskRg(null)).toBe("—");
     expect(maskRg(undefined)).toBe("—");
     expect(maskRg("")).toBe("—");
+  });
+  it("mascara nome completo com primeiro nome e iniciais dos sobrenomes", () => {
+    expect(maskGuestName("Bernardo Piragine Ferroz")).toBe("Bernardo P. F.");
+    expect(maskGuestName("MAYCON ALVES CARDOSO")).toBe("Maycon A. C.");
+    expect(maskGuestName("Ana Costa")).toBe("Ana C.");
+    expect(maskGuestName("Maria de Souza")).toBe("Maria S.");
+  });
+  it("mantém nome único e trata vazio", () => {
+    expect(maskGuestName("João")).toBe("João");
+    expect(maskGuestName(null)).toBe("Hóspede");
+    expect(maskGuestName("")).toBe("Hóspede");
   });
 });

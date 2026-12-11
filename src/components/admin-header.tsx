@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BedDouble, CalendarDays, LayoutDashboard, LogOut, Utensils, Wallet, Link2, ImageIcon, MessageCircle, ShieldCheck, Banknote, Package, Users, Contact, Building2, ChefHat, FileText, Star } from "lucide-react";
+import { BedDouble, CalendarDays, LayoutDashboard, LogOut, Utensils, Wallet, Link2, ImageIcon, MessageCircle, ShieldCheck, Banknote, Package, Users, Contact, Building2, ChefHat, FileText, TowerControl, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -11,6 +11,7 @@ export function AdminHeader() {
   }
   const tabs = [
     { to: "/visao-geral", label: "Visão Geral", icon: LayoutDashboard },
+    { to: "/torre", label: "Torre", icon: TowerControl },
     { to: "/calendario", label: "Calendário", icon: CalendarDays },
     { to: "/hospedagem", label: "Hospedagem", icon: BedDouble },
     { to: "/clientes", label: "Clientes / FNRH", icon: Contact },

@@ -20,9 +20,15 @@ import { maskPhone } from "./guests";
 
 /** Cardápio público da pousada (confirmado no plano de automação). */
 export const WHATSAPP_MENU_URL = "https://admin.pousadavaledosol2024.com.br/cardapio";
-/** Avaliação no Google — página da pousada (confirmado em 10/12/2026). */
+/**
+ * Avaliação no Google — ficha oficial da pousada no Google Maps
+ * (verificada em 11/12/2026: nota 5,0, 20 avaliações). O link antigo
+ * `search.google.com/local/writereview?placeid=3412039948983356` estava
+ * quebrado (aquele número não é o Place ID do Google); a ficha é onde o
+ * hóspede lê as avaliações e toca em "Avaliar".
+ */
 export const WHATSAPP_REVIEW_URL =
-  "https://search.google.com/local/writereview?placeid=3412039948983356";
+  "https://www.google.com/maps/place/POUSADA+VALE+DO+SOL+-+Rod.+R%C3%A9gis+Bittencourt,+SN+-+KM+464,+Pariquera-A%C3%A7u+-+SP,+11930-000/@-24.642213,-47.9130368,17z/data=!4m6!3m5!1s0x94dacf6f2730a1fb:0x3cb08d15c133914c!8m2!3d-24.642213!4d-47.9130368!16s%2Fg%2F11lm_g_x9r";
 
 export const WHATSAPP_MOMENTS = [
   "boas_vindas",

@@ -235,7 +235,60 @@ describe("torreActivity", () => {
     });
     const items = torreActivity(d, 5);
     expect(items.map((i) => i.id)).toEqual(["res-new", "tx-tx-9", "res-old"]);
-    expect(items[0].title).toBe("Reserva de Maria Souza confirmada");
+    expect(items[0].title).toBe("Reserva de Maria S. confirmada");
     expect(items[1].title).toContain(money.format(100));
+  });
+
+  it("mascara nome completo do hóspede no título e na descrição do lançamento", () => {
+    const d = data({
+      reservations: [
+        reservation({
+          id: "r1",
+          status: "hospedado",
+          guest_name: "Bernardo Piragine Ferroz",
+          created_at: "2026-12-10T09:00:00Z",
+        }),
+      ],
+      transactions: [
+        transaction({
+          id: "tx-1",
+          description: "Pagamento da reserva — Bernardo Piragine Ferroz",
+          created_at: "2026-12-10T10:00:00Z",
+        }),
+        transaction({
+          id: "tx-2",
+          description: "Pagamento da reserva — MAYCON ALVES CARDOSO",
+          created_at: "2026-12-10T08:00:00Z",
+        }),
+      ],
+    });
+    const items = torreActivity(d, 5);
+    const byId = Object.fromEntries(items.map((i) => [i.id, i]));
+    expect(byId["res-r1"].title).toBe("Check-in de Bernardo P. F.");
+    expect(byId["tx-tx-1"].subtitle).toBe("Pagamento da reserva — Bernardo P. F.");
+    expect(byId["tx-tx-2"].subtitle).toBe("Pagamento da reserva — Maycon A. C.");
+    for (const item of items) {
+      expect(`${item.title} ${item.subtitle}`).not.toMatch(/Piragine|Ferroz|ALVES|CARDOSO/);
+    }
+  });
+
+  it("mantém o rótulo de reserva de canal sem nome, sem mascarar", () => {
+    const d = data({
+      reservations: [
+        reservation({
+          id: "ota",
+          guest_name: "Reserva · Airbnb",
+          guest_id: null,
+          import_feed_id: "feed-1",
+          source: "iCal · Airbnb",
+          status: "confirmada",
+          created_at: "2026-12-10T09:00:00Z",
+        }),
+      ],
+    });
+    const items = torreActivity(d, 5);
+    expect(items[0].title).toBe(
+      "Reserva de Reserva via Airbnb · sem nome informado confirmada",
+    );
   });
 });

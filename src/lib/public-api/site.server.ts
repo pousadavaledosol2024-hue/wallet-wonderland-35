@@ -1,5 +1,6 @@
 import { ApiError } from './http.server';
 import { galleryMediaName, notificationRequest } from './site-compat';
+import { publicSiteReviews, type SiteReview } from '@/lib/site-reviews';
 
 /** Single published account served by the public site APIs (same as the database RPCs). */
 export const PUBLIC_ACCOUNT = 'e8aaf4fe-d8fd-4297-b4c0-5ca1952c31d2';
@@ -22,6 +23,13 @@ export async function publicRooms() {
   const { data, error } = await db.from('rooms').select('id,name,room_type,public_description,daily_rate,capacity,amenities,photo_paths,status').eq('user_id', PUBLIC_ACCOUNT).order('name');
   if (error) throw new ApiError(503, 'Não foi possível consultar as acomodações.');
   return data ?? [];
+}
+/** Avaliações visíveis da conta pública, na ordem de exibição do site. */
+export async function publicSiteReviewsList() {
+  const db = await admin();
+  const { data, error } = await db.from('site_reviews').select('id,autor,nota,data,texto,fonte,ordem,visivel').eq('user_id', PUBLIC_ACCOUNT).eq('visivel', true).order('ordem', { ascending: true }).order('data', { ascending: false });
+  if (error) throw new ApiError(503, 'Não foi possível consultar as avaliações.');
+  return publicSiteReviews((data ?? []) as unknown as SiteReview[]);
 }
 export async function notifyOwner(settings: Record<string, string>, message: string, payload: Record<string, unknown>) {
   const webhook = settings['whatsapp_webhook']?.trim();

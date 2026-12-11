@@ -16,6 +16,7 @@ import { Route as CadastroEmpresaRouteImport } from './routes/cadastro-empresa'
 import { Route as CardapioRouteImport } from './routes/cardapio'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAvaliacoesRouteImport } from './routes/_authenticated/avaliacoes'
 import { Route as AuthenticatedCaixaRouteImport } from './routes/_authenticated/caixa'
 import { Route as AuthenticatedCalendarioRouteImport } from './routes/_authenticated/calendario'
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
@@ -36,6 +37,7 @@ import { Route as AuthenticatedTorreRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedVisaoGeralRouteImport } from './routes/_authenticated/visao-geral'
 import { Route as AuthenticatedWhatsappRouteImport } from './routes/_authenticated/whatsapp'
 import { Route as ApiAcomodacoesRouteImport } from './routes/api/acomodacoes'
+import { Route as ApiAvaliacoesRouteImport } from './routes/api/avaliacoes'
 import { Route as ApiCardapioRouteImport } from './routes/api/cardapio'
 import { Route as ApiConfiguracoesRouteImport } from './routes/api/configuracoes'
 import { Route as ApiCotacaoRouteImport } from './routes/api/cotacao'
@@ -91,6 +93,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAvaliacoesRoute = AuthenticatedAvaliacoesRouteImport.update({
+  id: '/avaliacoes',
+  path: '/avaliacoes',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCaixaRoute = AuthenticatedCaixaRouteImport.update({
   id: '/caixa',
@@ -192,6 +199,11 @@ const AuthenticatedWhatsappRoute = AuthenticatedWhatsappRouteImport.update({
 const ApiAcomodacoesRoute = ApiAcomodacoesRouteImport.update({
   id: '/api/acomodacoes',
   path: '/api/acomodacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAvaliacoesRoute = ApiAvaliacoesRouteImport.update({
+  id: '/api/avaliacoes',
+  path: '/api/avaliacoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCardapioRoute = ApiCardapioRouteImport.update({
@@ -307,6 +319,7 @@ export interface FileRoutesByFullPath {
   '/cardapio': typeof CardapioRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/avaliacoes': typeof AuthenticatedAvaliacoesRoute
   '/caixa': typeof AuthenticatedCaixaRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
   '/clientes': typeof AuthenticatedClientesRoute
@@ -327,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
+  '/api/avaliacoes': typeof ApiAvaliacoesRoute
   '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
@@ -356,6 +370,7 @@ export interface FileRoutesByTo {
   '/cardapio': typeof CardapioRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/avaliacoes': typeof AuthenticatedAvaliacoesRoute
   '/caixa': typeof AuthenticatedCaixaRoute
   '/calendario': typeof AuthenticatedCalendarioRoute
   '/clientes': typeof AuthenticatedClientesRoute
@@ -376,6 +391,7 @@ export interface FileRoutesByTo {
   '/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
+  '/api/avaliacoes': typeof ApiAvaliacoesRoute
   '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
@@ -407,6 +423,7 @@ export interface FileRoutesById {
   '/cardapio': typeof CardapioRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/avaliacoes': typeof AuthenticatedAvaliacoesRoute
   '/_authenticated/caixa': typeof AuthenticatedCaixaRoute
   '/_authenticated/calendario': typeof AuthenticatedCalendarioRoute
   '/_authenticated/clientes': typeof AuthenticatedClientesRoute
@@ -427,6 +444,7 @@ export interface FileRoutesById {
   '/_authenticated/visao-geral': typeof AuthenticatedVisaoGeralRoute
   '/_authenticated/whatsapp': typeof AuthenticatedWhatsappRoute
   '/api/acomodacoes': typeof ApiAcomodacoesRoute
+  '/api/avaliacoes': typeof ApiAvaliacoesRoute
   '/api/cardapio': typeof ApiCardapioRoute
   '/api/configuracoes': typeof ApiConfiguracoesRoute
   '/api/cotacao': typeof ApiCotacaoRoute
@@ -458,6 +476,7 @@ export interface FileRouteTypes {
     | '/cardapio'
     | '/redefinir-senha'
     | '/reset-password'
+    | '/avaliacoes'
     | '/caixa'
     | '/calendario'
     | '/clientes'
@@ -478,6 +497,7 @@ export interface FileRouteTypes {
     | '/visao-geral'
     | '/whatsapp'
     | '/api/acomodacoes'
+    | '/api/avaliacoes'
     | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
@@ -507,6 +527,7 @@ export interface FileRouteTypes {
     | '/cardapio'
     | '/redefinir-senha'
     | '/reset-password'
+    | '/avaliacoes'
     | '/caixa'
     | '/calendario'
     | '/clientes'
@@ -527,6 +548,7 @@ export interface FileRouteTypes {
     | '/visao-geral'
     | '/whatsapp'
     | '/api/acomodacoes'
+    | '/api/avaliacoes'
     | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
@@ -557,6 +579,7 @@ export interface FileRouteTypes {
     | '/cardapio'
     | '/redefinir-senha'
     | '/reset-password'
+    | '/_authenticated/avaliacoes'
     | '/_authenticated/caixa'
     | '/_authenticated/calendario'
     | '/_authenticated/clientes'
@@ -577,6 +600,7 @@ export interface FileRouteTypes {
     | '/_authenticated/visao-geral'
     | '/_authenticated/whatsapp'
     | '/api/acomodacoes'
+    | '/api/avaliacoes'
     | '/api/cardapio'
     | '/api/configuracoes'
     | '/api/cotacao'
@@ -609,6 +633,7 @@ export interface RootRouteChildren {
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiAcomodacoesRoute: typeof ApiAcomodacoesRoute
+  ApiAvaliacoesRoute: typeof ApiAvaliacoesRoute
   ApiCardapioRoute: typeof ApiCardapioRoute
   ApiConfiguracoesRoute: typeof ApiConfiguracoesRoute
   ApiCotacaoRoute: typeof ApiCotacaoRoute
@@ -682,6 +707,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/avaliacoes': {
+      id: '/_authenticated/avaliacoes'
+      path: '/avaliacoes'
+      fullPath: '/avaliacoes'
+      preLoaderRoute: typeof AuthenticatedAvaliacoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/caixa': {
       id: '/_authenticated/caixa'
@@ -821,6 +853,13 @@ declare module '@tanstack/react-router' {
       path: '/api/acomodacoes'
       fullPath: '/api/acomodacoes'
       preLoaderRoute: typeof ApiAcomodacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/avaliacoes': {
+      id: '/api/avaliacoes'
+      path: '/api/avaliacoes'
+      fullPath: '/api/avaliacoes'
+      preLoaderRoute: typeof ApiAvaliacoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/cardapio': {
@@ -974,6 +1013,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAvaliacoesRoute: typeof AuthenticatedAvaliacoesRoute
   AuthenticatedCaixaRoute: typeof AuthenticatedCaixaRoute
   AuthenticatedCalendarioRoute: typeof AuthenticatedCalendarioRoute
   AuthenticatedClientesRoute: typeof AuthenticatedClientesRoute
@@ -996,6 +1036,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAvaliacoesRoute: AuthenticatedAvaliacoesRoute,
   AuthenticatedCaixaRoute: AuthenticatedCaixaRoute,
   AuthenticatedCalendarioRoute: AuthenticatedCalendarioRoute,
   AuthenticatedClientesRoute: AuthenticatedClientesRoute,
@@ -1029,6 +1070,7 @@ const rootRouteChildren: RootRouteChildren = {
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiAcomodacoesRoute: ApiAcomodacoesRoute,
+  ApiAvaliacoesRoute: ApiAvaliacoesRoute,
   ApiCardapioRoute: ApiCardapioRoute,
   ApiConfiguracoesRoute: ApiConfiguracoesRoute,
   ApiCotacaoRoute: ApiCotacaoRoute,

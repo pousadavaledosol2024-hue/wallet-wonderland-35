@@ -1,9 +1,11 @@
 import type { Tables } from "@/integrations/supabase/types";
+import { maskGuestName } from "./guests";
 import {
   blocksDates,
   displayGuestName,
   formatDate,
   isBlock,
+  isUnnamedChannelStay,
   money,
   plural,
   type Reservation,
@@ -199,8 +201,39 @@ export type TorreActivityItem = {
   at: string;
 };
 
+/**
+ * Nome na Atividade recente vai mascarado (LGPD): primeiro nome + iniciais.
+ * O rótulo de reserva de canal sem nome não é nome de pessoa e fica como está.
+ */
+const activityName = (r: ManagementData["reservations"][number]) =>
+  isUnnamedChannelStay(r) ? displayGuestName(r) : maskGuestName(displayGuestName(r));
+
+/**
+ * Descrição de lançamento pode trazer o nome completo do hóspede
+ * (ex.: "Pagamento da reserva — NOME COMPLETO"). Mascara os nomes conhecidos
+ * das reservas e, por segurança, um trecho final com cara de nome completo
+ * após "—" mesmo quando a reserva não está mais na lista.
+ */
+const maskActivityDescription = (description: string, knownNames: string[]) => {
+  let text = description;
+  for (const full of knownNames) {
+    if (full.trim().split(/\s+/).length < 2) continue;
+    const escaped = full.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    text = text.replace(new RegExp(escaped, "gi"), maskGuestName(full));
+  }
+  const dash = text.lastIndexOf(" — ");
+  if (dash >= 0) {
+    const tail = text.slice(dash + 3).trim();
+    const words = tail.split(/\s+/).filter(Boolean);
+    if (words.length >= 3 && /^[\p{L} .'-]+$/u.test(tail)) {
+      text = `${text.slice(0, dash + 3)}${maskGuestName(tail)}`;
+    }
+  }
+  return text;
+};
+
 const reservationTitle = (r: ManagementData["reservations"][number]) => {
-  const name = displayGuestName(r);
+  const name = activityName(r);
   switch (r.status) {
     case "pre_reserva":
       return `Pré-reserva de ${name} registrada`;
@@ -220,6 +253,7 @@ const reservationTitle = (r: ManagementData["reservations"][number]) => {
 /** Atividade recente: últimos eventos reais com carimbo de tempo (criação da reserva ou do lançamento). */
 export function torreActivity(data: ManagementData, limit = 5): TorreActivityItem[] {
   const roomName = (id: string) => data.rooms.find((r) => r.id === id)?.name ?? "Quarto";
+  const knownNames = data.reservations.map((r) => r.guest_name ?? "").filter(Boolean);
   const events: TorreActivityItem[] = [];
   for (const r of data.reservations) {
     if (isBlock(r)) continue;
@@ -239,7 +273,7 @@ export function torreActivity(data: ManagementData, limit = 5): TorreActivityIte
         t.type === "receita"
           ? `Recebimento registrado — ${money.format(Number(t.amount))}`
           : `Pagamento registrado — ${money.format(Number(t.amount))}`,
-      subtitle: t.description,
+      subtitle: maskActivityDescription(t.description, knownNames),
       at: t.created_at,
     });
   }

@@ -1790,6 +1790,67 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_outbox: {
+        Row: {
+          channel: string
+          created_at: string
+          guest_id: string | null
+          id: string
+          message: string
+          moment: string
+          phone: string
+          reservation_id: string
+          sent_at: string | null
+          status: string
+          template_key: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel?: string
+          created_at?: string
+          guest_id?: string | null
+          id?: string
+          message: string
+          moment: string
+          phone: string
+          reservation_id: string
+          sent_at?: string | null
+          status?: string
+          template_key: string
+          user_id: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          guest_id?: string | null
+          id?: string
+          message?: string
+          moment?: string
+          phone?: string
+          reservation_id?: string
+          sent_at?: string | null
+          status?: string
+          template_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_outbox_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_outbox_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       cash_register_summary: {

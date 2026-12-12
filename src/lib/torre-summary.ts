@@ -101,10 +101,18 @@ export type TorreRoutine = {
   done: boolean;
 };
 
+/**
+ * Nome de hóspede na Torre vai mascarado (LGPD): primeiro nome + iniciais.
+ * O rótulo de reserva de canal sem nome não é nome de pessoa e fica como está.
+ */
+const maskedStayName = (
+  r: Pick<Reservation, "guest_name" | "guest_id" | "import_feed_id" | "source" | "status">,
+) => (isUnnamedChannelStay(r) ? displayGuestName(r) : maskGuestName(displayGuestName(r)));
+
 const stayNames = (
   stays: Pick<Reservation, "guest_name" | "guest_id" | "import_feed_id" | "source" | "status">[],
 ) => {
-  const names = stays.map((r) => displayGuestName(r));
+  const names = stays.map(maskedStayName);
   return names.length <= 2
     ? names.join(", ")
     : `${names.slice(0, 2).join(", ")} e mais ${names.length - 2}`;
@@ -202,13 +210,6 @@ export type TorreActivityItem = {
 };
 
 /**
- * Nome na Atividade recente vai mascarado (LGPD): primeiro nome + iniciais.
- * O rótulo de reserva de canal sem nome não é nome de pessoa e fica como está.
- */
-const activityName = (r: ManagementData["reservations"][number]) =>
-  isUnnamedChannelStay(r) ? displayGuestName(r) : maskGuestName(displayGuestName(r));
-
-/**
  * Descrição de lançamento pode trazer o nome completo do hóspede
  * (ex.: "Pagamento da reserva — NOME COMPLETO"). Mascara os nomes conhecidos
  * das reservas e, por segurança, um trecho final com cara de nome completo
@@ -233,7 +234,7 @@ const maskActivityDescription = (description: string, knownNames: string[]) => {
 };
 
 const reservationTitle = (r: ManagementData["reservations"][number]) => {
-  const name = activityName(r);
+  const name = maskedStayName(r);
   switch (r.status) {
     case "pre_reserva":
       return `Pré-reserva de ${name} registrada`;

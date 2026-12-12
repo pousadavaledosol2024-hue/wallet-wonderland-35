@@ -217,6 +217,41 @@ describe("torreRoutines", () => {
     expect(routines.some((r) => r.id === "caixa")).toBe(true);
     expect(routines.find((r) => r.id === "fnrh")?.subtitle).toBe("1 hóspede com ficha pendente");
   });
+  it("mascara nomes completos nas entradas e saídas e preserva rótulo de canal sem nome", () => {
+    const d = data({
+      reservations: [
+        reservation({
+          id: "arrival",
+          guest_name: "Bernardo Piragine Ferroz",
+          check_in: "2026-12-10",
+          check_out: "2026-12-12",
+        }),
+        reservation({
+          id: "departure",
+          guest_name: "Flavia Misse",
+          check_in: "2026-12-08",
+          check_out: "2026-12-10",
+        }),
+        reservation({
+          id: "ota",
+          guest_name: "Reserva · Airbnb",
+          guest_id: null,
+          import_feed_id: "feed-1",
+          source: "iCal · Airbnb",
+          check_in: "2026-12-10",
+          check_out: "2026-12-12",
+        }),
+      ],
+    });
+    const routines = torreRoutines(d, "2026-12-10", HOURS, NOON);
+    expect(routines.find((r) => r.id === "checkin")?.subtitle).toBe(
+      "2 entradas · Bernardo P. F., Reserva via Airbnb · sem nome informado",
+    );
+    expect(routines.find((r) => r.id === "checkout")?.subtitle).toBe("1 saída · Flavia M.");
+    for (const routine of routines) {
+      expect(`${routine.title} ${routine.subtitle}`).not.toMatch(/Piragine|Ferroz|Misse/);
+    }
+  });
   it("nunca cria rotina de campanha, silêncio ou outro item sem fonte", () => {
     const routines = torreRoutines(data(), "2026-12-10", HOURS, NOON);
     expect(routines.map((r) => r.id).sort()).toEqual(["checkin", "checkout", "resumo"]);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ApiError, respond, preflight, readBody } from '@/lib/public-api/http.server';
 import { PUBLIC_ACCOUNT } from '@/lib/public-api/site.server';
 import { publishedMenuCategories, priceOrder, POUSADA_WHATSAPP } from '@/lib/night-menu';
+import { notifyOrderPush } from '@/lib/push.server';
 
 async function admin() { return (await import('@/integrations/supabase/client.server')).supabaseAdmin; }
 async function loadMenu() {
@@ -47,6 +48,8 @@ export const Route = createFileRoute('/api/cardapio')({ server: { handlers: {
     if (error || !order) throw new ApiError(503, 'Não foi possível registrar o pedido.');
     const { error: itemsError } = await db.from('order_items').insert(priced.lines.map(l => ({ user_id: PUBLIC_ACCOUNT, order_id: order.id, product_id: l.id, product_name: l.name, quantity: l.quantity, unit_price: l.unitPrice })));
     if (itemsError) { await db.from('orders').delete().eq('id', order.id); throw new ApiError(503, 'Não foi possível registrar o pedido.'); }
+    // Push para os aparelhos do operador; falha de push nunca quebra o pedido.
+    await notifyOrderPush({ kind: 'novo', number: order.number, customerName: body.nome, total: priced.total, place });
     // The tracking token lets the guest follow, change or cancel this order before the kitchen starts.
     return { ...resumo, id: order.id, numero: order.number, status: 'pendente', token: order.guest_token, acompanhar: `/cardapio/pedido/${order.guest_token}` };
   }),

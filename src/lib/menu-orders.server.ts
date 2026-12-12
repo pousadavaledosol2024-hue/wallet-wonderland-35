@@ -1,5 +1,18 @@
 import { PUBLIC_ACCOUNT } from "@/lib/public-api/site.server";
 import { parseChangeLog } from "@/lib/menu-order-changes";
+import { notifyOrderPush } from "@/lib/push.server";
+import type { OrderPushKind } from "@/lib/push-notifications";
+
+/** Push de alteração/cancelamento pelo hóspede; falha de push nunca quebra a ação. */
+async function notifyGuestOrderChange(token: string, kind: OrderPushKind) {
+  try {
+    const order = await loadGuestOrder(token);
+    if (!order) return;
+    await notifyOrderPush({ kind, number: order.number, customerName: order.customerName, total: order.total, place: order.place });
+  } catch {
+    // notifyOrderPush já registra a falha; aqui só não propagar.
+  }
+}
 
 async function admin() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin; }
 
@@ -39,11 +52,13 @@ export async function guestChange(token: string, items: ({ item_id: string; quan
   if (items.some(i => "product_id" in i && !menu.has(i.product_id))) return { error: "Um dos itens não está mais disponível." };
   const db = await admin();
   const { error } = await db.rpc("guest_change_order", { _token: token, _items: items, _notes: notes });
+  if (!error) await notifyGuestOrderChange(token, "alterado");
   return error ? { error: guestError(error, "Não foi possível alterar o pedido.") } : { error: null };
 }
 
 export async function guestCancel(token: string) {
   const db = await admin();
   const { error } = await db.rpc("guest_cancel_order", { _token: token });
+  if (!error) await notifyGuestOrderChange(token, "cancelado");
   return error ? { error: guestError(error, "Não foi possível cancelar o pedido.") } : { error: null };
 }

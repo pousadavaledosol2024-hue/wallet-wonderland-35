@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { bookingSchema } from '@/lib/public-api/contract';
 import { plural } from '@/lib/plural';
+import { petsRefusalMessage } from '@/lib/public-api/site-compat';
 import { ApiError, respond, preflight, readBody, verifyQuote } from '@/lib/public-api/http.server';
 export const Route = createFileRoute('/api/public/reservations')({ server: { handlers: {
   OPTIONS: ({ request }) => preflight(request),
@@ -10,6 +11,8 @@ export const Route = createFileRoute('/api/public/reservations')({ server: { han
     // A valid HMAC quote authorizes only this exact stay, price and account.
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const g = quote.stay.guests;
+    const petsRefusal = petsRefusalMessage(g.petSmall + g.petMedium + g.petLarge);
+    if (petsRefusal) throw new ApiError(400, petsRefusal);
     const { error } = await supabaseAdmin.rpc('create_public_pre_reservation', {
       _id: quote.id, _room: quote.stay.room_id, _from: quote.stay.check_in, _to: quote.stay.check_out,
       _guests: g.adults + g.children, _name: body.guest_name, _phone: body.guest_phone, _email: body.guest_email,

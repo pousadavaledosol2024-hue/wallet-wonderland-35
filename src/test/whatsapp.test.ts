@@ -178,7 +178,10 @@ describe("variante de café (nunca mencionar café para quem está sem café)", 
     expect(withoutBreakfast.text).not.toContain("Café");
     expect(withoutBreakfast.text).toContain("Lei do Silêncio");
     expect(withoutBreakfast.text).toContain("https://admin.pousadavaledosol2024.com.br/cardapio");
-    expect(withoutBreakfast.text).toContain("Pet Friendly");
+    expect(withoutBreakfast.text).toContain("Não aceitamos animais de estimação");
+    expect(withoutBreakfast.text).not.toContain("Pet Friendly");
+    expect(withBreakfast.text).toContain("Não aceitamos animais de estimação");
+    expect(withBreakfast.text).not.toContain("Pet Friendly");
   });
   it("os demais momentos não dependem do café", () => {
     for (const moment of ["pagamento", "instrucoes", "satisfacao", "agradecimento", "aniversario", "confirmacao"] as WhatsAppMoment[]) {

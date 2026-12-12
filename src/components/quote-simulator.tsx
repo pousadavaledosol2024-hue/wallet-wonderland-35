@@ -153,7 +153,7 @@ export function QuoteSimulator({ rooms }: { rooms: Room[] }) {
                 <div className={`rounded-md border p-2 ${!semCafe ? "border-primary" : ""}`}><p className="text-xs text-muted-foreground">Total com café</p><p className="font-display text-lg font-semibold tabular-nums text-primary">{brl(quote.total)}</p></div>
                 <div className={`rounded-md border p-2 ${semCafe ? "border-primary" : ""}`}><p className="text-xs text-muted-foreground">Total sem café</p><p className="font-display text-lg font-semibold tabular-nums text-primary">{brl(quote.total_sem_cafe)}</p></div>
               </div>
-              <p className="text-xs text-muted-foreground">Sem café: sem descontos de adulto adicional ou promocionais; regras de crianças e pets mantidas.</p>
+              <p className="text-xs text-muted-foreground">Sem café: sem descontos de adulto adicional ou promocionais; regras de crianças mantidas.</p>
             </div>
           )}
           {quote?.disponivel && (

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { ApiError, respond, preflight, readBody, snapshot, today } from '@/lib/public-api/http.server';
-import { bookingSchema, bookingNotes, petCounts, receiptName, siteQuote } from '@/lib/public-api/site-compat';
+import { bookingSchema, bookingNotes, petCounts, petsRefusalMessage, receiptName, siteQuote } from '@/lib/public-api/site-compat';
 import { accountSettings, notifyOwner, PUBLIC_ACCOUNT } from '@/lib/public-api/site.server';
 import { submittedReservationTotal } from '@/lib/reservation-amount';
 import { saveBookingGuestSnapshot } from '@/lib/public-api/booking-guest.server';
@@ -8,6 +8,8 @@ export const Route = createFileRoute('/api/reservas')({ server: { handlers: {
   OPTIONS: ({ request }) => preflight(request),
   POST: ({ request }) => respond(request, async () => {
     const body = bookingSchema.parse(await readBody(request));
+    const petsRefusal = petsRefusalMessage(body.pets.length);
+    if (petsRefusal) throw new ApiError(400, petsRefusal);
     if (body.checkin < today()) throw new ApiError(400, 'Informe datas atuais ou futuras.');
     const data = await snapshot(body.checkin, body.checkout);
     // Validate stay/availability, but preserve a net quote already supplied by the site.

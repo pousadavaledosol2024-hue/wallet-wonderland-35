@@ -107,6 +107,8 @@ export function bookingNotes(b: BookingInput, total: number, discount: number) {
   ].filter(Boolean) as string[];
   return lines.join('\n').slice(0, 2000);
 }
+/** Owner decision (12/12/2026): pets are no longer accepted; public booking routes refuse them with this message. Quotes still calculate for legacy clients. */
+export function petsRefusalMessage(petCount: number) { return petCount > 0 ? 'Não aceitamos animais de estimação.' : null; }
 export function petCounts(pets: BookingInput['pets']) { return { pets_pequenos: pets.filter(p => p.porte === 'pequeno').length, pets_medios: pets.filter(p => p.porte === 'medio').length, pets_grandes: pets.filter(p => p.porte === 'grande').length }; }
 export function sniffUpload(bytes: Uint8Array) {
   const start = (sig: number[], offset = 0) => sig.every((v, i) => bytes[offset + i] === v);

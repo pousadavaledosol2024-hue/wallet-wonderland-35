@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookingNotes, bookingSchema, breakfastDiscount, notificationRequest, quoteSchema, siteQuote, sniffUpload, validCpf } from '@/lib/public-api/site-compat';
+import { bookingNotes, bookingSchema, breakfastDiscount, notificationRequest, petsRefusalMessage, quoteSchema, siteQuote, sniffUpload, validCpf } from '@/lib/public-api/site-compat';
 import type { Snapshot } from '@/lib/public-api/contract';
 const room = '11111111-1111-4111-8111-111111111111';
 const snapshot: Snapshot = { rooms: [{ id: room, name: 'Suíte', capacity: 4, daily_rate: 165, bookable: true, revision: 'a'.repeat(32), amenities: [], bed_configuration: [], room_position: '', public_description: '', room_type: 'suite' }], settings: {}, blocks: [] };
@@ -23,6 +23,11 @@ describe('Public site compatibility API', () => {
   it('applies a percentage breakfast discount to the stay', () => { expect(breakfastDiscount(300, 2, { desconto_sem_cafe_tipo: 'percentual', desconto_sem_cafe_valor: '10' })).toBe(30); });
   it('applies a fixed breakfast discount per night', () => { expect(breakfastDiscount(300, 2, { desconto_sem_cafe_tipo: 'valor', desconto_sem_cafe_valor: '25,5' })).toBe(51); });
   it('never discounts more than the stay total', () => { expect(breakfastDiscount(40, 2, { desconto_sem_cafe_tipo: 'valor', desconto_sem_cafe_valor: '50' })).toBe(40); });
+  it('refuses public bookings with pets, but quotes still calculate for legacy clients', () => {
+    expect(petsRefusalMessage(1)).toBe('Não aceitamos animais de estimação.');
+    expect(petsRefusalMessage(0)).toBeNull();
+    expect(siteQuote(quote({ pets_pequenos: 1 }), snapshot, '2026-10-23')!.itens.map((i) => i.descricao)).toContain('1 pet');
+  });
   it('requires accepted terms', () => { expect(bookingSchema.safeParse({ ...booking, aceite_termos: false }).success).toBe(false); });
   it('rejects an invalid CPF', () => { expect(bookingSchema.safeParse({ ...booking, hospede: { ...booking.hospede, cpf: '111.111.111-11' } }).success).toBe(false); });
   it('accepts a valid CPF', () => { expect(validCpf('529.982.247-25')).toBe(true); });

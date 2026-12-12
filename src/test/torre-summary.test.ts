@@ -252,6 +252,82 @@ describe("torreRoutines", () => {
       expect(`${routine.title} ${routine.subtitle}`).not.toMatch(/Piragine|Ferroz|Misse/);
     }
   });
+  it("ignora cancelada nas entradas e saídas, batendo com o cartão Hoje na duplicata cancelada", () => {
+    const d = data({
+      reservations: [
+        reservation({
+          id: "arrival",
+          guest_name: "Bernardo Piragine Ferroz",
+          status: "confirmada",
+          check_in: "2026-12-10",
+          check_out: "2026-12-12",
+        }),
+        reservation({
+          id: "arrival-cancelled",
+          guest_name: "Bernardo Piragine Ferroz",
+          status: "cancelada",
+          check_in: "2026-12-10",
+          check_out: "2026-12-12",
+        }),
+        reservation({
+          id: "departure-a",
+          guest_name: "Lucas Iost Zampieri",
+          status: "hospedado",
+          check_in: "2026-12-07",
+          check_out: "2026-12-10",
+        }),
+        reservation({
+          id: "departure-duplicate-cancelled",
+          guest_name: "Lucas Iost Zampieri",
+          status: "cancelada",
+          check_in: "2026-12-07",
+          check_out: "2026-12-10",
+        }),
+        reservation({
+          id: "departure-b",
+          guest_name: "Flavia Misse",
+          status: "hospedado",
+          check_in: "2026-12-08",
+          check_out: "2026-12-10",
+        }),
+      ],
+    });
+    const routines = torreRoutines(d, "2026-12-10", HOURS, NOON);
+    const today = torreTodayStays(d.reservations, "2026-12-10");
+    expect(routines.find((r) => r.id === "checkin")?.subtitle).toBe(
+      "1 entrada · Bernardo P. F.",
+    );
+    expect(routines.find((r) => r.id === "checkout")?.subtitle).toBe(
+      "2 saídas · Lucas I. Z., Flavia M.",
+    );
+    expect(today.arrivals).toHaveLength(1);
+    expect(today.departures).toHaveLength(2);
+  });
+  it("finalizada continua contando como saída concluída na rotina", () => {
+    const d = data({
+      reservations: [
+        reservation({
+          id: "done",
+          guest_name: "Flavia Misse",
+          status: "finalizada",
+          check_in: "2026-12-08",
+          check_out: "2026-12-10",
+        }),
+        reservation({
+          id: "cancelled",
+          guest_name: "Lucas Iost Zampieri",
+          status: "cancelada",
+          check_in: "2026-12-07",
+          check_out: "2026-12-10",
+        }),
+      ],
+    });
+    const checkout = torreRoutines(d, "2026-12-10", HOURS, NOON).find(
+      (r) => r.id === "checkout",
+    );
+    expect(checkout?.subtitle).toBe("1 saída · Flavia M.");
+    expect(checkout?.done).toBe(true);
+  });
   it("nunca cria rotina de campanha, silêncio ou outro item sem fonte", () => {
     const routines = torreRoutines(data(), "2026-12-10", HOURS, NOON);
     expect(routines.map((r) => r.id).sort()).toEqual(["checkin", "checkout", "resumo"]);

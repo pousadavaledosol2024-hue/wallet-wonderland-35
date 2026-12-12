@@ -134,7 +134,9 @@ export function torreRoutines(
   const checkoutTime = hours.checkout ?? "";
   const nowHHMM = timeFmt.format(now);
   const past = (hhmm: string) => hhmm !== "" && nowHHMM >= hhmm;
-  const staysToday = data.reservations.filter((r) => !isBlock(r));
+  // Cancelada nunca é entrada/saída do dia (mesma regra do cartão "Hoje");
+  // finalizada fica, porque marca o check-out já concluído na rotina.
+  const staysToday = data.reservations.filter((r) => !isBlock(r) && r.status !== "cancelada");
   const arrivalsToday = staysToday.filter((r) => r.check_in === today);
   const departuresToday = staysToday.filter((r) => r.check_out === today);
   const checkinDone =
@@ -142,7 +144,7 @@ export function torreRoutines(
     arrivalsToday.every((r) => r.status === "hospedado" || r.status === "finalizada");
   const checkoutDone =
     departuresToday.length > 0 &&
-    departuresToday.every((r) => r.status === "finalizada" || r.status === "cancelada");
+    departuresToday.every((r) => r.status === "finalizada");
   const pendingFnrh = data.reservations.filter(
     (r) => r.status === "hospedado" && (r.fnrh_status === "pendente" || r.fnrh_status === "erro"),
   );

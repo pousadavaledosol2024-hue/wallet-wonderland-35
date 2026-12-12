@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ConfigShell, configHead } from "@/components/config-shell";
 import { MenuShare } from "@/components/menu-share";
+import { PushNotificationsButton } from "@/components/push-notifications-button";
 import { CrudActions } from "@/components/crud-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -106,7 +107,7 @@ function PedidosPage() {
   const activeOrders = data.orders.filter((o) => !isCancelledOrder(o));
   const cancelledOrders = data.orders.filter((o) => isCancelledOrder(o));
 
-  return <ConfigShell title="Cardápio & Pedidos" action={<div className="flex flex-wrap gap-2"><MenuShare /><Button variant="outline" asChild><a href="/cardapio" target="_blank" rel="noopener"><ExternalLink className="h-4 w-4" />Abrir cardápio</a></Button></div>}>
+  return <ConfigShell title="Cardápio & Pedidos" action={<div className="flex flex-wrap items-center gap-2"><PushNotificationsButton /><MenuShare /><Button variant="outline" asChild><a href="/cardapio" target="_blank" rel="noopener"><ExternalLink className="h-4 w-4" />Abrir cardápio</a></Button></div>}>
     <section className="space-y-3"><h3 className="text-lg font-semibold">Pedidos em tempo real</h3>
       <div className="grid gap-4 md:grid-cols-3">{columns.map(col => <div key={col} className="space-y-2 rounded-lg border bg-card p-3">
         <div className="flex items-center justify-between"><h4 className="font-semibold">{kitchenStatus[col]}</h4><Badge variant="outline">{activeOrders.filter(o => o.kitchen_status === col).length}</Badge></div>

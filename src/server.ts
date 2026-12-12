@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { pwaIconResponse } from "./lib/pwa-icons";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -46,6 +47,12 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // Ícones do PWA servidos daqui: a rota de subida de código é só texto,
+    // então os PNGs vão embutidos em base64 (src/lib/pwa-icons.ts).
+    if (request.method === "GET" || request.method === "HEAD") {
+      const icon = pwaIconResponse(new URL(request.url).pathname);
+      if (icon) return icon;
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

@@ -23,6 +23,8 @@ export type StockItemInput = {
   minStock: number;
   /** Preço de venda do produto vinculado (conveniência), quando houver. */
   salePrice: number | null;
+  /** Custo do produto vinculado, usado quando o item não tem custo próprio. */
+  productCost?: number | null;
 };
 
 export type InventoryRow = StockItemInput & {
@@ -44,11 +46,94 @@ export type InventoryReport = {
   bySector: { sector: string; items: number; totalAtCost: number }[];
 };
 
+
+export type LinkedProductInput = {
+  id: string;
+  name: string;
+  price: number;
+  cost: number;
+  stockIngredientId: string | null;
+};
+
+export type RecipeLineInput = {
+  productId: string;
+  ingredientId: string;
+  quantity: number;
+};
+
+const normalizeName = (name: string) =>
+  name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * Liga item de estoque ao produto de venda para trazer preço e custo.
+ * Ordem: vínculo direto (stock_ingredient_id), receita 1:1 (produto cuja
+ * única linha de receita é este item — cadastro antigo de conveniência) e
+ * nome idêntico único. Preço/custo da receita são divididos pela quantidade
+ * da linha. Sem ligação segura, salePrice fica null (nunca inventado).
+ */
+export function linkProductsToStockItems(
+  items: Omit<StockItemInput, "salePrice" | "productCost">[],
+  products: LinkedProductInput[],
+  recipes: RecipeLineInput[],
+): StockItemInput[] {
+  const byStockId = new Map<string, LinkedProductInput>();
+  for (const product of products) {
+    if (product.stockIngredientId && !byStockId.has(product.stockIngredientId)) {
+      byStockId.set(product.stockIngredientId, product);
+    }
+  }
+  const linesByProduct = new Map<string, RecipeLineInput[]>();
+  for (const line of recipes) {
+    const list = linesByProduct.get(line.productId) ?? [];
+    list.push(line);
+    linesByProduct.set(line.productId, list);
+  }
+  const productById = new Map(products.map((p) => [p.id, p]));
+  const byRecipe = new Map<string, { product: LinkedProductInput; quantity: number }>();
+  for (const [productId, lines] of linesByProduct) {
+    if (lines.length !== 1) continue;
+    const line = lines[0]!;
+    const product = productById.get(productId);
+    if (!product || !(Number(line.quantity) > 0)) continue;
+    const current = byRecipe.get(line.ingredientId);
+    // Prefere a receita 1:1 exata quando há mais de um produto.
+    if (!current || (Number(line.quantity) === 1 && current.quantity !== 1)) {
+      byRecipe.set(line.ingredientId, { product, quantity: Number(line.quantity) });
+    }
+  }
+  const byName = new Map<string, LinkedProductInput[]>();
+  for (const product of products) {
+    const key = normalizeName(product.name);
+    byName.set(key, [...(byName.get(key) ?? []), product]);
+  }
+  return items.map((item) => {
+    const direct = byStockId.get(item.id);
+    if (direct) {
+      return { ...item, salePrice: Number(direct.price) || null, productCost: Number(direct.cost) || null };
+    }
+    const recipe = byRecipe.get(item.id);
+    if (recipe) {
+      return {
+        ...item,
+        salePrice: Number(recipe.product.price) / recipe.quantity || null,
+        productCost: Number(recipe.product.cost) / recipe.quantity || null,
+      };
+    }
+    const named = byName.get(normalizeName(item.name)) ?? [];
+    if (named.length === 1) {
+      return { ...item, salePrice: Number(named[0]!.price) || null, productCost: Number(named[0]!.cost) || null };
+    }
+    return { ...item, salePrice: null, productCost: null };
+  });
+}
+
 export function buildInventory(items: StockItemInput[]): InventoryReport {
   const rows = items
     .map((item) => {
       const quantity = Number(item.quantity) || 0;
-      const unitCost = Number(item.unitCost) || 0;
+      const ownCost = Number(item.unitCost) || 0;
+      const linkedCost = Number(item.productCost ?? 0) || 0;
+      const unitCost = ownCost > 0 ? ownCost : linkedCost;
       return {
         ...item,
         quantity,
@@ -83,6 +168,12 @@ export function buildInventory(items: StockItemInput[]): InventoryReport {
 
 /** Data (AAAA-MM-DD) de um instante no fuso da pousada. */
 export function spDate(iso: string | Date): string {
+  // Data pura (AAAA-MM-DD) e timestamp sem fuso já estão no relógio local:
+  // converter via Date trataria como UTC e voltaria um dia em São Paulo.
+  if (typeof iso === "string") {
+    const naive = iso.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](?!.*(?:Z|[+-]\d{2}:?\d{2}$))|$)/);
+    if (naive) return naive[1]!;
+  }
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
     year: "numeric",

@@ -12,6 +12,7 @@ import {
   buildReplenishmentTrails,
   buildSalesReport,
   inPeriod,
+  linkProductsToStockItems,
   inventoryToCsv,
   movementsToCsv,
   periodFor,
@@ -73,27 +74,33 @@ export function StockReports({ ingredients, products, stockMovements }: Props) {
     },
   });
 
-  const itemInputs = useMemo(() => {
-    const salePriceByIngredient = new Map<string, number>();
-    for (const product of products) {
-      if (product.stock_ingredient_id) {
-        salePriceByIngredient.set(
-          product.stock_ingredient_id,
-          Number(product.price),
-        );
-      }
-    }
-    return ingredients.map((i) => ({
-      id: i.id,
-      name: i.name,
-      sector: i.business_unit === "pousada" ? "Pousada" : "Lanchonete",
-      unit: i.unit,
-      quantity: Number(i.stock_quantity),
-      unitCost: Number(i.unit_cost),
-      minStock: Number(i.min_stock),
-      salePrice: salePriceByIngredient.get(i.id) ?? null,
-    }));
-  }, [ingredients, products]);
+  const itemInputs = useMemo(
+    () =>
+      linkProductsToStockItems(
+        ingredients.map((i) => ({
+          id: i.id,
+          name: i.name,
+          sector: i.business_unit === "pousada" ? "Pousada" : "Lanchonete",
+          unit: i.unit,
+          quantity: Number(i.stock_quantity),
+          unitCost: Number(i.unit_cost),
+          minStock: Number(i.min_stock),
+        })),
+        products.map((p) => ({
+          id: p.id,
+          name: p.name,
+          price: Number(p.price),
+          cost: Number(p.cost),
+          stockIngredientId: p.stock_ingredient_id,
+        })),
+        (salesQuery.data?.recipes ?? []).map((r) => ({
+          productId: r.product_id,
+          ingredientId: r.ingredient_id,
+          quantity: Number(r.quantity),
+        })),
+      ),
+    [ingredients, products, salesQuery.data],
+  );
 
   const inventory = useMemo(() => buildInventory(itemInputs), [itemInputs]);
 
@@ -179,7 +186,7 @@ export function StockReports({ ingredients, products, stockMovements }: Props) {
   const periodLabel = `${dateBr(period.start)} a ${dateBr(period.end)}`;
 
   return (
-    <section className="space-y-6 border-t pt-6" aria-label="Relatórios de estoque">
+    <section className="min-w-0 space-y-6 border-t pt-6" aria-label="Relatórios de estoque">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Relatórios de estoque e vendas</h2>
@@ -263,8 +270,8 @@ export function StockReports({ ingredients, products, stockMovements }: Props) {
         title="Inventário"
         onCsv={() => downloadCsv("inventario-estoque.csv", inventoryToCsv(inventory))}
       >
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="max-w-full overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm [&_td]:whitespace-nowrap [&_td]:pr-3 [&_th]:whitespace-nowrap [&_th]:pr-3">
             <thead>
               <tr className="border-b text-left">
                 <th className="py-2">Produto</th><th>Setor</th><th>Qtd.</th>
@@ -340,8 +347,8 @@ export function StockReports({ ingredients, products, stockMovements }: Props) {
                 {money(sales.missingCostRevenue)}.
               </p>
             )}
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="max-w-full overflow-x-auto">
+              <table className="w-full min-w-[640px] text-sm [&_td]:whitespace-nowrap [&_td]:pr-3 [&_th]:whitespace-nowrap [&_th]:pr-3">
                 <thead>
                   <tr className="border-b text-left">
                     <th className="py-2">Produto</th><th>Qtd. vendida</th>
@@ -383,8 +390,8 @@ export function StockReports({ ingredients, products, stockMovements }: Props) {
           {money(movements.adjustmentsValue)} (valores a custo gravados na
           movimentação).
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="max-w-full overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm [&_td]:whitespace-nowrap [&_td]:pr-3 [&_th]:whitespace-nowrap [&_th]:pr-3">
             <thead>
               <tr className="border-b text-left">
                 <th className="py-2">Movimentação</th><th>Registros</th>
@@ -414,10 +421,13 @@ export function StockReports({ ingredients, products, stockMovements }: Props) {
       >
         <p className="text-sm text-muted-foreground">
           Conferência por produto: saldo após a última reposição, menos as
-          saídas posteriores, deve fechar com a quantidade atual.
+          saídas posteriores, deve fechar com a quantidade atual. Produto
+          "sem dados" ainda não tem reposição registrada no histórico — a
+          trilha passa a valer das próximas reposições em diante, quando
+          cada entrada e saída fica registrada.
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="max-w-full overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm [&_td]:whitespace-nowrap [&_td]:pr-3 [&_th]:whitespace-nowrap [&_th]:pr-3">
             <thead>
               <tr className="border-b text-left">
                 <th className="py-2">Produto</th><th>Última reposição</th>

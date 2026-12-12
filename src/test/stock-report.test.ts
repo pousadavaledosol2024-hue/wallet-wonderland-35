@@ -5,6 +5,7 @@ import {
   buildReplenishmentTrails,
   buildSalesReport,
   inPeriod,
+  linkProductsToStockItems,
   inventoryToCsv,
   periodFor,
   replenishmentToCsv,
@@ -177,5 +178,54 @@ describe("última reposição e saídas depois dela", () => {
     expect(legacy.exitsAfterTotal).toBe(2);
     expect(legacy.matches).toBeNull();
     expect(legacy.note).toContain("sem saldo gravado");
+  });
+});
+
+describe("vínculo item de estoque → produto", () => {
+  const base = (over: object) => ({
+    id: "i1", name: "Heineken", sector: "Lanchonete", unit: "un",
+    quantity: 10, unitCost: 0, minStock: 2, ...over,
+  });
+  it("traz preço e custo por receita 1:1 e por nome, sem inventar", () => {
+    const items = linkProductsToStockItems(
+      [base({}), base({ id: "i2", name: "Skol" }), base({ id: "i3", name: "Toalha" })],
+      [
+        { id: "p1", name: "Heineken long neck", price: 10, cost: 4.89, stockIngredientId: null },
+        { id: "p2", name: " skol ", price: 8, cost: 3.39, stockIngredientId: null },
+      ],
+      [{ productId: "p1", ingredientId: "i1", quantity: 1 }],
+    );
+    expect(items[0]).toMatchObject({ salePrice: 10, productCost: 4.89 });
+    expect(items[1]).toMatchObject({ salePrice: 8, productCost: 3.39 });
+    expect(items[2]).toMatchObject({ salePrice: null, productCost: null });
+    const report = buildInventory(items);
+    expect(report.totalAtSale).toBe(180);
+    expect(report.rows.find((r) => r.id === "i1")?.missingCost).toBe(false);
+    expect(report.rows.find((r) => r.id === "i1")?.valueAtCost).toBeCloseTo(48.9);
+  });
+  it("vínculo direto tem prioridade e custo próprio vence o do produto", () => {
+    const [linked] = linkProductsToStockItems(
+      [base({ unitCost: 5 })],
+      [{ id: "p1", name: "Outro", price: 10, cost: 4.89, stockIngredientId: "i1" }],
+      [],
+    );
+    expect(linked.salePrice).toBe(10);
+    expect(buildInventory([linked]).rows[0].unitCost).toBe(5);
+  });
+});
+
+describe("fronteiras de período", () => {
+  it("data pura e timestamp sem fuso não voltam um dia", () => {
+    expect(spDate("2026-12-12")).toBe("2026-12-12");
+    expect(spDate("2026-12-05T12:44:00")).toBe("2026-12-05");
+    expect(spDate("2026-12-05 12:44:00")).toBe("2026-12-05");
+  });
+  it("inclui o dia inicial inteiro dos últimos 7 dias", () => {
+    const period = periodFor("7dias", new Date("2026-12-12T15:00:00Z"));
+    expect(period).toEqual({ start: "2026-12-06", end: "2026-12-12" });
+    expect(inPeriod("2026-12-06T00:30:00-03:00", period)).toBe(true);
+    expect(inPeriod("2026-12-06T12:44:00", period)).toBe(true);
+    expect(inPeriod("2026-12-05T23:59:00-03:00", period)).toBe(false);
+    expect(inPeriod("2026-12-12T23:59:00-03:00", period)).toBe(true);
   });
 });

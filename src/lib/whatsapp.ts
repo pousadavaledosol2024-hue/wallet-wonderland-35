@@ -21,14 +21,11 @@ import { maskPhone } from "./guests";
 /** Cardápio público da pousada (confirmado no plano de automação). */
 export const WHATSAPP_MENU_URL = "https://admin.pousadavaledosol2024.com.br/cardapio";
 /**
- * Avaliação no Google — ficha oficial da pousada no Google Maps
- * (verificada em 11/12/2026: nota 5,0, 20 avaliações). O link antigo
- * `search.google.com/local/writereview?placeid=3412039948983356` estava
- * quebrado (aquele número não é o Place ID do Google); a ficha é onde o
- * hóspede lê as avaliações e toca em "Avaliar".
+ * Avaliação no Google — link direto para a tela de avaliar a pousada,
+ * informado pelo dono em 12/12/2026. Antes apontava para a ficha no
+ * Google Maps, e o hóspede caía na página inicial em vez da avaliação.
  */
-export const WHATSAPP_REVIEW_URL =
-  "https://www.google.com/maps/place/POUSADA+VALE+DO+SOL+-+Rod.+R%C3%A9gis+Bittencourt,+SN+-+KM+464,+Pariquera-A%C3%A7u+-+SP,+11930-000/@-24.642213,-47.9130368,17z/data=!4m6!3m5!1s0x94dacf6f2730a1fb:0x3cb08d15c133914c!8m2!3d-24.642213!4d-47.9130368!16s%2Fg%2F11lm_g_x9r";
+export const WHATSAPP_REVIEW_URL = "https://g.page/r/CUyRM8EVjbA8EBE/review";
 
 export const WHATSAPP_MOMENTS = [
   "boas_vindas",
@@ -75,7 +72,7 @@ const MOMENT_TEXTS: Record<WhatsAppMoment, string> = {
   checkout:
     "Bom dia, {nome}! ☀️\n\nHoje é o dia do check-out, até as {checkout_time}. É só deixar a chave na recepção.\n\nSe quiser tomar o café da manhã antes de ir, ele é servido pela manhã.\n\nFoi um prazer receber você aqui na Pousada Vale do Sol!",
   agradecimento:
-    "{nome}, muito obrigado pela sua estadia! 🌿\n\nFoi um prazer receber você e sua família aqui na Pousada Vale do Sol.\n\nSe puder, deixa sua avaliação para a gente no Google — ela ajuda muito outros hóspedes a encontrarem a pousada: {link_avaliacao}\n\nVolte sempre! As portas estão abertas.",
+    "{nome}, muito obrigado pela sua estadia! 🌿\n\nFoi um prazer receber {voce_e_familia} aqui na Pousada Vale do Sol.\n\nSe puder, deixa sua avaliação para a gente no Google — ela ajuda muito outros hóspedes a encontrarem a pousada: {link_avaliacao}\n\nVolte sempre! As portas estão abertas.",
   aniversario:
     "Parabéns, {nome}! 🎉\n\nA equipe da Pousada Vale do Sol deseja um feliz aniversário, com muita saúde e bons momentos.\n\nQue tal comemorar aqui com a gente? A mata, o café da manhã e a tranquilidade do Vale do Sol estão te esperando.\n\nUm abraço!",
   confirmacao:
@@ -128,6 +125,8 @@ export function buildWhatsAppValues(
     whatsapp: settings?.["whatsapp"] ?? "",
     cardapio_url: WHATSAPP_MENU_URL,
     link_avaliacao: WHATSAPP_REVIEW_URL,
+    // Reserva individual não menciona família (pedido do dono em 12/12/2026).
+    voce_e_familia: (r.guests_count ?? 1) > 1 ? "você e sua família" : "você",
   };
 }
 

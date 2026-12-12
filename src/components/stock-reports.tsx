@@ -85,6 +85,7 @@ export function StockReports({ ingredients, products, stockMovements }: Props) {
           quantity: Number(i.stock_quantity),
           unitCost: Number(i.unit_cost),
           minStock: Number(i.min_stock),
+          barcode: i.barcode,
         })),
         products.map((p) => ({
           id: p.id,
@@ -92,6 +93,7 @@ export function StockReports({ ingredients, products, stockMovements }: Props) {
           price: Number(p.price),
           cost: Number(p.cost),
           stockIngredientId: p.stock_ingredient_id,
+          barcode: p.barcode,
         })),
         (salesQuery.data?.recipes ?? []).map((r) => ({
           productId: r.product_id,

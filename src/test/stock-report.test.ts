@@ -212,6 +212,36 @@ describe("vínculo item de estoque → produto", () => {
     expect(linked.salePrice).toBe(10);
     expect(buildInventory([linked]).rows[0].unitCost).toBe(5);
   });
+  it("liga por código de barras idêntico único, mesmo com nomes diferentes", () => {
+    const [fanta] = linkProductsToStockItems(
+      [base({ name: "Refrigerante Laranja Fanta Lata 350ml", quantity: 6, unitCost: 3.39, barcode: "7894900030013" })],
+      [{ id: "p1", name: "Refrigerante Lata Fanta", price: 8, cost: 3.39, stockIngredientId: null, barcode: "7894900030013" }],
+      [],
+    );
+    expect(fanta).toMatchObject({ salePrice: 8, productCost: 3.39 });
+    expect(buildInventory([fanta]).totalAtSale).toBe(48);
+  });
+  it("código de barras duplicado não liga", () => {
+    const duplicatedProduct = linkProductsToStockItems(
+      [base({ name: "Fanta estoque", barcode: "7894900030013" })],
+      [
+        { id: "p1", name: "Fanta A", price: 8, cost: 3.39, stockIngredientId: null, barcode: "7894900030013" },
+        { id: "p2", name: "Fanta B", price: 9, cost: 3.5, stockIngredientId: null, barcode: "7894900030013" },
+      ],
+      [],
+    );
+    expect(duplicatedProduct[0]).toMatchObject({ salePrice: null, productCost: null });
+    const duplicatedItem = linkProductsToStockItems(
+      [
+        base({ name: "Fanta estoque 1", barcode: "7894900030013" }),
+        base({ id: "i2", name: "Fanta estoque 2", barcode: "7894900030013" }),
+      ],
+      [{ id: "p1", name: "Refrigerante Lata Fanta", price: 8, cost: 3.39, stockIngredientId: null, barcode: "7894900030013" }],
+      [],
+    );
+    expect(duplicatedItem[0].salePrice).toBeNull();
+    expect(duplicatedItem[1].salePrice).toBeNull();
+  });
 });
 
 describe("fronteiras de período", () => {

@@ -25,6 +25,8 @@ export type StockItemInput = {
   salePrice: number | null;
   /** Custo do produto vinculado, usado quando o item não tem custo próprio. */
   productCost?: number | null;
+  /** Código de barras do item, para ligar ao produto de mesmo código. */
+  barcode?: string | null;
 };
 
 export type InventoryRow = StockItemInput & {
@@ -53,6 +55,7 @@ export type LinkedProductInput = {
   price: number;
   cost: number;
   stockIngredientId: string | null;
+  barcode?: string | null;
 };
 
 export type RecipeLineInput = {
@@ -64,12 +67,18 @@ export type RecipeLineInput = {
 const normalizeName = (name: string) =>
   name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
 
+const normalizeBarcode = (barcode: string | null | undefined) =>
+  (barcode ?? "").replace(/\D/g, "") || null;
+
 /**
  * Liga item de estoque ao produto de venda para trazer preço e custo.
- * Ordem: vínculo direto (stock_ingredient_id), receita 1:1 (produto cuja
- * única linha de receita é este item — cadastro antigo de conveniência) e
- * nome idêntico único. Preço/custo da receita são divididos pela quantidade
- * da linha. Sem ligação segura, salePrice fica null (nunca inventado).
+ * Ordem: vínculo direto (stock_ingredient_id), código de barras idêntico
+ * único dos dois lados (um só produto e um só item com o código — cadastro
+ * antigo com nomes diferentes, ex.: "Refrigerante Laranja Fanta Lata 350ml"
+ * × "Refrigerante Lata Fanta"), receita 1:1 (produto cuja única linha de
+ * receita é este item) e nome idêntico único. Código duplicado não liga.
+ * Preço/custo da receita são divididos pela quantidade da linha. Sem
+ * ligação segura, salePrice fica null (nunca inventado).
  */
 export function linkProductsToStockItems(
   items: Omit<StockItemInput, "salePrice" | "productCost">[],
@@ -106,10 +115,25 @@ export function linkProductsToStockItems(
     const key = normalizeName(product.name);
     byName.set(key, [...(byName.get(key) ?? []), product]);
   }
+  const productsByBarcode = new Map<string, LinkedProductInput[]>();
+  for (const product of products) {
+    const code = normalizeBarcode(product.barcode);
+    if (code) productsByBarcode.set(code, [...(productsByBarcode.get(code) ?? []), product]);
+  }
+  const itemsByBarcode = new Map<string, number>();
+  for (const item of items) {
+    const code = normalizeBarcode(item.barcode);
+    if (code) itemsByBarcode.set(code, (itemsByBarcode.get(code) ?? 0) + 1);
+  }
   return items.map((item) => {
     const direct = byStockId.get(item.id);
     if (direct) {
       return { ...item, salePrice: Number(direct.price) || null, productCost: Number(direct.cost) || null };
+    }
+    const code = normalizeBarcode(item.barcode);
+    const coded = code ? (productsByBarcode.get(code) ?? []) : [];
+    if (code && coded.length === 1 && itemsByBarcode.get(code) === 1) {
+      return { ...item, salePrice: Number(coded[0]!.price) || null, productCost: Number(coded[0]!.cost) || null };
     }
     const recipe = byRecipe.get(item.id);
     if (recipe) {

@@ -72,7 +72,7 @@ const MOMENT_TEXTS: Record<WhatsAppMoment, string> = {
   checkout:
     "Bom dia, {nome}! ☀️\n\nHoje é o dia do check-out, até as {checkout_time}. É só deixar a chave na recepção.\n\nSe quiser tomar o café da manhã antes de ir, ele é servido pela manhã.\n\nFoi um prazer receber você aqui na Pousada Vale do Sol!",
   agradecimento:
-    "{nome}, muito obrigado pela sua estadia! 🌿\n\nFoi um prazer receber você e sua família aqui na Pousada Vale do Sol.\n\nSe puder, deixa sua avaliação para a gente no Google — ela ajuda muito outros hóspedes a encontrarem a pousada: {link_avaliacao}\n\nVolte sempre! As portas estão abertas.",
+    "{nome}, muito obrigado pela sua estadia! 🌿\n\nFoi um prazer receber {voce_e_familia} aqui na Pousada Vale do Sol.\n\nSe puder, deixa sua avaliação para a gente no Google — ela ajuda muito outros hóspedes a encontrarem a pousada: {link_avaliacao}\n\nVolte sempre! As portas estão abertas.",
   aniversario:
     "Parabéns, {nome}! 🎉\n\nA equipe da Pousada Vale do Sol deseja um feliz aniversário, com muita saúde e bons momentos.\n\nQue tal comemorar aqui com a gente? A mata, o café da manhã e a tranquilidade do Vale do Sol estão te esperando.\n\nUm abraço!",
   confirmacao:
@@ -125,6 +125,8 @@ export function buildWhatsAppValues(
     whatsapp: settings?.["whatsapp"] ?? "",
     cardapio_url: WHATSAPP_MENU_URL,
     link_avaliacao: WHATSAPP_REVIEW_URL,
+    // Reserva individual não menciona família (pedido do dono em 12/12/2026).
+    voce_e_familia: (r.guests_count ?? 1) > 1 ? "você e sua família" : "você",
   };
 }
 

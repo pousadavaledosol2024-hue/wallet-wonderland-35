@@ -76,6 +76,7 @@ function WhatsAppPage() {
     checkout_time: config.settings["checkout_time"] ?? "",
     endereco: config.settings["address"] ?? "",
     whatsapp: config.settings["whatsapp"] ?? "",
+    voce_e_familia: "você e sua família",
   });
   const preview = renderTemplate(message, values);
   const admin = config.role === "admin";
